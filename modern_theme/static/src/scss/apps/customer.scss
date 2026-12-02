@@ -9,3 +9,1250 @@
 @include mt-app-list(cu);
 @include mt-app-controls(cu);
 @include mt-app-helpers(cu);
+
+// ===========================================================================
+// Contact directory (customer_modern pages: All / Companies / People /
+// Customers / Vendors)
+//
+//              ( 👥 People & Companies )               eyebrow chip
+//                 Contact Directory                     title
+//        Every customer, vendor and colleague…          purpose
+//   [ All 39 ][ Companies 11 ][ People 28 ][ … ]        one tab per page
+//   ┌ Odoo's control panel: + New · search · pager · views ──────────────┐
+//   │ ┌──────────────┐ ┌──────────────┐ ┌──────────────┐ ┌─────────────┐ │
+//   │ │ (◉) Name  🇺🇸 ⋮│ │              │ │              │ │             │ │  directory cards
+//   │ │     Role      │ │              │ │              │ │             │ │
+//   │ │     [Company] │ │              │ │              │ │             │ │
+//   │ │ tags          │ │              │ │              │ │             │ │
+//   │ │ ✉ ☎ ⌖ lines   │ │              │ │              │ │             │ │
+//   │ │ View Profile →│ │              │ │              │ │             │ │
+//   │ │───────────────│ │              │ │              │ │             │ │
+//   │ │ SALES  BILLS  │ │              │ │              │ │             │ │  Odoo's statistics
+//   │ │   2      5    │ │              │ │              │ │             │ │
+//   │ └──────────────┘ └──────────────┘ └──────────────┘ └─────────────┘ │
+//   └────────────────────────────────────────────────────────────────────┘
+// ===========================================================================
+
+$cu-line: unquote("color-mix(in srgb, var(--mt-border) 80%, transparent)");
+$cu-page: 'html[data-mt-theme] .o_web_client .o_cu.o_cu_directory_page';
+$cu-dir: 'html[data-mt-theme] .o_web_client .o_kanban_view.o_cu_directory';
+// :not(#cu-dc) adds an id's weight so the board's generic card rules (kanban.scss) yield here
+$cu-card: '#{$cu-dir} .o_kanban_renderer .o_kanban_record.cu-dcard:not(#cu-dc)';
+
+// ---------------------------------------------------------------- page scroll
+// The whole page scrolls (header, then the records); Odoo's control panel stays
+// pinned at the top of the card while the records scroll under it.
+html[data-mt-theme] .o_web_client .o_action_manager > .o_cu.o_cu_directory_page {
+    display: block !important;
+    height: 100% !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+
+    > .cu-container--native {
+        display: block !important;
+        height: auto !important;
+        overflow: visible !important;
+        padding: 0 0.75rem 1.5rem !important;
+    }
+    .cu-native {
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: clip !important;          // keeps the corners, not a scroll box (sticky works)
+    }
+    .cu-native > .o_view_controller,
+    .cu-native > .o_view_controller > .o_content {
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+    }
+    .cu-native > .o_view_controller > .o_control_panel {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: var(--mt-card);
+    }
+    .cu-native .o_list_renderer { overflow: visible !important; }
+    .cu-native .o_list_renderer thead th { top: var(--cu-cp-h, 3.5rem); }
+}
+
+// ---------------------------------------------------------------- header
+#{$cu-page} {
+    .cu-dir-hero {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 1.75rem 1rem 1.375rem;
+        text-align: center;
+
+        @media (max-width: 767.98px) { padding: 1.125rem 0.75rem 1rem; gap: 0.375rem; }
+    }
+
+    .cu-dir-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4375rem;
+        height: 1.75rem;
+        padding: 0 0.75rem;
+        border: 1px solid $cu-line;
+        border-radius: 999px;
+        background: var(--mt-card);
+        box-shadow: var(--mt-shadow-xs, 0 1px 2px rgba(0, 0, 0, 0.04));
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: var(--mt-muted-foreground);
+
+        .fa { font-size: 0.75rem; color: var(--mt-foreground); opacity: 0.8; }
+    }
+
+    .cu-dir-title {
+        margin: 0.375rem 0 0;
+        font-size: 1.75rem;
+        font-weight: 700;
+        line-height: 1.2;
+        letter-spacing: -0.025em;
+        color: var(--mt-foreground);
+
+        @media (max-width: 767.98px) { font-size: 1.375rem; margin-top: 0.125rem; }
+    }
+
+    .cu-dir-subtitle {
+        max-width: 34rem;
+        margin: 0;
+        font-size: 0.9375rem;
+        line-height: 1.55;
+        color: var(--mt-muted-foreground);
+
+        @media (max-width: 575.98px) { font-size: 0.8125rem; }
+    }
+
+    // segmented tabs: one per page, with its count
+    .cu-dir-tabs {
+        display: inline-flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.25rem;
+        margin-top: 0.875rem;
+        padding: 0.25rem;
+        border: 1px solid $cu-line;
+        border-radius: 0.875rem;
+        background: color-mix(in srgb, var(--mt-muted) 80%, var(--mt-card));
+        max-width: 100%;
+
+        @media (max-width: 575.98px) {
+            flex-wrap: nowrap;
+            justify-content: flex-start;
+            overflow-x: auto;
+            scrollbar-width: none;
+            &::-webkit-scrollbar { display: none; }
+        }
+    }
+
+    .cu-dir-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4375rem;
+        height: 2.125rem;
+        padding: 0 0.5rem 0 0.75rem;
+        border: 1px solid transparent;
+        border-radius: 0.625rem;
+        background: transparent;
+        font-size: 0.8125rem;
+        font-weight: 500;
+        white-space: nowrap;
+        color: var(--mt-muted-foreground);
+        cursor: pointer;
+        transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+
+        .fa { font-size: 0.8125rem; opacity: 0.75; }
+
+        .cu-dir-count {
+            min-width: 1.5rem;
+            height: 1.25rem;
+            padding: 0 0.4375rem;
+            border-radius: 999px;
+            background: color-mix(in srgb, var(--mt-foreground) 7%, transparent);
+            font-size: 0.6875rem;
+            font-weight: 600;
+            line-height: 1.25rem;
+            font-variant-numeric: tabular-nums;
+            color: var(--mt-muted-foreground);
+        }
+
+        &:hover { color: var(--mt-foreground); background: color-mix(in srgb, var(--mt-card) 60%, transparent); }
+        &:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--mt-focus-ring, color-mix(in srgb, var(--mt-ring) 35%, transparent)); }
+
+        &.is-active {
+            border-color: $cu-line;
+            background: var(--mt-card);
+            color: var(--mt-foreground);
+            box-shadow: var(--mt-shadow-xs, 0 1px 2px rgba(0, 0, 0, 0.05));
+            cursor: default;
+
+            .fa { opacity: 1; }
+            .cu-dir-count { background: var(--mt-primary); color: var(--mt-primary-foreground, #fff); }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- card grid
+#{$cu-dir} .o_kanban_renderer.o_kanban_ungrouped {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    align-content: start;
+    gap: 1rem !important;
+    padding: 1rem !important;
+
+    > .o_kanban_ghost { display: none !important; }
+    > .o_kanban_record { width: auto !important; margin: 0 !important; min-width: 0; }
+
+    @media (max-width: 767.98px) {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.75rem !important;
+        padding: 0.75rem !important;
+    }
+}
+
+// ---------------------------------------------------------------- card
+#{$cu-card} {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+    border-radius: 1rem !important;
+    box-shadow: none !important;
+
+    &:hover {
+        border-color: color-mix(in srgb, var(--mt-foreground) 16%, var(--mt-border)) !important;
+        box-shadow: 0 10px 28px -14px rgba(15, 23, 42, 0.22) !important;
+    }
+
+    // card menu (⋮): a quiet ghost button in the top right corner
+    .o_dropdown_kanban {
+        top: 0.875rem !important;
+        right: 0.75rem !important;
+        z-index: 2;
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.875rem;
+            height: 1.875rem;
+            padding: 0 !important;
+            border: 1px solid transparent;
+            border-radius: 0.5rem !important;
+            color: var(--mt-muted-foreground);
+
+            &:hover, &.show { background: var(--mt-muted); border-color: $cu-line; color: var(--mt-foreground); }
+        }
+    }
+
+    .cu-dcard-body {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: 1.125rem 1.125rem 1rem;
+    }
+
+    // avatar + identity
+    .cu-dcard-head {
+        display: flex;
+        align-items: center;
+        gap: 0.875rem;
+        min-width: 0;
+        padding-right: 1.75rem; // room for the menu
+        margin-bottom: 0.875rem;
+    }
+
+    .cu-dcard-avatar {
+        position: relative;
+        flex: 0 0 4rem;
+        width: 4rem;
+        height: 4rem;
+
+        .o_field_image, .o_field_image > div { display: block !important; width: 100%; height: 100%; }
+        img, .cu-dcard-img {
+            width: 4rem !important;
+            height: 4rem !important;
+            max-width: none !important;
+            border-radius: 999px !important;
+            object-fit: cover;
+            background: var(--mt-muted);
+            box-shadow: 0 0 0 1px $cu-line !important;
+        }
+        // logos: whole, on white, never cropped
+        &.cu-dcard-avatar--company img {
+            object-fit: contain;
+            padding: 0.4375rem;
+            background: #fff;
+        }
+    }
+
+    .cu-dcard-kind {
+        position: absolute;
+        right: -0.0625rem;
+        bottom: -0.0625rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.375rem;
+        height: 1.375rem;
+        border: 2px solid var(--mt-card);
+        border-radius: 999px;
+        background: var(--mt-primary);
+        color: var(--mt-primary-foreground, #fff);
+        font-size: 0.5625rem;
+        box-shadow: var(--mt-shadow-xs, 0 1px 2px rgba(0, 0, 0, 0.05));
+    }
+
+    .cu-dcard-id { flex: 1 1 auto; min-width: 0; }
+
+    .cu-dcard-name {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.4375rem;
+        min-width: 0;
+        margin-bottom: 0.1875rem;
+
+        > :not(img) {
+            display: -webkit-box !important;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            min-width: 0;
+            overflow: hidden;
+            word-break: break-word;
+        }
+        > :not(img), > :not(img) * {
+            font-size: 0.9375rem !important;
+            font-weight: 600 !important;
+            line-height: 1.3 !important;
+            letter-spacing: -0.01em;
+            white-space: normal !important;
+            color: var(--mt-foreground) !important;
+        }
+    }
+
+    .cu-dcard-flag {
+        flex: 0 0 auto;
+        width: 1rem;
+        height: 1rem;
+        margin-top: 0.125rem;
+        border-radius: 999px;
+        object-fit: cover;
+        box-shadow: 0 0 0 1px $cu-line;
+    }
+
+    .cu-dcard-role {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 0.8125rem;
+        line-height: 1.35;
+        color: var(--mt-muted-foreground);
+    }
+
+    .cu-dcard-org {
+        display: flex;
+        align-items: center;
+        gap: 0.3125rem;
+        min-width: 0;
+        margin-top: 0.3125rem;
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: var(--mt-foreground);
+
+        .fa { font-size: 0.6875rem; color: var(--mt-muted-foreground); }
+        .o_field_widget { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    }
+
+    .cu-dcard-badge {
+        display: inline-flex;
+        align-items: center;
+        height: 1.25rem;
+        padding: 0 0.4375rem;
+        border-radius: 0.375rem;
+        background: var(--mt-muted);
+        font-size: 0.625rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--mt-muted-foreground);
+
+        &.cu-dcard-badge--company {
+            background: color-mix(in srgb, var(--mt-success, #16a34a) 13%, transparent);
+            color: color-mix(in srgb, var(--mt-success, #16a34a) 85%, var(--mt-foreground));
+        }
+    }
+
+    // tags
+    .cu-dcard-tags {
+        margin: 0 0 0.625rem;
+        &:not(:has(.o_tag)) { display: none !important; }
+        .o_field_tags { flex-wrap: wrap; gap: 0.25rem; }
+        .o_tag { margin: 0 !important; max-width: 100%; }
+    }
+
+    // contact lines
+    .cu-dcard-lines {
+        display: grid;
+        gap: 0.3125rem;
+        margin: 0 0 0.875rem;
+        padding: 0;
+        list-style: none;
+        font-size: 0.8125rem;
+        line-height: 1.4;
+        color: var(--mt-muted-foreground);
+
+        &:empty { display: none; }
+
+        li { display: flex; align-items: baseline; gap: 0.5rem; min-width: 0; }
+        li > :is(.o_field_widget, span) { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        li > .o_field_widget > * { display: inline; }
+        .fa {
+            flex: 0 0 0.875rem;
+            width: 0.875rem;
+            text-align: center;
+            font-size: 0.75rem;
+            color: color-mix(in srgb, var(--mt-muted-foreground) 70%, transparent);
+        }
+    }
+
+    // View Profile → · activity
+    .cu-dcard-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin-top: auto;
+    }
+    // no statistics: the action row closes the card like a footer
+    &:not(:has(.cu-dstat)) .cu-dcard-actions {
+        margin: auto -1.125rem -1rem;
+        padding: 0.6875rem 1.125rem 0.75rem;
+        border-top: 1px solid $cu-line;
+    }
+
+    .cu-dcard-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: var(--mt-foreground) !important;
+        text-decoration: none !important;
+
+        .fa { font-size: 0.75rem; transition: transform 160ms ease; }
+        &:hover .fa { transform: translateX(3px); }
+    }
+
+    .o-mail-ActivityButton .fa, .o_mail_activity .fa { font-size: 0.875rem; color: var(--mt-muted-foreground) !important; }
+    .o-mail-ActivityButton a, .o_mail_activity .o_activity_btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: 0.5rem;
+        &:hover { background: var(--mt-muted); }
+    }
+
+    // footer: Odoo's statistics as labelled numbers
+    .cu-dcard-foot {
+        display: block !important;
+        &:not(:has(.cu-dstat)) { display: none !important; }
+    }
+
+    .cu-dstats {
+        display: grid;
+        grid-auto-columns: minmax(0, 1fr);
+        grid-auto-flow: column;
+        border-top: 1px solid $cu-line;
+        background: color-mix(in srgb, var(--mt-muted) 45%, var(--mt-card));
+    }
+
+    .cu-dstat {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.125rem;
+        min-width: 0;
+        padding: 0.6875rem 0.375rem 0.75rem;
+        text-align: center;
+
+        & + .cu-dstat { border-left: 1px solid $cu-line; }
+    }
+
+    .cu-dstat-label {
+        display: block;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 0.625rem;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--mt-muted-foreground);
+
+        .fa { margin-right: 0.25rem; font-size: 0.625rem; opacity: 0.7; }
+    }
+
+    .cu-dstat-value {
+        font-size: 0.9375rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--mt-foreground);
+    }
+
+    .ribbon { z-index: 3; }
+}
+
+// ===========================================================================
+// Contact profile (customer_modern.view_partner_form_profile): Odoo's contact
+// form, every field still editable in place, organised in two sections.
+//
+//   ┌ top bar: + New · breadcrumb · pager ─────────────────────────────────────┐
+//   │ [★ 2 Opportunities] [$ 0 Sales] [✎ $0.00 Invoiced] [▦ 2 Meetings] …      │  smart buttons as tiles
+//   └──────────────────────────────────────────────────────────────────────────┘
+//   ┌ 1. profile ──────────────────┬───────────────────────────────────────────┐
+//   │      [ Person | Company ]    │ Company        Azure Interior             │
+//   │           ╭─────╮            │ Address        4557 De Silva St           │
+//   │           │ (◉) │            │                Fremont  California  94538 │
+//   │           ╰─────╯            │                United States              │
+//   │       Azure Interior         │ Job position   …                          │
+//   │  🇺🇸 Company · Fremont, US    │ Tax ID         US12345677                 │
+//   │  ✉ vauxoo@…                  │ Website        http://…                   │
+//   │  ☎ +58 212 …                 │ Tags           (Services)                 │
+//   │  [Email] [Call] [Web] [Map]  │                                           │
+//   └──────────────────────────────┴───────────────────────────────────────────┘
+//   ┌ 2. tabs: Contacts · Sales & Purchase · Invoicing · Notes ─────────────────┐
+//   └──────────────────────────────────────────────────────────────────────────┘
+// Narrow (phone, or a narrow form next to the chatter): identity on top, the
+// details under it, still one card.
+// ===========================================================================
+
+$cu-form: 'html[data-mt-theme] .o_web_client > .o_action_manager > .o_form_view.cu-profile:not(#mt-df):not(#mt-fg):not(#cu-pf)';
+$cu-radius: 1rem;
+
+// ---------------------------------------------------------------- top bar: smart buttons as tiles
+#{$cu-form} .o_control_panel {
+    .o_control_panel_main { flex-wrap: wrap !important; row-gap: 0.625rem !important; }
+    .o_control_panel_breadcrumbs { order: 0 !important; flex: 1 1 auto; }
+    .o_control_panel_navigation { order: 1 !important; flex: 0 0 auto !important; }
+    .o_control_panel_actions:has(.o-form-buttonbox) {
+        order: 2 !important;
+        flex: 1 1 100% !important;
+        width: 100% !important;
+        max-width: none !important;
+        justify-content: stretch !important;
+        padding-top: 0.625rem;
+        border-top: 1px solid $cu-line;
+    }
+
+    .o_control_panel_actions .o-form-buttonbox {
+        display: grid !important;
+        grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+        gap: 0.5rem !important;
+        width: 100% !important;
+        max-width: none !important;
+
+        > * { margin: 0 !important; }
+
+        .oe_stat_button {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: flex-start !important;
+            gap: 0.625rem;
+            width: 100% !important;
+            height: 3.25rem !important;
+            padding: 0 0.75rem !important;
+            border: 1px solid $cu-line !important;
+            border-radius: 0.75rem !important;
+            background: var(--mt-card) !important;
+            text-align: left;
+            transition: background-color 150ms ease, border-color 150ms ease;
+
+            &:hover { background: var(--mt-muted) !important; border-color: var(--mt-border) !important; }
+
+            .o_button_icon {
+                display: inline-flex !important;
+                align-items: center;
+                justify-content: center;
+                flex: 0 0 2rem;
+                width: 2rem !important;
+                height: 2rem;
+                margin: 0 !important;
+                border-radius: 0.5625rem;
+                background: color-mix(in srgb, var(--mt-primary) 10%, var(--mt-card));
+                font-size: 0.875rem;
+                color: var(--mt-primary) !important;
+            }
+
+            :is(.o_field_statinfo, div.o_stat_info) {
+                display: flex !important;
+                flex-direction: column !important;
+                align-items: flex-start !important;
+                justify-content: center;
+                min-width: 0;
+                line-height: 1.2;
+            }
+            .o_stat_value, .o_stat_value * {
+                font-size: 1rem !important;
+                font-weight: 700 !important;
+                font-variant-numeric: tabular-nums;
+                color: var(--mt-foreground) !important;
+                white-space: nowrap;
+            }
+            .o_stat_value { order: 1; }
+            .o_stat_text {
+                order: 2;
+                max-width: 100%;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                font-size: 0.75rem !important;
+                font-weight: 500;
+                color: var(--mt-muted-foreground) !important;
+            }
+        }
+
+        // "More": same tile, centred
+        > .oe_stat_button:has(.o_button_more) {
+            padding: 0 !important;
+            border: 0 !important;
+            background: transparent !important;
+            .o_button_more { width: 100%; height: 100%; border-radius: 0.75rem !important; }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- sheet: two sections
+#{$cu-form} {
+    .o_form_sheet_bg { container: cu-sheet / inline-size; }
+
+    .o_form_sheet {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: stretch;
+        column-gap: 0;
+        row-gap: 0;
+
+        > * { grid-column: 1 / -1; min-width: 0; }
+        > .ribbon, > .o_widget_web_ribbon { grid-column: auto; }
+        > .d-flex:has(> .o_field_properties) { margin-top: 1rem; }
+        > .o_notebook { margin-top: 1.25rem !important; }
+    }
+
+    // ---- section 1, left: identity panel
+    .o_form_sheet > .cu-profile-hero {
+        position: relative;
+        margin: 0 !important;
+        padding: 1.25rem 1.25rem 1.375rem !important;
+        border: 1px solid $cu-line !important;
+        border-bottom: 0 !important;
+        border-radius: $cu-radius $cu-radius 0 0 !important;
+        background-color: color-mix(in srgb, var(--mt-muted) 55%, var(--mt-card)) !important;
+        background-image: radial-gradient(circle, color-mix(in srgb, var(--mt-foreground) 7%, transparent) 1px, transparent 1.3px) !important;
+        background-size: 16px 16px !important;
+        box-shadow: none !important;
+
+        > .d-flex {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            gap: 0.625rem !important;
+            text-align: center;
+        }
+        > .d-flex > .flex-column { display: contents !important; }
+
+        // order: switch, avatar, name, meta, email, phone, actions
+        .o_field_radio[name="company_type"] { order: -1; }
+        .o_field_contact_image { order: 0; }
+        h1 { order: 1; }
+        .o_widget_cu_profile_meta { order: 2; }
+        > .d-flex > .flex-column > .d-flex.align-items-baseline { order: 3; }
+        .o_widget_cu_profile_actions { order: 4; }
+
+        // Person / Company: a small segmented switch
+        .o_field_radio[name="company_type"] {
+            width: auto !important;
+            margin-bottom: 0.25rem;
+
+            .o_horizontal {
+                display: inline-flex;
+                gap: 0.125rem !important;
+                padding: 0.1875rem;
+                border: 1px solid $cu-line;
+                border-radius: 0.625rem;
+                background: var(--mt-card);
+            }
+            .form-check { position: relative; margin: 0 !important; padding: 0 !important; min-height: 0; }
+            .form-check-input {
+                position: absolute;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                margin: 0 !important;
+                opacity: 0;
+                cursor: pointer;
+            }
+            .form-check-label {
+                display: inline-flex;
+                align-items: center;
+                height: 1.75rem;
+                padding: 0 0.875rem;
+                border-radius: 0.4375rem;
+                font-size: 0.75rem !important;
+                font-weight: 500;
+                color: var(--mt-muted-foreground) !important;
+                cursor: pointer;
+                transition: background-color 150ms ease, color 150ms ease;
+            }
+            .form-check:hover .form-check-label { color: var(--mt-foreground) !important; }
+            .form-check-input:checked + .form-check-label {
+                background: var(--mt-foreground);
+                color: var(--mt-card) !important;
+            }
+            .form-check-input:focus-visible + .form-check-label { box-shadow: 0 0 0 3px var(--mt-focus-ring, rgba(0, 0, 0, 0.15)); }
+        }
+
+        // avatar
+        .o_field_contact_image {
+            margin: 0 !important;
+
+            img, .o_avatar, > div > div {
+                width: 7rem !important;
+                height: 7rem !important;
+                border: 0 !important;
+                border-radius: 999px !important;
+                background: var(--mt-card);
+                object-fit: cover;
+                box-shadow: 0 0 0 4px var(--mt-card), 0 0 0 5px $cu-line !important;
+            }
+            .o_image_uploader_container { max-width: 7rem !important; max-height: 7rem !important; justify-content: center !important; }
+        }
+        // a company's logo: whole, on white (logos are drawn for light paper, also in dark mode)
+        &:has(.o_field_radio [data-value="company"]:checked) .o_field_contact_image img {
+            padding: 0.875rem;
+            background: #fff;
+            object-fit: contain;
+        }
+
+        // name
+        h1 {
+            width: 100% !important;
+            max-width: none !important;
+            margin: 0.25rem 0 0 !important;
+
+            .o_field_widget { width: 100%; }
+            .o_input, input, textarea {
+                margin: 0 !important;
+                text-align: center;
+                font-size: 1.5rem !important;
+                font-weight: 700 !important;
+                letter-spacing: -0.02em;
+                line-height: 1.25 !important;
+            }
+        }
+
+        // role, company, place
+        .o_widget_cu_profile_meta { width: 100%; margin-top: -0.25rem; }
+        .cu-profile-meta {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 0.25rem 0.625rem;
+            font-size: 0.8125rem;
+            color: var(--mt-muted-foreground);
+        }
+        .cu-profile-flag {
+            width: 1.125rem;
+            height: 1.125rem;
+            border-radius: 999px;
+            object-fit: cover;
+            box-shadow: 0 0 0 1px $cu-line;
+        }
+        .cu-profile-meta-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+            .fa { font-size: 0.75rem; opacity: 0.7; }
+        }
+        .cu-profile-dot { display: none; }
+
+        // email / phone: editable rows
+        > .d-flex > .flex-column > .d-flex.align-items-baseline {
+            align-items: center !important;
+            gap: 0.5rem;
+            width: 100% !important;
+            max-width: 26rem;
+            padding: 0.25rem 0.5rem 0.25rem 0.25rem;
+            border: 1px solid $cu-line;
+            border-radius: 0.75rem;
+            background: var(--mt-card);
+            text-align: left;
+            transition: border-color 150ms ease;
+
+            &:hover { border-color: var(--mt-border); }
+            &:focus-within { border-color: color-mix(in srgb, var(--mt-primary) 55%, var(--mt-border)); }
+
+            > .fa {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                flex: 0 0 2rem;
+                width: 2rem !important;
+                height: 2rem;
+                margin: 0 !important;
+                border-radius: 0.5rem;
+                background: color-mix(in srgb, var(--mt-muted) 80%, var(--mt-card));
+                font-size: 0.8125rem;
+                color: var(--mt-foreground) !important;
+            }
+            .o_field_widget { flex: 1 1 auto; min-width: 0; border: 0 !important; box-shadow: none !important; }
+            .o_input, input {
+                border: 0 !important;
+                background: transparent !important;
+                box-shadow: none !important;
+                font-size: 0.875rem !important;
+            }
+        }
+        > .d-flex > .flex-column > .d-flex.align-items-baseline:first-of-type { margin-top: 0.375rem; }
+
+        // one-click actions
+        .o_widget_cu_profile_actions { margin-top: 0.375rem; }
+        .cu-profile-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.375rem; }
+        .cu-profile-action {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+            height: 2rem;
+            padding: 0 0.625rem;
+            border: 1px solid var(--mt-border);
+            border-radius: 0.5625rem;
+            background: var(--mt-card);
+            font-size: 0.8125rem;
+            font-weight: 500;
+            color: var(--mt-foreground) !important;
+            text-decoration: none !important;
+            transition: background-color 150ms ease;
+
+            .fa { font-size: 0.75rem; opacity: 0.8; }
+            &:hover { background: var(--mt-muted); }
+            &:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--mt-focus-ring, rgba(0, 0, 0, 0.15)); }
+
+            &.cu-profile-action--primary {
+                border-color: var(--mt-foreground);
+                background: var(--mt-foreground);
+                color: var(--mt-card) !important;
+                .fa { opacity: 1; }
+                &:hover { opacity: 0.88; }
+            }
+        }
+    }
+
+    // ---- section 1, right: the details as label · value rows
+    .o_form_sheet > .cu-profile-details {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0.5rem 1.25rem 0.75rem !important;
+        border: 1px solid $cu-line !important;
+        border-radius: 0 0 $cu-radius $cu-radius !important;
+        background: var(--mt-card) !important;
+        box-shadow: none !important;
+
+        > .o_inner_group {
+            display: grid !important;
+            grid-template-columns: 8.5rem minmax(0, 1fr) !important;
+            width: 100% !important;
+            max-width: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            gap: 0 !important;
+            border: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
+        }
+        > .o_inner_group + .o_inner_group > .mt-row:first-child > .o_cell { border-top: 1px solid $cu-line; }
+
+        .mt-row { display: contents !important; }
+        .mt-row:not(:last-child) > .o_cell,
+        > .o_inner_group:first-child .mt-row:last-child > .o_cell { border-bottom: 1px solid $cu-line; }
+        .mt-row:has(> .o_cell:empty:only-child) { display: none !important; }
+
+        .o_cell {
+            position: static !important;
+            inset: auto !important;
+            grid-column: auto !important;
+            width: auto !important;
+            height: auto !important;
+            margin: 0 !important;
+            padding: 0.5rem 0 !important;
+        }
+        .o_wrap_input > .o_field_widget, .o_cell_custom > .o_field_widget { display: block !important; width: 100% !important; }
+        .o_wrap_label {
+            display: flex;
+            align-items: flex-start;
+            padding-top: 0.9375rem !important;
+            padding-right: 0.75rem !important;
+
+            &, label, .o_form_label, span {
+                font-size: 0.8125rem !important;
+                font-weight: 500 !important;
+                color: var(--mt-muted-foreground) !important;
+            }
+        }
+        // a cell that holds both label and value (Odoo's "Company name + Create")
+        .o_cell:only-child { grid-column: 1 / -1 !important; }
+
+        // quiet inputs: text until hovered / focused
+        :is(.o_input, .o_field_many2one input, .o_field_char input, .o_field_url input, .o_field_many2many_tags .o_input, select) {
+            border-color: transparent !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            transition: border-color 150ms ease, background-color 150ms ease;
+        }
+        :is(.o_field_widget, .o_address_format > *):hover :is(.o_input, input, select) {
+            border-color: var(--mt-border) !important;
+            background: var(--mt-card) !important;
+        }
+        :is(.o_input, input, select):focus {
+            border-color: color-mix(in srgb, var(--mt-primary) 55%, var(--mt-border)) !important;
+            background: var(--mt-card) !important;
+        }
+        .o_field_many2many_tags { border-color: transparent !important; background: transparent !important; }
+        :is(.o_input, input, select):not([type="checkbox"]):not([type="radio"]) { padding-left: 0.625rem !important; }
+
+        // address: street lines, then city · state · zip, then country
+        .o_address_format {
+            display: grid !important;
+            grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.7fr);
+            gap: 0.125rem 0.375rem;
+
+            > .o_address_street, > [name="partner_address_country"], > .o_address_country { grid-column: 1 / -1; }
+            > * { width: auto !important; max-width: none !important; margin: 0 !important; }
+        }
+    }
+
+    // ---- section 2: tabs (one card, segmented tab bar, no inner frame)
+    .o_form_sheet > .o_notebook:not(#cu-nb) {
+        margin: 1rem 0 0 !important;
+        padding: 0 !important;
+        border: 1px solid $cu-line !important;
+        border-radius: $cu-radius !important;
+        background: var(--mt-card) !important;
+        box-shadow: none !important;
+        overflow: clip;
+
+        > .o_notebook_headers {
+            margin: 0 !important;
+            padding: 0.625rem 0.75rem !important;
+            border: 0 !important;
+            border-bottom: 1px solid $cu-line !important;
+            background: transparent !important;
+            overflow-x: auto;
+            scrollbar-width: none;
+            &::-webkit-scrollbar { display: none; }
+        }
+        > .o_notebook_headers > .nav-tabs {
+            display: inline-flex !important;
+            flex-wrap: nowrap !important;
+            gap: 0.125rem !important;
+            margin: 0 !important;
+            padding: 0.25rem !important;
+            border: 0 !important;
+            border-radius: 0.75rem;
+            background: color-mix(in srgb, var(--mt-muted) 85%, var(--mt-card)) !important;
+
+            &::after, &::before { display: none !important; }
+        }
+        > .o_notebook_headers > .nav-tabs > .nav-item { margin: 0 !important; border: 0 !important; }
+        > .o_notebook_headers > .nav-tabs .nav-link {
+            display: inline-flex !important;
+            align-items: center;
+            height: 2rem;
+            margin: 0 !important;
+            padding: 0 0.875rem !important;
+            border: 0 !important;
+            border-radius: 0.5625rem !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            font-size: 0.8125rem !important;
+            font-weight: 500 !important;
+            white-space: nowrap;
+            color: var(--mt-muted-foreground) !important;
+            transition: background-color 150ms ease, color 150ms ease;
+
+            &::after, &::before { display: none !important; }
+            &:hover { color: var(--mt-foreground) !important; }
+            &:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--mt-focus-ring, rgba(0, 0, 0, 0.15)) !important; }
+            &.active {
+                background: var(--mt-card) !important;
+                color: var(--mt-foreground) !important;
+                font-weight: 600 !important;
+                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 0 0 1px $cu-line !important;
+            }
+        }
+
+        > .o_notebook_content {
+            min-height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: 0 !important;
+            background: transparent !important;
+        }
+        > .o_notebook_content > .tab-pane {
+            min-height: 0 !important;
+            padding: 1rem !important;
+            border: 0 !important;
+            background: transparent !important;
+        }
+
+        // contacts: an even grid of person cards, "Add Contact" as the last dashed tile
+        .o_field_one2many[name="child_ids"] .o_kanban_renderer {
+            display: grid !important;
+            grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr));
+            gap: 0.75rem !important;
+            padding: 0 !important;
+            min-height: 0 !important;
+
+            > .o_kanban_ghost { display: none !important; }
+            > .o_kanban_record { width: auto !important; margin: 0 !important; min-width: 0; }
+        }
+        .o-kanban-button-new {
+            display: flex !important;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            min-height: 5.25rem;
+            padding: 0 !important;
+            border: 1.5px dashed var(--mt-border) !important;
+            border-radius: 0.875rem !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            font-size: 0.8125rem !important;
+            font-weight: 600 !important;
+            text-decoration: none !important;
+            color: var(--mt-muted-foreground) !important;
+            transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+
+            &::before {
+                content: "\f067";
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 1.75rem;
+                height: 1.75rem;
+                border-radius: 999px;
+                background: var(--mt-muted);
+                font-family: FontAwesome;
+                font-size: 0.6875rem;
+                color: var(--mt-foreground);
+            }
+            &:hover {
+                border-color: color-mix(in srgb, var(--mt-foreground) 35%, var(--mt-border)) !important;
+                background: color-mix(in srgb, var(--mt-muted) 40%, transparent) !important;
+                color: var(--mt-foreground) !important;
+                transform: none !important;
+            }
+        }
+        .o_field_one2many[name="child_ids"] .o_kanban_renderer:not(:has(.o_kanban_record:not(.o_kanban_ghost):not(.o-kanban-button-new))) .o-kanban-button-new {
+            min-height: 4rem;
+        }
+
+        // sections inside the other tabs (Sales / Purchase / Misc…): no inner frames
+        .tab-pane .o_group.row { margin: 0 !important; }
+    }
+
+    .o_notebook .o_field_one2many[name="child_ids"] .o_kanban_renderer .o_kanban_record:not(.o_kanban_ghost) {
+        align-items: center !important;
+        padding: 0.875rem !important;
+        border-radius: 0.875rem !important;
+
+        > aside.o_kanban_aside_full {
+            position: relative;
+            flex: 0 0 3.5rem !important;
+            width: 3.5rem !important;
+            height: 3.5rem !important;
+            min-height: 0 !important;
+            margin-right: 0.875rem !important;
+            padding: 0 !important;
+            border-radius: 999px !important;
+            overflow: hidden;
+            box-shadow: 0 0 0 1px $cu-line;
+            background: var(--mt-muted);
+
+            .o_field_image { position: absolute !important; inset: 0; margin: 0 !important; }
+            .o_field_image > div { display: block !important; width: 100% !important; height: 100% !important; }
+            img {
+                width: 100% !important;
+                height: 100% !important;
+                max-width: none !important;
+                margin: 0 !important;
+                border-radius: 999px !important;
+                object-fit: cover !important;
+            }
+        }
+        > main {
+            min-width: 0;
+            padding: 0 !important;
+            font-size: 0.8125rem;
+            line-height: 1.5;
+            color: var(--mt-muted-foreground);
+
+            > .o_field_widget:first-child, > .fw-bold:first-child, > span.fw-bold {
+                display: block;
+                margin-bottom: 0.125rem;
+                font-size: 0.9375rem !important;
+                font-weight: 600 !important;
+                color: var(--mt-foreground) !important;
+            }
+            > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+            .fa.fa-fw { width: 1rem; margin-right: 0.375rem !important; font-size: 0.75rem; color: var(--mt-muted-foreground) !important; }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- chatter: the same card
+#{$cu-form} .o-mail-Form-chatter:not(#cu-ch) {
+    &.o-aside { margin: 0.75rem 1rem 1rem 0 !important; }
+    &:not(.o-aside) { margin: 1rem 0.75rem !important; }
+
+    > .o-mail-Chatter {
+        border: 1px solid $cu-line !important;
+        border-radius: $cu-radius !important;
+        box-shadow: none !important;
+        background: var(--mt-card) !important;
+    }
+
+    .o-mail-Chatter-top {
+        padding: 0.625rem !important;
+        border-bottom: 1px solid $cu-line !important;
+    }
+    .o-mail-Chatter-topbar {
+        padding: 0.25rem !important;
+        border-radius: 0.75rem !important;
+        background: color-mix(in srgb, var(--mt-muted) 85%, var(--mt-card)) !important;
+
+        :is(.o-mail-Chatter-sendMessage, .o-mail-Chatter-logNote, .o-mail-Chatter-activity) {
+            height: 2rem !important;
+            padding: 0 0.625rem !important;
+            border-radius: 0.5625rem !important;
+            font-size: 0.8125rem !important;
+            font-weight: 500 !important;
+            color: var(--mt-muted-foreground) !important;
+            background: transparent !important;
+            box-shadow: none !important;
+
+            &::after { display: none !important; }
+            &:hover { color: var(--mt-foreground) !important; }
+            &.btn-primary, &.active {
+                background: var(--mt-card) !important;
+                color: var(--mt-foreground) !important;
+                font-weight: 600 !important;
+                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 0 0 1px $cu-line !important;
+            }
+        }
+        > .btn-link, .o-mail-Followers .btn {
+            flex: 0 0 auto;
+            min-width: 1.875rem;
+            padding: 0 0.375rem !important;
+            height: 2rem;
+            border-radius: 0.5625rem !important;
+            color: var(--mt-muted-foreground) !important;
+            &:hover { background: var(--mt-card) !important; color: var(--mt-foreground) !important; }
+        }
+    }
+
+    // the timeline: one rail, avatars on it, notes and messages as soft bubbles
+    .o-mail-Thread { padding: 0.5rem 1rem 1.25rem !important; }
+
+    .o-mail-Message {
+        padding: 0.625rem 0 !important;
+        border-bottom: 0 !important;
+
+        &:hover { background: transparent !important; }
+
+        .o-mail-Message-core { gap: 0.25rem; }
+        .o-mail-Message-avatarContainer, .o-mail-Message-avatar { width: 2.25rem !important; height: 2.25rem !important; }
+        .o-mail-Message-avatar { box-shadow: 0 0 0 3px var(--mt-card), 0 0 0 4px $cu-line !important; }
+        .o-mail-Message-header { margin-bottom: 0.3125rem; }
+        .o-mail-Message-author, .o-mail-Message-author strong { font-size: 0.8125rem !important; font-weight: 600 !important; }
+
+        // written messages: a soft bubble (Odoo draws it as a layer behind the body)
+        .o-mail-Message-bubble {
+            border: 0 !important;
+            border-radius: 0.25rem 0.875rem 0.875rem 0.875rem !important;
+            background: color-mix(in srgb, var(--mt-muted) 75%, var(--mt-card)) !important;
+        }
+        .o-mail-Message-bubbleTail { display: none !important; }
+        .o-mail-Message-body:not(.o-note) { padding: 0.5rem 0.75rem !important; }
+        .o-mail-Message-body.o-note {
+            padding: 0.5rem 0.75rem !important;
+            border-radius: 0.25rem 0.875rem 0.875rem 0.875rem;
+            background: var(--mt-warning-soft, #fffbeb) !important;
+        }
+    }
+    // field changes stay plain text
+    .o-mail-Message-tracking { padding: 0.125rem 0; }
+
+    .o-mail-DateSection > span {
+        padding: 0.125rem 0.625rem !important;
+        border: 1px solid $cu-line !important;
+        border-radius: 999px !important;
+        background: var(--mt-card) !important;
+        font-size: 0.6875rem !important;
+        letter-spacing: 0.02em;
+        text-transform: none !important;
+    }
+
+    // activities planned on the contact: one quiet card
+    .o-mail-ActivityList, .o-mail-Chatter-content > .o-mail-ActivityList { margin: 0.5rem 1rem 0 !important; }
+}
+
+// wide form: identity panel left, details right, one card
+@container cu-sheet (min-width: 50rem) {
+    #{$cu-form} .o_form_sheet {
+        grid-template-columns: minmax(17rem, 22rem) minmax(0, 1fr);
+
+        > .cu-profile-hero {
+            grid-column: 1;
+            grid-row: 1;
+            border-bottom: 1px solid $cu-line !important;
+            border-right: 0 !important;
+            border-radius: $cu-radius 0 0 $cu-radius !important;
+            padding: 1.5rem 1.25rem !important;
+        }
+        > .cu-profile-details {
+            grid-column: 2;
+            grid-row: 1;
+            border-radius: 0 $cu-radius $cu-radius 0 !important;
+            padding: 0.75rem 1.5rem !important;
+        }
+    }
+}
+
+// phone / narrow
+@container cu-sheet (max-width: 30rem) {
+    #{$cu-form} .o_form_sheet > .cu-profile-details > .o_inner_group {
+        grid-template-columns: minmax(0, 1fr) !important;
+        .o_wrap_label { padding: 0.625rem 0 0 !important; }
+        .mt-row > .o_wrap_label { border-bottom: 0 !important; }
+    }
+}
+
+// narrow chatter column: the three tabs drop their icons so the tools still fit
+@container mt-chatter-top (max-width: 30rem) {
+    #{$cu-form} .o-mail-Form-chatter:not(#cu-ch) .o-mail-Chatter-topbar {
+        gap: 0 !important;
+        :is(.o-mail-Chatter-sendMessage, .o-mail-Chatter-logNote, .o-mail-Chatter-activity) { padding: 0 0.5rem !important; }
+        :is(.o-mail-Chatter-sendMessage, .o-mail-Chatter-logNote, .o-mail-Chatter-activity)::before { display: none !important; }
+        .o-mail-Chatter-topbarGrow { padding: 0 !important; min-width: 0.25rem; }
+        > .btn-link, .o-mail-Followers .btn { min-width: 1.75rem; padding: 0 0.25rem !important; }
+    }
+}

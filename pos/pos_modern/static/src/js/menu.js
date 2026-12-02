@@ -13,6 +13,10 @@ import { PsExpenseDialog, PsLabelsDialog, PsModifierDialog, PsQtyDialog, PsRetur
 import { Dropdown } from "@web/core/dropdown/dropdown";
 import { DropdownItem } from "@web/core/dropdown/dropdown_item";
 import { Dialog } from "@web/core/dialog/dialog";
+import { PsAppBar, usePsFocus } from "./appbar";
+
+/** Business types (pos_ui_pro's list) whose counter shows food tiles and kitchen tickets. */
+const FOOD_BUSINESS = ["restaurant", "cafe", "fastfood", "bakery"];
 
 const SHOP_KEY = "pos_modern.menu.shop";
 // Counter layout per browser: "cart" (product grid + cart rail) or "bill" (bill table + product panel).
@@ -72,10 +76,11 @@ const round2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
  */
 export class PosMenu extends Component {
     static template = "pos_modern.Menu";
-    static components = { PsCustomerPicker, Dropdown, DropdownItem };
+    static components = { PsCustomerPicker, Dropdown, DropdownItem, PsAppBar };
     static props = ["*"];
 
     setup() {
+        this.focus = usePsFocus();
         this.orm = useService("orm");
         this.action = useService("action");
         this.dialog = useService("dialog");
@@ -116,6 +121,11 @@ export class PosMenu extends Component {
             billQuery: "",
             billActive: 0,
             mobTab: "menu", // phone: menu | order
+            showExtras: false, // cart: bill discount and order note
+            openOrders: [], // restaurants: held bills / open tables (strip above the menu)
+            orderFilter: "all",
+            billMethodId: false, // billing layout: chosen payment method
+            received: "", // billing layout: cash handed over
         });
         this.orderUuid = newUuid();
         this.quoteTimer = null;
@@ -133,12 +143,14 @@ export class PosMenu extends Component {
             }
         });
         onMounted(() => {
+            this.ordersTimer = setInterval(() => this.isFood && this.loadOpenOrders(), 20000);
             this.queueTimer = setInterval(() => this.state.queue && this.syncQueue(), 30000);
             if (this.state.queue) {
                 this.syncQueue();
             }
         });
         onWillUnmount(() => {
+            clearInterval(this.ordersTimer);
             clearInterval(this.queueTimer);
             clearTimeout(this.quoteTimer);
         });
@@ -152,6 +164,7 @@ export class PosMenu extends Component {
         this.state.data = data;
         this.state.online = true;
         this.state.loading = false;
+        this.loadOpenOrders();
         const floors = data.floors || [];
         if (floors.length && !floors.some((f) => f.id === this.state.floorId)) {
             this.state.floorId = floors[0].id;
@@ -180,6 +193,148 @@ export class PosMenu extends Component {
     // ------------------------------------------------------------------ catalog
     get categories() {
         return this.state.data?.categories || [];
+    }
+    /** Name of a product's first category (food tiles). */
+    categoryName(p) {
+        const id = p.categ_ids?.[0];
+        return id ? this.categories.find((c) => c.id === id)?.name || "" : "";
+    }
+    /** One less of a product, from its tile. */
+    tileDecrease(p) {
+        const line = this.cartLines.find((l) => l.product.id === p.id && l.qty > 0);
+        if (line) {
+            this.decrease(line);
+        }
+    }
+
+    // ------------------------------------------------------------------ open orders (restaurants)
+    async loadOpenOrders() {
+        if (!this.configId || !this.sessionOpen) {
+            this.state.openOrders = [];
+            return;
+        }
+        try {
+            this.state.openOrders = await this.orm.silent.call("pos.config", "pos_modern_holds", [[this.configId]]);
+        } catch {
+            // offline: keep the last list
+        }
+    }
+    get openOrderRows() {
+        return this.state.openOrders.map((row) => {
+            const extra = row.payload?.extra || {};
+            const sent = extra.sent && Object.keys(extra.sent).length;
+            const minutes = row.date ? Math.max(0, Math.round((Date.now() - new Date(row.date.replace(" ", "T") + "Z").getTime()) / 60000)) : 0;
+            const status = extra.bill_requested ? "bill" : sent ? "kitchen" : "waiting";
+            return {
+                id: row.id,
+                row,
+                name: row.label || row.name,
+                table: row.table_name || "",
+                items: row.items || 0,
+                total: row.total || 0,
+                type: extra.order_type || (row.table_name ? "dine_in" : "takeaway"),
+                age: minutes < 1 ? _t("just now") : minutes < 60 ? _t("%s min", minutes) : _t("%s h", Math.floor(minutes / 60)),
+                status,
+                statusLabel: { bill: _t("Bill asked"), kitchen: _t("In kitchen"), waiting: _t("Not sent") }[status],
+            };
+        });
+    }
+    get openOrders() {
+        const rows = this.openOrderRows;
+        return this.state.orderFilter === "all" ? rows : rows.filter((o) => o.type === this.state.orderFilter);
+    }
+    get openOrderFilters() {
+        const rows = this.openOrderRows;
+        const count = (type) => rows.filter((o) => o.type === type).length;
+        return [
+            { key: "all", label: _t("All"), count: rows.length },
+            { key: "dine_in", label: _t("Dine-in"), count: count("dine_in") },
+            { key: "takeaway", label: _t("Takeaway"), count: count("takeaway") },
+            { key: "delivery", label: _t("Delivery"), count: count("delivery") },
+        ];
+    }
+    /** Carry on with an open order: the bill on screen is held first. */
+    async resumeOrder(row) {
+        if (row.id === this.state.holdId) {
+            return;
+        }
+        if (this.state.cart.length) {
+            await this.holdBill();
+        }
+        this.takeHold(row);
+    }
+
+    // ------------------------------------------------------------------ quick payment
+    /** Restaurants: one tap on a payment method opens the payment with the whole amount on it. */
+    quickPay(m) {
+        if (!this.cartLines.length || !this.sessionOpen) {
+            return;
+        }
+        this.enterPay();
+        this.state.payments = [this.tender(m, this.payable)];
+    }
+    /** Billing layout: the method picked on the right (cash by default). */
+    get billMethod() {
+        return this.method(this.state.billMethodId) || this.methods.find((m) => m.is_cash) || this.methods[0] || {};
+    }
+    get billReceived() {
+        return Number(this.state.received) || 0;
+    }
+    get billChange() {
+        return this.billReceived ? Math.max(0, round2(this.billReceived - this.payable)) : 0;
+    }
+    /** Cash handed over but less than the bill. */
+    get billShort() {
+        return this.billMethod.is_cash && this.billReceived && this.billReceived < this.payable - 0.004
+            ? round2(this.payable - this.billReceived)
+            : 0;
+    }
+    /** Billing layout: pay with the chosen method (and the cash received), then print. */
+    async billPay(print = true) {
+        if (!this.cartLines.length || this.state.busy || this.billShort) {
+            return;
+        }
+        const m = this.billMethod;
+        if (!m.id) {
+            return;
+        }
+        const amount = m.is_cash && this.billReceived > this.payable ? this.billReceived : this.payable;
+        this.enterPay();
+        this.state.payments = [this.tender(m, amount)];
+        this.state.printNext = print;
+        await this.validate();
+    }
+
+    /** Products of a category (for the count on its chip). */
+    categoryCount(c) {
+        return (this.state.data?.products || []).filter((p) => p.categ_ids.includes(c.id)).length;
+    }
+    /**
+     * Kind of shop, for the layout of the counter: the shop's Business type (pos_ui_pro)
+     * if set, otherwise guessed from the shop addons switched on for this shop.
+     */
+    get business() {
+        const f = this.features;
+        const restaurant = f.rb || this.state.data?.restaurant;
+        if (f.business && (!restaurant || FOOD_BUSINESS.includes(f.business))) {
+            return f.business;
+        }
+        if (restaurant) {
+            return "restaurant"; // table service: food layout whatever the default type says
+        }
+        if (f.pharmacy) {
+            return "pharmacy";
+        }
+        if (f.clothes) {
+            return "fashion";
+        }
+        if (f.bakery) {
+            return "bakery";
+        }
+        return "retail";
+    }
+    get isFood() {
+        return FOOD_BUSINESS.includes(this.business);
     }
     get products() {
         const all = this.state.data?.products || [];
@@ -704,6 +859,7 @@ export class PosMenu extends Component {
         const label = this.state.partner?.name || this.state.tableName || "";
         const row = await this.orm.call("pos.config", "pos_modern_hold", [[this.configId], this.buildPayload(), label]);
         this.notification.add(_t("Bill held: %s", row.name), { type: "info" });
+        this.loadOpenOrders();
         this.state.data.held_count = (this.state.data.held_count || 0) + (this.state.holdId ? 0 : 1);
         this.clearCart();
         this.state.partner = false;
@@ -925,7 +1081,9 @@ export class PosMenu extends Component {
             this.printReceipt(result.receipt);
         }
         this.state.printNext = false;
+        this.state.received = "";
         this.resetAfterOrder();
+        this.loadOpenOrders();
     }
     orderOffline(payload) {
         const receipt = this.localReceipt(payload);
@@ -1105,7 +1263,7 @@ export class PosMenu extends Component {
             F6: () => document.querySelector(".ps-cust input")?.focus(),
             F7: () => this.openHeld(),
             F8: () => document.querySelector(".ps-bill-discount input")?.focus(),
-            F9: () => this.validate(),
+            F9: () => (this.state.layout === "bill" && this.state.mode !== "pay" ? this.billPay(true) : this.validate()),
             F10: () => this.printReceipt(),
             Escape: () => {
                 if (this.state.mode === "pay") {
@@ -1268,9 +1426,11 @@ export class TablesSplitDialog extends Component {
  */
 export class PosTables extends Component {
     static template = "pos_modern.Tables";
+    static components = { PsAppBar };
     static props = ["*"];
 
     setup() {
+        this.focus = usePsFocus();
         this.orm = useService("orm");
         this.action = useService("action");
         this.dialog = useService("dialog");

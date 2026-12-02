@@ -349,6 +349,14 @@ export class MtSidebar extends Component {
     get appMenuPosition() {
         return "top";
     }
+    /** Settings › Modern Theme › Sidebar menus: "tree" or "sections" (on <html>). */
+    get menuStyle() {
+        return document.documentElement.dataset.mtSbMenus === "sections" ? "sections" : "tree";
+    }
+    /** Pages of a menu, for the sections style (sub-menus flattened under the heading). */
+    sectionLeaves(node) {
+        return flattenLeaves(node.children).map((leaf) => leaf.node);
+    }
     get showAppGroup() {
         return Boolean(this.currentApp && this.sideTree.length && this.appMenuPosition !== "hidden");
     }

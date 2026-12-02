@@ -135,61 +135,82 @@
 
     <!-- kitchen display -->
     <t t-name="pos_restaurant_bd.Kds">
-        <div class="o_ps ps-page">
-            <header class="ps-pos-head">
-                <div class="ps-pos-title">
-                    <h1>Kitchen</h1>
-                    <div class="ps-muted">New tickets arrive by themselves (every 8 seconds).</div>
-                </div>
-                <div class="ps-pos-actions">
-                    <select t-if="state.shops.length > 1" class="ps-input ps-input--auto" t-on-change="(ev) => this.setShop(ev.target.value)">
-                        <t t-foreach="state.shops" t-as="s" t-key="s.id"><option t-att-value="s.id" t-att-selected="s.id === state.configId" t-esc="s.name"/></t>
-                    </select>
-                    <select t-if="stations.length" class="ps-input ps-input--auto" t-on-change="(ev) => this.state.station = ev.target.value" aria-label="Station">
-                        <option value="">All stations</option>
-                        <t t-foreach="stations" t-as="st" t-key="st"><option t-att-value="st" t-att-selected="st === state.station" t-esc="st"/></t>
-                    </select>
-                    <div class="ps-tabs">
-                        <button type="button" t-att-class="{ 'is-on': state.filter === 'all' }" t-on-click="() => this.state.filter = 'all'">All</button>
-                        <button type="button" t-att-class="{ 'is-on': state.filter === 'new' }" t-on-click="() => this.state.filter = 'new'">New (<t t-esc="count('new')"/>)</button>
-                        <button type="button" t-att-class="{ 'is-on': state.filter === 'cooking' }" t-on-click="() => this.state.filter = 'cooking'">Cooking (<t t-esc="count('cooking')"/>)</button>
-                        <button type="button" t-att-class="{ 'is-on': state.filter === 'ready' }" t-on-click="() => this.state.filter = 'ready'">Ready (<t t-esc="count('ready')"/>)</button>
-                    </div>
-                </div>
-            </header>
-            <div t-if="state.loading" class="ps-skel u-h-20"/>
-            <div t-elif="!state.configId" class="ps-pos-empty ps-pos-empty--inline">
+        <div class="o_ps ps-kitchen ps3" t-att-class="{ 'ps-focus': focus.on }">
+            <PsAppBar current="'kitchen'" restaurant="true">
+                <t t-set-slot="start">
+                    <label t-if="state.shops.length > 1" class="ps-select ps-appbar-shop">
+                        <i class="fa fa-fire" aria-hidden="true"/>
+                        <select t-on-change="(ev) => this.setShop(ev.target.value)" aria-label="Shop">
+                            <t t-foreach="state.shops" t-as="s" t-key="s.id"><option t-att-value="s.id" t-att-selected="s.id === state.configId" t-esc="s.name"/></t>
+                        </select>
+                    </label>
+                    <span t-else="" class="ps-kds-shop"><i class="fa fa-fire" aria-hidden="true"/> <t t-esc="state.shops[0]?.name or 'Kitchen'"/></span>
+                    <span class="ps-status ps-status--open" title="New tickets arrive by themselves every 8 seconds"><span class="ps-dot-live"/><span class="ps-status-text">Live</span></span>
+                </t>
+                <t t-set-slot="end">
+                    <label t-if="stations.length" class="ps-select ps-kds-station">
+                        <i class="fa fa-filter" aria-hidden="true"/>
+                        <select t-on-change="(ev) => this.state.station = ev.target.value" aria-label="Station">
+                            <option value="">All stations</option>
+                            <t t-foreach="stations" t-as="st" t-key="st"><option t-att-value="st" t-att-selected="st === state.station" t-esc="st"/></t>
+                        </select>
+                    </label>
+                    <span class="ps-kds-clock" t-esc="clock"/>
+                </t>
+            </PsAppBar>
+
+            <div t-if="state.loading" class="ps-kds-board"><div class="ps-skel u-h-20"/><div class="ps-skel u-h-20"/><div class="ps-skel u-h-20"/></div>
+            <div t-elif="!state.configId" class="ps-pos-empty">
                 <i class="fa fa-fire" aria-hidden="true"/><strong>No restaurant shop</strong>
                 <span>Turn on "Restaurant counter" in a shop's Counter settings.</span>
             </div>
-            <div t-elif="!tickets.length" class="ps-pos-empty ps-pos-empty--inline">
-                <i class="fa fa-check-circle-o" aria-hidden="true"/><strong>All clear</strong><span>No ticket waiting.</span>
-            </div>
-            <div t-else="" class="ps-kds">
-                <t t-foreach="tickets" t-as="t" t-key="t.id">
-                    <article t-attf-class="ps-ticket is-{{ t.state }}" t-att-class="{ 'is-late': t.late }">
-                        <div class="ps-ticket-head">
-                            <strong t-esc="t.name"/>
-                            <span class="ps-tag" t-esc="t.type_label"/>
-                            <span t-if="t.station" class="ps-tag ps-tag--info" t-esc="t.station"/>
-                            <small><t t-esc="t.time"/> · <t t-esc="t.age"/> min</small>
-                        </div>
-                        <div t-if="t.table or t.customer" class="ps-muted"><t t-esc="t.table"/><t t-if="t.table and t.customer"> · </t><t t-esc="t.customer"/></div>
-                        <ul class="ps-ticket-lines">
-                            <li class="u-cursor-pointer" t-foreach="t.lines" t-as="l" t-key="l.id" t-att-class="{ 'is-done': l.done }" t-on-click="() => this.toggleLine(l)" >
-                                <b t-esc="l.qty"/>
-                                <span><t t-esc="l.name"/><em t-if="l.note" t-esc="l.note"/></span>
-                            </li>
-                        </ul>
-                        <div t-if="t.note" class="ps-note" t-esc="t.note"/>
-                        <div class="ps-row">
-                            <button t-if="t.state === 'new'" type="button" class="ps-btn ps-btn--primary" t-on-click="() => this.setState(t, 'cooking')">Start</button>
-                            <button t-if="t.state === 'cooking'" type="button" class="ps-btn ps-btn--primary" t-on-click="() => this.setState(t, 'ready')">Ready</button>
-                            <button t-if="t.state === 'ready'" type="button" class="ps-btn ps-btn--primary" t-on-click="() => this.setState(t, 'served')">Served</button>
-                            <button type="button" class="ps-btn ps-btn--ghost ps-btn--sm" t-on-click="() => this.setState(t, 'cancel')" title="Cancel"><i class="fa fa-times" aria-hidden="true"/></button>
-                        </div>
-                    </article>
-                </t>
+            <div t-else="" class="ps-kds-board">
+                <section t-foreach="lanes" t-as="lane" t-key="lane.state" t-attf-class="ps-lane ps-lane--{{ lane.state }}" t-att-aria-label="lane.label">
+                    <header class="ps-lane-head">
+                        <span class="ps-lane-dot" aria-hidden="true"/>
+                        <h2 t-esc="lane.label"/>
+                        <span class="ps-lane-n" t-esc="lane.tickets.length"/>
+                        <span t-if="lane.late" class="ps-lane-late"><i class="fa fa-clock-o" aria-hidden="true"/> <t t-esc="lane.late"/> late</span>
+                    </header>
+                    <div class="ps-lane-body">
+                        <div t-if="!lane.tickets.length" class="ps-lane-empty" t-esc="lane.empty"/>
+                        <article t-foreach="lane.tickets" t-as="t" t-key="t.id" t-attf-class="ps-kt is-{{ t.state }} ps-kt--{{ heat(t) }}">
+                            <header class="ps-kt-head">
+                                <div class="ps-kt-id">
+                                    <strong t-esc="t.name"/>
+                                    <span class="ps-kt-where">
+                                        <t t-if="t.table">Table <t t-esc="t.table"/></t>
+                                        <t t-else="" t-esc="t.type_label"/>
+                                    </span>
+                                </div>
+                                <div class="ps-kt-time" t-att-title="'Sent at ' + t.time">
+                                    <strong><t t-esc="t.age"/><small>min</small></strong>
+                                </div>
+                            </header>
+                            <div class="ps-kt-meta">
+                                <span t-if="t.table" class="ps-kt-type"><i t-attf-class="fa {{ typeIcon(t.type) }}" aria-hidden="true"/> <t t-esc="t.type_label"/></span>
+                                <span t-if="t.customer" t-esc="t.customer"/>
+                                <span t-if="t.station" class="ps-kt-station" t-esc="t.station"/>
+                            </div>
+                            <ul class="ps-kt-lines">
+                                <li t-foreach="t.lines" t-as="l" t-key="l.id" t-att-class="{ 'is-done': l.done }">
+                                    <button type="button" t-on-click="() => this.toggleLine(l)" t-att-aria-pressed="l.done ? 'true' : 'false'">
+                                        <span class="ps-kt-qty" t-esc="l.qty"/>
+                                        <span class="ps-kt-name"><t t-esc="l.name"/><em t-if="l.note" t-esc="l.note"/></span>
+                                        <i class="fa fa-check ps-kt-check" aria-hidden="true"/>
+                                    </button>
+                                </li>
+                            </ul>
+                            <div t-if="t.note" class="ps-kt-note"><i class="fa fa-sticky-note-o" aria-hidden="true"/> <t t-esc="t.note"/></div>
+                            <footer class="ps-kt-foot">
+                                <button type="button" class="ps-kt-cancel" t-on-click="() => this.setState(t, 'cancel')" title="Cancel the ticket" aria-label="Cancel"><i class="fa fa-times" aria-hidden="true"/></button>
+                                <button t-if="t.state === 'new'" type="button" class="ps-kt-bump" t-on-click="() => this.setState(t, 'cooking')"><i class="fa fa-fire" aria-hidden="true"/> Start cooking</button>
+                                <button t-if="t.state === 'cooking'" type="button" class="ps-kt-bump" t-on-click="() => this.setState(t, 'ready')"><i class="fa fa-bell" aria-hidden="true"/> Ready</button>
+                                <button t-if="t.state === 'ready'" type="button" class="ps-kt-bump" t-on-click="() => this.setState(t, 'served')"><i class="fa fa-check" aria-hidden="true"/> Served</button>
+                            </footer>
+                        </article>
+                    </div>
+                </section>
             </div>
         </div>
     </t>

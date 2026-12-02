@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Modern Contacts: the directory card and the profile page.
+        Both are Odoo views of res.partner, used only by the pages of this app
+        (models/res_partner.py → customer_modern_view_ids). Odoo's own contact views
+        stay the default everywhere else.
+    -->
+
+    <!-- Directory card: avatar, name + flag, role, tags, contact lines, stats footer -->
+    <record id="res_partner_kanban_directory" model="ir.ui.view">
+        <field name="name">res.partner.kanban.modern.directory</field>
+        <field name="model">res.partner</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <kanban class="o_cu_directory" sample="1">
+                <field name="avatar_128"/>
+                <field name="is_company"/>
+                <field name="active"/>
+                <field name="parent_id"/>
+                <field name="country_code"/>
+                <field name="function"/>
+                <field name="email"/>
+                <field name="phone"/>
+                <field name="city"/>
+                <field name="country_id"/>
+                <field name="type"/>
+                <field name="industry_id"/>
+                <templates>
+                    <t t-name="menu">
+                        <a role="menuitem" type="open" class="dropdown-item">View profile</a>
+                        <a t-if="record.email.raw_value" role="menuitem" class="dropdown-item"
+                           t-attf-href="mailto:{{ record.email.raw_value }}">Send email</a>
+                        <a t-if="record.phone.raw_value" role="menuitem" class="dropdown-item"
+                           t-attf-href="tel:{{ record.phone.raw_value }}">Call</a>
+                        <a t-if="widget.editable and record.active.raw_value" role="menuitem" type="archive" class="dropdown-item">Archive</a>
+                        <a t-if="widget.editable and !record.active.raw_value" role="menuitem" type="unarchive" class="dropdown-item">Restore</a>
+                    </t>
+                    <t t-name="card" class="cu-dcard p-0">
+                        <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                        <div class="cu-dcard-body">
+                            <div class="cu-dcard-head">
+                                <div t-attf-class="cu-dcard-avatar {{ record.is_company.raw_value ? 'cu-dcard-avatar--company' : '' }}">
+                                    <field name="avatar_128" widget="image" alt="Contact image"
+                                           options="{'img_class': 'cu-dcard-img'}"/>
+                                    <span class="cu-dcard-kind" t-att-title="record.is_company.raw_value ? 'Company' : 'Person'">
+                                        <i t-attf-class="fa {{ record.is_company.raw_value ? 'fa-building' : 'fa-user' }}"/>
+                                    </span>
+                                </div>
+                                <div class="cu-dcard-id">
+                                    <div class="cu-dcard-name">
+                                        <field name="name" class="cu-dcard-title"/>
+                                        <img t-if="record.country_code.raw_value"
+                                             class="cu-dcard-flag"
+                                             t-att-src="'/base/static/img/country_flags/' + record.country_code.raw_value.toLowerCase() + '.png'"
+                                             t-att-alt="record.country_id.value" t-att-title="record.country_id.value"/>
+                                    </div>
+                                    <div t-if="record.function.raw_value or (record.is_company.raw_value and record.industry_id.raw_value)" class="cu-dcard-role text-truncate">
+                                        <field t-if="record.is_company.raw_value" name="industry_id"/>
+                                        <field t-else="" name="function"/>
+                                    </div>
+                                    <div t-if="!record.is_company.raw_value and record.parent_id.raw_value" class="cu-dcard-org text-truncate">
+                                        <i class="fa fa-building-o"/>
+                                        <field name="parent_id"/>
+                                    </div>
+                                    <div t-else="" class="cu-dcard-org">
+                                        <span t-if="record.is_company.raw_value" class="cu-dcard-badge cu-dcard-badge--company">Company</span>
+                                        <span t-else="" class="cu-dcard-badge">Individual</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <field name="category_id" widget="many2many_tags" options="{'color_field': 'color'}" class="cu-dcard-tags"/>
+                            <ul class="cu-dcard-lines">
+                                <li t-if="record.email.raw_value" class="text-truncate"><i class="fa fa-envelope-o" title="Email"/><field name="email"/></li>
+                                <li t-if="record.phone.raw_value" class="text-truncate"><i class="fa fa-phone" title="Phone"/><field name="phone"/></li>
+                                <li t-if="record.city.raw_value or record.country_id.raw_value" class="text-truncate">
+                                    <i class="fa fa-map-marker" title="Location"/>
+                                    <span><t t-esc="record.city.value"/><t t-if="record.city.raw_value and record.country_id.raw_value">, </t><t t-esc="record.country_id.value"/></span>
+                                </li>
+                            </ul>
+                            <div class="cu-dcard-actions">
+                                <a type="open" class="cu-dcard-link">View Profile <i class="fa fa-long-arrow-right"/></a>
+                                <field name="activity_ids" widget="kanban_activity"/>
+                            </div>
+                        </div>
+                        <field name="application_statistics" widget="cu_directory_stats" class="cu-dcard-foot"/>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Profile page: Odoo's contact form (with every addon's changes), laid out as a profile -->
+    <record id="view_partner_form_profile" model="ir.ui.view">
+        <field name="name">res.partner.form.modern.profile</field>
+        <field name="model">res.partner</field>
+        <field name="mode">primary</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="attributes">
+                <attribute name="class" add="cu-profile" separator=" "/>
+            </xpath>
+            <xpath expr="//sheet/div[hasclass('mb8')]" position="attributes">
+                <attribute name="class" add="cu-profile-hero" separator=" "/>
+            </xpath>
+            <xpath expr="//sheet/group[1]" position="attributes">
+                <attribute name="class" add="cu-profile-details" separator=" "/>
+            </xpath>
+            <xpath expr="//div[hasclass('cu-profile-hero')]//h1" position="after">
+                <widget name="cu_profile_meta"/>
+            </xpath>
+            <xpath expr="//div[hasclass('cu-profile-hero')]//div[hasclass('flex-column')]" position="inside">
+                <widget name="cu_profile_actions"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -12,6 +12,27 @@
                                  help="Buttons, links, active menus and the POS counter use this colour, in light and dark mode. Light / dark: the sun / moon icon in the top bar.">
                             <field name="mt_primary_color" widget="radio" options="{'horizontal': true}"/>
                         </setting>
+                        <setting id="mt_tab_style" string="Tab style"
+                                 help="Tabs on every form (Order Lines, Other Info, Notes…): Line underlines the open tab; Folder draws file-folder tabs, the open one filled dark. ">
+                            <field name="mt_tab_style" widget="radio"/>
+                        </setting>
+                        <setting id="mt_font" string="Font"
+                                 help="Typeface of every screen. Bangla text keeps its own Bangla font.">
+                            <field name="mt_font" widget="radio" options="{'horizontal': true}"/>
+                        </setting>
+                    </block>
+                    <block title="Sidebar" name="mt_sidebar">
+                        <setting id="mt_sidebar_menu_style" string="Menus"
+                                 help="Tree: a menu folds open under its own row. Sections: the menus become small headings (CRM, Sales…) with their pages listed under them, each with an icon.">
+                            <field name="mt_sidebar_menu_style" widget="radio"/>
+                        </setting>
+                        <setting id="mt_sidebar_apps" string="Apps list"
+                                 help="The other apps under the open app's menus. Hide it to keep the sidebar to the app you work in: the apps button of the top bar opens every app.">
+                            <field name="mt_sidebar_apps" widget="radio"/>
+                        </setting>
+                        <setting id="mt_sidebar_width" string="Width">
+                            <field name="mt_sidebar_width" widget="radio" options="{'horizontal': true}"/>
+                        </setting>
                     </block>
                 </app>
             </xpath>

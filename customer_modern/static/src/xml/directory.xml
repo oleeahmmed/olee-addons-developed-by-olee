@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- A directory page: header (eyebrow, title, purpose, one tab per page with its count),
+         then Odoo's own views in one card (search, filters, pager, view switcher). -->
+    <t t-name="customer_modern.DirectoryPage">
+        <div class="o_cu o_cu_page o_cu_page--native o_cu_directory_page">
+            <div class="cu-container cu-container--native">
+                <header class="cu-dir-hero">
+                    <span class="cu-dir-eyebrow"><i t-attf-class="fa {{ page.icon }}"/><t t-esc="page.eyebrow"/></span>
+                    <h1 class="cu-dir-title" t-esc="page.title"/>
+                    <p t-if="page.subtitle" class="cu-dir-subtitle" t-esc="page.subtitle"/>
+                    <nav t-if="tabs.length" class="cu-dir-tabs" role="tablist" aria-label="Directory pages">
+                        <button t-foreach="tabs" t-as="tab" t-key="tab.prefix" type="button" role="tab"
+                                t-attf-class="cu-dir-tab {{ tab.active ? 'is-active' : '' }}"
+                                t-att-aria-selected="tab.active ? 'true' : 'false'"
+                                t-on-click="() => this.openTab(tab)">
+                            <i t-attf-class="fa {{ tab.icon }}"/>
+                            <span t-esc="tab.label"/>
+                            <span class="cu-dir-count" t-esc="formatCount(tab.count)"/>
+                        </button>
+                    </nav>
+                </header>
+                <div t-if="!state.ready" class="cu-card cu-native">
+                    <div class="cu-skeleton" style="height:3.5rem;margin:1rem 1.25rem"/>
+                    <div class="cu-skeleton" style="height:16rem;margin:0 1.25rem 1.25rem"/>
+                </div>
+                <AppNativeView t-else="" t-key="state.version" t-props="nativeProps"/>
+            </div>
+        </div>
+    </t>
+
+    <!-- Directory card footer: Odoo's contact statistics (sales, purchases, invoices…)
+         as up to three labelled numbers. -->
+    <t t-name="customer_modern.DirectoryStats">
+        <div t-if="list.length" class="cu-dstats">
+            <div t-foreach="list" t-as="stat" t-key="stat_index" class="cu-dstat" t-att-title="stat.label">
+                <span class="cu-dstat-label"><i t-if="stat.iconClass" t-attf-class="fa {{ stat.iconClass }}"/><t t-esc="stat.label"/></span>
+                <span class="cu-dstat-value" t-esc="stat.value"/>
+            </div>
+        </div>
+    </t>
+
+    <!-- Profile hero: role · company · place, under the name -->
+    <t t-name="customer_modern.ProfileMeta">
+        <div t-if="items.length or flag" class="cu-profile-meta">
+            <img t-if="flag" class="cu-profile-flag" t-att-src="flag" t-att-alt="country" t-att-title="country"/>
+            <t t-foreach="items" t-as="item" t-key="item_index">
+                <span t-if="!item_first" class="cu-profile-dot" aria-hidden="true">·</span>
+                <span class="cu-profile-meta-item"><i t-attf-class="fa {{ item.icon }}"/><t t-esc="item.text"/></span>
+            </t>
+        </div>
+    </t>
+
+    <!-- Profile hero: one-click actions on the contact's details -->
+    <t t-name="customer_modern.ProfileActions">
+        <div t-if="actions.length" class="cu-profile-actions">
+            <a t-foreach="actions" t-as="act" t-key="act.key" t-att-href="act.href"
+               t-att-target="act.external ? '_blank' : undefined" t-att-rel="act.external ? 'noopener noreferrer' : undefined"
+               t-attf-class="cu-profile-action {{ act_first ? 'cu-profile-action--primary' : '' }}" t-att-title="act.title">
+                <i t-attf-class="fa {{ act.icon }}"/>
+                <span t-esc="act.label"/>
+            </a>
+        </div>
+    </t>
+</templates>

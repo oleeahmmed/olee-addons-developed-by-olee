@@ -2,6 +2,7 @@ import json
 
 from odoo import api, fields, models
 
+from .res_config_settings import MT_OPTION_ATTRS
 from .theme_options import MT_ATTRIBUTES
 
 MAX_FAVORITES = 30
@@ -20,9 +21,12 @@ class ResUsers(models.Model):
         cookies = cookies or {}
         attrs = {f"data-mt-{key}": value for key, value in MT_ATTRIBUTES.items()}
         attrs["data-mt-scheme"] = color_scheme
-        attrs["data-mt-color"] = (
-            self.env["ir.config_parameter"].sudo().get_param("modern_theme.primary_color") or "blue"
-        )
+        params = self.env["ir.config_parameter"].sudo()
+        attrs["data-mt-color"] = params.get_param("modern_theme.primary_color") or "blue"
+        # Settings › Modern Theme options (tabs, sidebar, font)
+        for attr, (param, allowed, default) in MT_OPTION_ATTRS.items():
+            value = params.get_param(param)
+            attrs[f"data-mt-{attr}"] = value if value in allowed else default
         # Per-browser sidebar state (set by the sidebar) so the layout never jumps on load.
         collapsed = cookies.get("mt_sb_collapsed")
         attrs["data-mt-sidebar-collapsed"] = collapsed if collapsed in ("0", "1") else "0"

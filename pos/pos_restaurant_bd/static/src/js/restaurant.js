@@ -6,6 +6,7 @@ import { patch } from "@web/core/utils/patch";
 import { PosMenu, PosTables } from "@pos_modern/js/menu";
 import { usePinApp } from "@pos_modern/js/app_context";
 import { APP_XMLID } from "@pos_modern/js/pages";
+import { PsAppBar, usePsFocus } from "@pos_modern/js/appbar";
 import { printTemplate, receiptMoney } from "@pos_modern/js/counter/print";
 import { Dialog } from "@web/core/dialog/dialog";
 
@@ -87,6 +88,7 @@ patch(PosMenu.prototype, {
             const res = await this.orm.call("pos.config", "pos_rb_send_kitchen", [[this.configId], this.buildPayload()]);
             this.state.extra = { ...this.state.extra, sent: res.sent };
             this.state.holdId = res.hold.id;
+            this.loadOpenOrders?.();
             if (this.features.print_kot) {
                 for (const t of res.tickets || []) {
                     printKot(t, res.width);
@@ -205,9 +207,11 @@ patch(PosTables.prototype, {
 /** Kitchen display: tickets of a restaurant shop, refreshed every 8 seconds. */
 export class RbKitchenScreen extends Component {
     static template = "pos_restaurant_bd.Kds";
+    static components = { PsAppBar };
     static props = ["*"];
 
     setup() {
+        this.focus = usePsFocus();
         this.orm = useService("orm");
         usePinApp(APP_XMLID);
         this.state = useState({ loading: true, shops: [], configId: false, data: null, filter: "all", station: "" });
@@ -246,6 +250,36 @@ export class RbKitchenScreen extends Component {
             all = all.filter((t) => t.station === this.state.station);
         }
         return this.state.filter === "all" ? all : all.filter((t) => t.state === this.state.filter);
+    }
+    /** The board: one lane per step, the oldest ticket first. */
+    get lanes() {
+        const steps = [
+            { state: "new", label: _t("New"), empty: _t("No new ticket.") },
+            { state: "cooking", label: _t("Cooking"), empty: _t("Nothing on the stove.") },
+            { state: "ready", label: _t("Ready to serve"), empty: _t("Nothing waiting at the pass.") },
+        ];
+        const all = this.tickets;
+        return steps.map((step) => {
+            const tickets = all.filter((t) => t.state === step.state).sort((a, b) => b.age - a.age);
+            return { ...step, tickets, late: tickets.filter((t) => t.late).length };
+        });
+    }
+    /** Colour of a ticket's timer: fresh, getting long, late. */
+    heat(t) {
+        if (t.state === "ready") {
+            return "ok";
+        }
+        if (t.late) {
+            return "late";
+        }
+        return t.age >= 8 ? "warm" : "fresh";
+    }
+    typeIcon(type) {
+        return { dine_in: "fa-cutlery", takeaway: "fa-shopping-bag", delivery: "fa-motorcycle" }[type] || "fa-cutlery";
+    }
+    get clock() {
+        this.state.data; // refresh with every load
+        return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     }
     count(state) {
         return (this.state.data?.tickets || []).filter((t) => t.state === state).length;

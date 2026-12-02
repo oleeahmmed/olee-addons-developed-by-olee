@@ -15,7 +15,7 @@ Restaurant for the Modern POS counter (pos_modern), on top of Odoo's restaurant 
 
 No stylesheet: Modern Theme's POS styles (and its frontend styles for the QR menu).
     """,
-    'version': '19.0.1.2.0',
+    'version': '19.0.1.3.0',
     'category': 'Sales/Point of Sale',
     'author': 'Olee',
     'license': 'LGPL-3',

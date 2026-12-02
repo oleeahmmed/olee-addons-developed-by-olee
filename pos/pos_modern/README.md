@@ -14,6 +14,22 @@ back office.
   PoS categories; customer: person or company, phone, email, address); existing records
   open as Odoo's own full page.
 
+## Screens: Menu · Tables · Kitchen
+
+Every register screen opens **full screen** (the ⤢ button on the right of the bar switches
+back to Odoo's sidebar; the choice is kept in the browser). The bar on top holds the shop
+and session on the left, the register's screens in the middle (Menu, Tables, Kitchen,
+Orders) and the page's actions on the right.
+
+* **Menu** follows the kind of shop (Business type of pos_ui_pro, otherwise the shop addons
+  switched on): photo tiles for restaurants, cafés, fast food and bakeries; shelf cards
+  (small photo beside the name, many per screen) for shops and supermarkets; tall photo
+  cards for clothing; list rows for pharmacies. The order sits on the right with the
+  totals on a receipt slip and one **Pay** button carrying the amount.
+* **Tables**: floors and status filters in one bar, the floor beside the chosen table's bill.
+* **Kitchen**: three lanes (New → Cooking → Ready), the oldest ticket first; its timer turns
+  amber, then red when late; tap an item to tick it off, one big button moves the ticket on.
+
 ## The counter (Menu)
 
 The whole register sits in one rounded card: the header strip carries the breadcrumb,

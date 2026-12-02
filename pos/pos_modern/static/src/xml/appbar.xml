@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- Bar on top of the Menu, Tables and Kitchen screens -->
+    <t t-name="pos_modern.AppBar">
+        <header class="ps-appbar">
+            <div class="ps-appbar-start"><t t-slot="start"/></div>
+            <nav class="ps-appnav" aria-label="Register screens">
+                <button t-foreach="items" t-as="item" t-key="item.key" type="button"
+                        t-attf-class="ps-appnav-item {{ item.key === props.current ? 'is-on' : '' }}"
+                        t-att-aria-current="item.key === props.current ? 'page' : undefined"
+                        t-on-click="() => this.go(item)">
+                    <i t-attf-class="fa {{ item.icon }}" aria-hidden="true"/>
+                    <span t-esc="item.label"/>
+                </button>
+            </nav>
+            <div class="ps-appbar-end">
+                <t t-slot="end"/>
+                <button type="button" class="ps-appbar-icon" t-on-click="() => this.focus.toggle()"
+                        t-att-title="focus.on ? 'Leave full screen' : 'Full screen'" t-att-aria-pressed="focus.on ? 'true' : 'false'">
+                    <i t-attf-class="fa {{ focus.on ? 'fa-compress' : 'fa-expand' }}" aria-hidden="true"/>
+                </button>
+            </div>
+        </header>
+    </t>
+</templates>

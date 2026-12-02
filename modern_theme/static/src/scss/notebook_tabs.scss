@@ -89,3 +89,112 @@ $nt-form: 'html[data-mt-theme] .o_web_client .o_form_view:not(.o_base_settings):
     }
     > .o_notebook_content > .tab-pane { padding: 0.75rem 1rem 1rem; }
 }
+
+// ---------------------------------------------------------------------------
+// Folder tabs (Settings › Modern Theme › Tab style = Folder): file-folder tabs on a
+// dark rule; the open tab is filled ink with light text, the others sit grey behind.
+//
+//    ╱ORDER LINES╲╱ OTHER INFO ╲
+//  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//
+// Five id weights: wins over every app's own tab look (documents, profiles…).
+// ---------------------------------------------------------------------------
+$nt-folder: 'html[data-mt-tabs="folder"] .o_web_client .o_form_view:not(.o_base_settings):not(.o_base_settings_view) .o_notebook:not(#mt-f1):not(#mt-f2):not(#mt-f3):not(#mt-f4):not(#mt-f5)';
+
+#{$nt-folder} {
+    > .o_notebook_headers {
+        margin: 0 !important;
+        padding: 0.75rem 1rem 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        overflow: visible;
+    }
+    > .o_notebook_headers > .nav-tabs {
+        display: flex !important;
+        flex-wrap: nowrap;
+        align-items: flex-end;
+        gap: 0 !important;
+        margin: 0 !important;
+        padding: 0 0 0 0.75rem !important;
+        border: 0 !important;
+        border-bottom: 2px solid var(--mt-foreground) !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+        &::-webkit-scrollbar { display: none; }
+    }
+    > .o_notebook_headers > .nav-tabs > .nav-item {
+        position: relative;
+        margin: 0 -0.25rem 0 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+    }
+    > .o_notebook_headers > .nav-tabs .nav-link {
+        position: relative;
+        z-index: 0;
+        display: inline-flex;
+        align-items: center;
+        height: 2.5rem;
+        margin: 0 !important;
+        padding: 0.125rem 1.75rem 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        font-size: 0.75rem !important;
+        font-weight: 600 !important;
+        letter-spacing: 0.04em !important;
+        line-height: 1 !important;
+        text-transform: uppercase !important;
+        white-space: nowrap;
+        color: var(--mt-muted-foreground) !important;
+        transition: color 150ms;
+
+        // the folder tab: a trapezoid with rounded shoulders, drawn behind the label
+        &::before {
+            content: "" !important;
+            display: block !important;
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+            border-radius: 0.75rem 0.75rem 0 0;
+            background: color-mix(in srgb, var(--mt-muted) 85%, var(--mt-card));
+            transform: perspective(0.75rem) rotateX(2.5deg);
+            transform-origin: bottom center;
+            transition: background-color 150ms;
+        }
+        &::after { display: none !important; }
+
+        &:hover { color: var(--mt-foreground) !important; &::before { background: color-mix(in srgb, var(--mt-muted) 100%, var(--mt-border)); } }
+        &:focus-visible { outline: 2px solid var(--mt-ring); outline-offset: -2px; box-shadow: none !important; }
+
+        &.active {
+            z-index: 1;
+            color: var(--mt-background) !important;
+            &::before { background: var(--mt-foreground); }
+        }
+    }
+    > .o_notebook_headers > .nav-tabs > .nav-item:has(> .nav-link.active) { z-index: 2; }
+
+    > .o_notebook_content {
+        margin: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+    }
+
+    // lists inside the tabs: a grey header row with small capital labels, as in a ledger
+    .o_list_renderer thead th {
+        background: color-mix(in srgb, var(--mt-muted) 70%, var(--mt-card)) !important;
+        font-size: 0.6875rem !important;
+        font-weight: 600 !important;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--mt-muted-foreground) !important;
+    }
+}

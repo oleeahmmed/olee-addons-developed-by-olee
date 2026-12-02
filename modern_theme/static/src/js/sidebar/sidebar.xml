@@ -351,7 +351,40 @@
         </div>
         <ul t-if="isAppGroupOpen() or collapsed" class="mt-sc-menu" role="list">
             <t t-foreach="sideTree" t-as="node" t-key="node.id">
-                <li t-if="node.children.length" class="mt-sc-item" t-att-class="{ 'is-open': isOpen(node) }">
+                <!-- Sections (theme option "Sidebar menus"): the menu is a small heading, its pages are listed under it with icons -->
+                <li t-if="node.children.length and menuStyle === 'sections' and !collapsed" class="mt-sc-section" t-att-class="{ 'is-open': isOpen(node) }">
+                    <button type="button" class="mt-sc-section-head mt-sb-focusable"
+                            t-att-data-group-id="node.id"
+                            t-att-aria-expanded="isOpen(node) ? 'true' : 'false'"
+                            t-on-click="(ev) => this.toggleGroup(node, ev)">
+                        <span class="mt-sc-text" t-esc="node.name"/>
+                        <t t-call="modern_theme.Lucide"><t t-set="name" t-value="'chevron-right'"/><t t-set="cls" t-value="'mt-sc-chevron'"/></t>
+                    </button>
+                    <ul t-if="isOpen(node)" class="mt-sc-menu" role="group">
+                        <t t-foreach="sectionLeaves(node)" t-as="leaf" t-key="leaf.id">
+                            <li class="mt-sc-item">
+                                <a class="mt-sc-btn mt-sb-focusable"
+                                   t-att-data-active="isActive(leaf) ? 'true' : 'false'"
+                                   t-att-href="leaf.href" t-att-title="leaf.name"
+                                   t-att-aria-current="isActive(leaf) ? 'page' : undefined"
+                                   t-att-data-menu-xmlid="leaf.xmlid"
+                                   t-on-click="(ev) => this.openNode(leaf, ev)">
+                                    <i t-if="leaf.icon" t-attf-class="mt-sc-icon fa {{ leaf.icon }}" aria-hidden="true"/>
+                                    <span t-else="" class="mt-sc-icon mt-sb-dot" aria-hidden="true"/>
+                                    <span class="mt-sc-text" t-esc="leaf.name"/>
+                                    <span t-if="badge(leaf)" class="mt-sc-badge" t-esc="badge(leaf)"/>
+                                    <span t-else="" class="mt-sc-pin" t-att-class="{ 'is-on': isFavorite(leaf) }" role="button" tabindex="-1"
+                                          t-att-title="isFavorite(leaf) ? 'Unpin' : 'Pin to sidebar'"
+                                          t-att-aria-label="isFavorite(leaf) ? 'Unpin' : 'Pin to sidebar'"
+                                          t-on-click="(ev) => this.toggleFavorite(leaf, ev)">
+                                        <t t-call="modern_theme.Lucide"><t t-set="name" t-value="'star'"/></t>
+                                    </span>
+                                </a>
+                            </li>
+                        </t>
+                    </ul>
+                </li>
+                <li t-elif="node.children.length" class="mt-sc-item" t-att-class="{ 'is-open': isOpen(node) }">
                     <button type="button" class="mt-sc-btn mt-sb-focusable"
                             t-att-data-group-id="node.id"
                             t-att-data-active="collapsed and containsActive(node) ? 'true' : 'false'"

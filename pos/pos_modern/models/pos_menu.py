@@ -94,6 +94,8 @@ class PosConfig(models.Model):
             'modifiers': self.env['pos.modern.modifier']._pos_modern_rows(self),
             'cash_rounding': bool(self.cash_rounding and self.rounding_method),
             'rounding': self.rounding_method.rounding if self.cash_rounding and self.rounding_method else 0.0,
+            # kind of shop for the counter's layout: pos_ui_pro's Business type when installed
+            'business': self['pux_business_type'] if 'pux_business_type' in self._fields else False,
         }
 
     def _pos_modern_extend_rows(self, products, rows):
