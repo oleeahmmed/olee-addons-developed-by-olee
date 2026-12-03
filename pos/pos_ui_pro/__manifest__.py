@@ -1,6 +1,6 @@
 {
     "name": "POS UI Pro — Shop & Restaurant",
-    "version": "19.0.4.0.0",
+    "version": "19.0.4.1.0",
     "category": "Sales/Point of Sale",
     "summary": "Pick your business in POS settings and get a clean one-screen POS made for it",
     "description": """

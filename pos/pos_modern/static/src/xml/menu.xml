@@ -59,18 +59,31 @@
                             </button>
                         </div>
                         <div class="ps-hook-head-actions"/>
-                        <button type="button" class="ps-appbar-btn" t-on-click="openReturn" title="Return or exchange an earlier bill">
+                        <button type="button" class="ps-appbar-btn" t-on-click="openReturn" title="Return or exchange an earlier bill (F3)">
                             <i class="fa fa-undo" aria-hidden="true"/><span class="ps-appbar-label">Return</span>
                         </button>
                         <button type="button" class="ps-appbar-btn" t-on-click="openHeld" title="Held bills (F7)">
                             <i class="fa fa-pause-circle-o" aria-hidden="true"/><span class="ps-appbar-label">Drafts</span><span t-if="d.held_count" class="ps-appbar-badge" t-esc="d.held_count"/>
                         </button>
-                        <button type="button" class="ps-appbar-btn ps-appbar-btn--primary" t-on-click="newBill" title="Start a new bill"><i class="fa fa-plus" aria-hidden="true"/><span class="ps-appbar-label">New</span></button>
+                        <button type="button" class="ps-appbar-btn ps-appbar-btn--primary" t-on-click="newBill" title="Start a new bill (Alt+N)"><i class="fa fa-plus" aria-hidden="true"/><span class="ps-appbar-label">New</span></button>
+                        <button type="button" class="ps-appbar-icon" t-att-class="{ 'is-on': state.showKeys }" t-on-click="() => this.state.showKeys = !this.state.showKeys" title="Keyboard shortcuts (F1)" aria-label="Keyboard shortcuts"><i class="fa fa-keyboard-o" aria-hidden="true"/></button>
                         <Dropdown position="'bottom-end'">
-                            <button type="button" class="ps-appbar-icon" title="More: returns, labels, day end, stock"><i class="fa fa-ellipsis-h" aria-hidden="true"/></button>
+                            <button type="button" class="ps-appbar-icon" title="More: reprint, cash in / out, labels, day end, stock"><i class="fa fa-ellipsis-h" aria-hidden="true"/></button>
                             <t t-set-slot="content">
                                 <DropdownItem onSelected="() => this.openReturn()">
-                                    <i class="fa fa-undo" aria-hidden="true"/> Return / exchange
+                                    <i class="fa fa-undo" aria-hidden="true"/> Return / exchange <kbd>F3</kbd>
+                                </DropdownItem>
+                                <DropdownItem onSelected="() => this.reprintLast()">
+                                    <i class="fa fa-print" aria-hidden="true"/> Reprint last receipt <kbd>F10</kbd>
+                                </DropdownItem>
+                                <DropdownItem onSelected="() => this.openHeld()">
+                                    <i class="fa fa-pause-circle-o" aria-hidden="true"/> Held bills <kbd>F7</kbd>
+                                </DropdownItem>
+                                <DropdownItem onSelected="() => this.toggleAskConfirm()">
+                                    <i t-attf-class="fa {{ state.askConfirm ? 'fa-check-square-o' : 'fa-square-o' }}" aria-hidden="true"/> Confirm each payment
+                                </DropdownItem>
+                                <DropdownItem onSelected="() => this.openCashIn()">
+                                    <i class="fa fa-sign-in" aria-hidden="true"/> Cash in
                                 </DropdownItem>
                                 <DropdownItem onSelected="() => this.openLabels()">
                                     <i class="fa fa-barcode" aria-hidden="true"/> Barcode labels
@@ -79,7 +92,7 @@
                                     <i class="fa fa-calendar-check-o" aria-hidden="true"/> Day end / X report
                                 </DropdownItem>
                                 <DropdownItem onSelected="() => this.openExpense()">
-                                    <i class="fa fa-money" aria-hidden="true"/> Expense (cash out)
+                                    <i class="fa fa-sign-out" aria-hidden="true"/> Cash out / expense
                                 </DropdownItem>
                                 <DropdownItem onSelected="() => this.openStockTool('scrap')">
                                     <i class="fa fa-trash-o" aria-hidden="true"/> Damage / scrap
@@ -101,35 +114,8 @@
                 <div class="ps2-body">
                 <!-- products -->
                 <section class="ps-pos-main ps2-card" aria-label="Products">
-                    <!-- open orders (restaurants): held bills and tables, tap one to carry on -->
-                    <section t-if="isFood and sessionOpen" class="ps-ol" aria-label="Open orders">
-                        <div class="ps-ol-head">
-                            <h2>Open orders</h2>
-                            <div class="ps-ol-filters" role="tablist">
-                                <t t-foreach="openOrderFilters" t-as="f" t-key="f.key">
-                                    <button type="button" class="ps-ol-filter" t-att-class="{ 'is-on': state.orderFilter === f.key }" t-on-click="() => this.state.orderFilter = f.key">
-                                        <t t-esc="f.label"/><span t-esc="f.count"/>
-                                    </button>
-                                </t>
-                            </div>
-                        </div>
-                        <div class="ps-ol-cards">
-                            <div t-if="!openOrders.length" class="ps-ol-empty">No open order. Held bills and tables sent to the kitchen show up here.</div>
-                            <button t-foreach="openOrders" t-as="o" t-key="o.id" type="button"
-                                    t-attf-class="ps-ol-card ps-ol-card--{{ o.status }}" t-att-class="{ 'is-current': o.id === state.holdId }"
-                                    t-on-click="() => this.resumeOrder(o.row)" t-att-title="'Carry on with ' + o.name">
-                                <span class="ps-ol-card-top">
-                                    <strong t-esc="o.name"/>
-                                    <span t-if="o.table" class="ps-ol-table"><i class="fa fa-cutlery" aria-hidden="true"/> <t t-esc="o.table"/></span>
-                                </span>
-                                <span class="ps-ol-items"><t t-esc="o.items"/> <t t-if="o.items === 1">item</t><t t-else="">items</t> · <t t-esc="money(o.total)"/></span>
-                                <span class="ps-ol-card-foot">
-                                    <span class="ps-ol-age"><i class="fa fa-clock-o" aria-hidden="true"/> <t t-esc="o.age"/></span>
-                                    <span class="ps-ol-status" t-esc="o.statusLabel"/>
-                                </span>
-                            </button>
-                        </div>
-                    </section>
+                    <!-- open orders: held bills and tables, tap one to carry on -->
+                    <t t-if="state.layout !== 'bill' and showOpenOrders" t-call="pos_modern.OpenOrders"/>
                     <div class="ps-shelfbar">
                         <label class="ps-search ps-shelf-search">
                             <i class="fa fa-search" aria-hidden="true"/>
@@ -191,6 +177,7 @@
 
                 <!-- cart / payment -->
                 <aside class="ps-cart ps2-card" aria-label="Your Cart">
+                    <t t-if="state.layout === 'bill' and showOpenOrders" t-call="pos_modern.OpenOrders"/>
                     <div class="ps-cart-top">
                         <t t-if="state.mode !== 'pay'">
                             <div class="ps-cart-title">
@@ -199,6 +186,7 @@
                                 <span t-if="itemCount" class="ps-cart-count" t-esc="itemCount"/>
                                 <span t-if="state.tableName" class="ps-cart-table"><i class="fa fa-cutlery" aria-hidden="true"/> <t t-esc="state.tableName"/></span>
                                 <span t-if="state.holdId" class="ps-pill ps-pill--info">Held bill</span>
+                                <span t-if="hasReturn" class="ps-pill ps-pill--danger"><i class="fa fa-exchange" aria-hidden="true"/> Return / exchange</span>
                             </div>
                             <div class="ps-billadd">
                                 <i class="fa fa-barcode" aria-hidden="true"/>
@@ -248,84 +236,26 @@
                         </t>
                     </div>
 
-                    <!-- order paid -->
-                    <div t-elif="state.done" class="ps-cart-done">
-                        <span class="ps-done-icon" t-att-class="{ 'is-offline': state.done.offline }"><i t-attf-class="fa {{ state.done.offline ? 'fa-cloud-upload' : 'fa-check' }}" aria-hidden="true"/></span>
-                        <strong t-if="state.done.offline">Kept offline</strong>
-                        <strong t-else="">Order paid</strong>
-                        <span class="ps-done-ref" t-esc="state.done.name"/>
-                        <span class="ps-done-total" t-esc="money(state.done.total)"/>
-                        <div t-if="state.done.change" class="ps-done-change">
-                            <span>Change</span><strong t-esc="money(state.done.change)"/>
-                        </div>
-                        <div class="ps-hook-done-extra"/>
-                        <button type="button" class="ps-btn ps-btn--primary ps-btn--block" t-on-click="newBill"><i class="fa fa-plus" aria-hidden="true"/> New order</button>
-                        <div class="ps-row">
-                            <button type="button" class="ps-btn" t-on-click="() => this.printReceipt()"><i class="fa fa-print" aria-hidden="true"/> Receipt</button>
-                            <button t-if="state.done.id" type="button" class="ps-btn" t-on-click="openOrder">View order</button>
-                        </div>
-                    </div>
-
-                    <!-- payment -->
-                    <t t-elif="state.mode === 'pay'">
-                        <div class="ps-paypanel">
-                            <div class="ps-pay-due" t-att-class="{ 'is-back': isRefund }">
-                                <span t-if="isRefund">To give back</span>
-                                <span t-else="">To pay</span>
-                                <strong t-esc="money(isRefund ? -payable : payable)"/>
-                                <small t-if="rounding">Rounding <t t-esc="money(rounding)"/></small>
-                            </div>
-                            <div class="ps-pay" role="group" aria-label="Payment methods">
-                                <t t-foreach="methods" t-as="m" t-key="m.id">
-                                    <button type="button" t-attf-class="ps-pay-btn ps-pay-btn--{{ m.kind }}" t-att-data-provider="m.provider or ''" t-on-click="() => this.addTender(m)">
-                                        <i t-attf-class="fa {{ m.icon or (m.is_cash ? 'fa-money' : (m.kind === 'later' ? 'fa-book' : 'fa-credit-card')) }}" aria-hidden="true"/>
-                                        <span t-esc="m.name"/>
-                                    </button>
-                                </t>
-                            </div>
-                            <ul class="ps-tenders">
-                                <t t-foreach="state.payments" t-as="p" t-key="p.uid">
-                                    <t t-set="pm" t-value="method(p.method_id)"/>
-                                    <li class="ps-tender">
-                                        <div class="ps-tender-row">
-                                            <span class="ps-tender-name" t-esc="pm ? pm.name : ''"/>
-                                            <input type="number" min="0" step="0.01" inputmode="decimal" class="ps-input ps-tender-amount"
-                                                   t-att-value="p.amount" t-on-input="(ev) => this.setTenderAmount(p, ev.target.value)" aria-label="Amount"/>
-                                            <button type="button" class="ps-link" t-on-click="() => this.removeTender(p)" aria-label="Remove">&#215;</button>
-                                        </div>
-                                        <input t-if="pm and pm.needs_ref" type="text" class="ps-input ps-tender-ref" t-att-placeholder="pm.ref_label or 'Transaction ID'"
-                                               t-att-value="p.ref" t-on-input="(ev) => p.ref = ev.target.value.toUpperCase().trim()" autocomplete="off"/>
-                                        <input t-if="pm and pm.needs_phone" type="tel" class="ps-input ps-tender-ref" placeholder="Payer's mobile number"
-                                               t-att-value="p.phone" t-on-input="(ev) => p.phone = ev.target.value"/>
-                                        <div class="ps-hook-pay-tender"/>
-                                    </li>
-                                </t>
-                            </ul>
-                            <div t-if="!isRefund and features.quick_cash and features.quick_cash.length" class="ps-quick">
-                                <button type="button" class="ps-chip" t-on-click="exactCash">Exact</button>
-                                <t t-foreach="features.quick_cash" t-as="n" t-key="n_index">
-                                    <button type="button" class="ps-chip" t-on-click="() => this.quickCash(n)" t-esc="money(n)"/>
-                                </t>
-                            </div>
-                            <dl class="ps-sum">
-                                <div><dt>Paid</dt><dd t-esc="money(paid)"/></div>
-                                <div t-if="!isRefund and remaining > 0" class="ps-sum-due"><dt>Still due</dt><dd t-esc="money(remaining)"/></div>
-                                <div t-if="change > 0" class="ps-sum-change"><dt>Change</dt><dd t-esc="money(change)"/></div>
-                            </dl>
-                            <div class="ps-hook-pay-extra"/>
-                            <div t-if="needsPin" class="ps-note ps-note--warning"><i class="fa fa-lock" aria-hidden="true"/> The discount is over your limit: a manager PIN is asked.</div>
-                            <div t-if="state.error" class="ps-error" t-esc="state.error"/>
-                            <button type="button" class="ps-btn ps-btn--primary ps-btn--block ps-btn--lg"
-                                    t-att-disabled="state.busy or !settled" t-on-click="validate">
-                                <t t-if="state.busy"><i class="fa fa-circle-o-notch fa-spin" aria-hidden="true"/> Saving…</t>
-                                <t t-else=""><i class="fa fa-check" aria-hidden="true"/> Validate (F9)</t>
-                            </button>
-                        </div>
-                    </t>
-
-                    <!-- cart -->
                     <t t-else="">
-                        <div t-if="!cartLines.length" class="ps-cart-empty">
+                        <!-- last sale: stays on this page until the next item is added -->
+                        <div t-if="!cartLines.length and state.done" class="ps-cart-empty ps-lastsale" t-att-class="{ 'is-offline': state.done.offline }">
+                            <span class="ps-done-icon" t-att-class="{ 'is-offline': state.done.offline }"><i t-attf-class="fa {{ state.done.offline ? 'fa-cloud-upload' : 'fa-check' }}" aria-hidden="true"/></span>
+                            <strong><t t-if="state.done.offline">Kept offline</t><t t-else="">Paid</t> · <t t-esc="money(state.done.total)"/></strong>
+                            <span class="ps-done-ref" t-esc="state.done.name"/>
+                            <div t-if="state.done.change" class="ps-done-change">
+                                <span>Give back</span><strong t-esc="money(state.done.change)"/>
+                            </div>
+                            <div t-if="state.done.receipt and state.done.receipt.on_account" class="ps-done-change ps-done-due">
+                                <span>Kept as due</span><strong t-esc="money(state.done.receipt.on_account)"/>
+                            </div>
+                            <div class="ps-hook-done-extra"/>
+                            <div class="ps-row ps-lastsale-actions">
+                                <button type="button" class="ps-btn" t-on-click="() => this.printReceipt()"><i class="fa fa-print" aria-hidden="true"/> Receipt <kbd>F10</kbd></button>
+                                <button t-if="state.done.id" type="button" class="ps-btn" t-on-click="openOrder"><i class="fa fa-external-link" aria-hidden="true"/> View order</button>
+                            </div>
+                            <small>Scan or tap the next item to start a new bill.</small>
+                        </div>
+                        <div t-elif="!cartLines.length" class="ps-cart-empty">
                             <span class="ps-cart-empty-icon"><i class="fa fa-shopping-basket" aria-hidden="true"/></span>
                             <span>Your cart is empty.</span>
                             <small>Tap a product or scan a barcode.</small>
@@ -369,7 +299,7 @@
                                                     <button type="button" aria-label="Increase" t-on-click.stop="() => this.increase(l)">+</button>
                                                 </span>
                                             </td>
-                                            <td class="ps-bill-num" t-esc="money(price(l.product))"/>
+                                            <td class="ps-bill-num"><t t-esc="money(linePrice(l))"/><small t-if="l.price !== undefined and l.price !== null" class="ps-bill-was" t-esc="money(price(l.product))"/></td>
                                             <td class="ps-bill-num"><span t-if="l.discount" class="ps-tag ps-tag--success">-<t t-esc="l.discount"/>%</span><span t-else="" class="ps-bill-dash">—</span></td>
                                             <td class="ps-bill-num ps-bill-amount">
                                                 <t t-esc="money(lineTotal(l))"/>
@@ -385,6 +315,9 @@
                                                 <div class="ps-line-edit">
                                                     <label class="ps-field ps-field--inline"><span>Qty</span>
                                                         <input type="number" min="0" step="0.001" inputmode="decimal" class="ps-input" t-att-value="l.qty" t-on-change="(ev) => this.setQty(l, ev.target.value)"/>
+                                                    </label>
+                                                    <label t-if="features.is_manager and !l.refund" class="ps-field ps-field--inline"><span>Price</span>
+                                                        <input type="number" min="0" step="0.01" inputmode="decimal" class="ps-input" t-att-value="priceInput(l)" t-att-placeholder="price(l.product)" t-on-change="(ev) => this.setLinePrice(l, ev.target.value)"/>
                                                     </label>
                                                     <label class="ps-field ps-field--inline"><span>Discount %</span>
                                                         <input type="number" min="0" max="100" step="0.5" inputmode="decimal" class="ps-input" t-att-value="l.discount" t-on-change="(ev) => this.setLineDiscount(l, ev.target.value)"/>
@@ -445,6 +378,9 @@
                                         <label class="ps-field ps-field--inline"><span>Qty</span>
                                             <input type="number" min="0" step="0.001" inputmode="decimal" class="ps-input" t-att-value="l.qty" t-on-change="(ev) => this.setQty(l, ev.target.value)"/>
                                         </label>
+                                        <label t-if="features.is_manager and !l.refund" class="ps-field ps-field--inline"><span>Price</span>
+                                            <input type="number" min="0" step="0.01" inputmode="decimal" class="ps-input" t-att-value="priceInput(l)" t-att-placeholder="price(l.product)" t-on-change="(ev) => this.setLinePrice(l, ev.target.value)"/>
+                                        </label>
                                         <label class="ps-field ps-field--inline"><span>Discount %</span>
                                             <input type="number" min="0" max="100" step="0.5" inputmode="decimal" class="ps-input" t-att-value="l.discount" t-on-change="(ev) => this.setLineDiscount(l, ev.target.value)"/>
                                         </label>
@@ -496,10 +432,12 @@
                                     </label>
                                 </t>
                             </div>
+                            <div t-if="state.partner and state.partner.due > 0 and !features.credit" class="ps-custdue">
+                                <i class="fa fa-book" aria-hidden="true"/> <t t-esc="state.partner.name"/> owes <strong t-esc="money(state.partner.due)"/>
+                            </div>
                             <div class="ps-hook-cart-foot"/>
-                            <!-- billing layout: the summary and the payment on the right of the bill table -->
-                            <div t-if="state.layout === 'bill'" class="ps-bp">
-                                <h3 class="ps-bp-title">Order summary</h3>
+                            <!-- payment on the same page (both designs): summary, method, received, change / due -->
+                            <div class="ps-bp" t-att-class="{ 'ps-bp--compact': state.layout !== 'bill' }">
                                 <dl class="ps-sum ps-bp-sum">
                                     <div><dt>Subtotal</dt><dd t-esc="money(grossSubtotal)"/></div>
                                     <div t-if="productDiscount" class="ps-sum-disc"><dt>Product discount</dt><dd>−<t t-esc="money(productDiscount)"/></dd></div>
@@ -513,93 +451,89 @@
                                     <div t-if="rounding" class="ps-sum-muted"><dt>Rounding</dt><dd t-esc="money(rounding)"/></div>
                                 </dl>
                                 <div class="ps-bp-total" t-att-class="{ 'is-back': isRefund }">
-                                    <span><t t-if="isRefund">To give back</t><t t-else="">Grand total</t></span>
+                                    <span><t t-if="isRefund">To give back</t><t t-else="">Grand total</t><small t-if="itemCount"><t t-esc="itemCount"/> <t t-if="itemCount === 1">item</t><t t-else="">items</t></small></span>
                                     <strong t-esc="money(isRefund ? -payable : payable)"/>
                                 </div>
+                                <t t-if="cartLines.length">
                                 <div class="ps-bp-methods" role="radiogroup" aria-label="Payment method">
                                     <button t-foreach="methods" t-as="m" t-key="m.id" type="button" role="radio"
-                                            t-att-aria-checked="m.id === billMethod.id ? 'true' : 'false'"
-                                            t-attf-class="ps-bp-method {{ m.id === billMethod.id ? 'is-on' : '' }}" t-on-click="() => this.state.billMethodId = m.id">
-                                        <i t-attf-class="fa {{ m.icon or (m.is_cash ? 'fa-money' : (m.kind === 'later' ? 'fa-book' : 'fa-credit-card')) }}" aria-hidden="true"/><span t-esc="m.name"/>
+                                            t-att-aria-checked="m.id === billMethod.id ? 'true' : 'false'" t-att-title="'Alt+' + (m_index + 1)"
+                                            t-attf-class="ps-bp-method ps-bp-method--{{ m.kind }} {{ m.id === billMethod.id ? 'is-on' : '' }}" t-on-click="() => this.pickBillMethod(m)">
+                                        <i t-attf-class="fa {{ methodIcon(m) }}" aria-hidden="true"/><span t-esc="methodLabel(m)"/>
                                     </button>
                                 </div>
-                                <t t-if="billMethod.is_cash and !isRefund">
+                                <t t-set="pm" t-value="billMethod"/>
+                                <div class="ps-hook-pay-tender"/>
+                                <t t-if="!isRefund and !billIsDue">
                                     <label class="ps-bp-received">
-                                        <span>Received</span>
-                                        <input type="number" min="0" step="0.01" inputmode="decimal" t-att-value="state.received || ''" t-att-placeholder="payable.toFixed(2)" t-on-input="(ev) => this.state.received = ev.target.value"/>
+                                        <span><t t-if="billMethod.is_cash">Received</t><t t-else="">Paid now</t></span>
+                                        <input type="number" min="0" step="0.01" inputmode="decimal" t-att-value="state.received" t-att-placeholder="payable.toFixed(2)"
+                                               t-on-input="(ev) => this.setReceived(ev.target.value)" t-on-keydown="onPayFieldKey" aria-label="Amount received"/>
                                     </label>
-                                    <div t-if="features.quick_cash and features.quick_cash.length" class="ps-bp-notes">
-                                        <button t-foreach="features.quick_cash" t-as="n" t-key="n_index" type="button" class="ps-chip" t-on-click="() => this.state.received = n" t-esc="money(n)"/>
-                                    </div>
-                                    <div class="ps-bp-change" t-att-class="{ 'is-short': billShort }">
-                                        <span><t t-if="billShort">Still due</t><t t-else="">Change</t></span>
-                                        <strong t-esc="money(billShort ? billShort : billChange)"/>
+                                    <label t-if="billMethod.needs_ref or billMethod.provider" class="ps-bp-ref">
+                                        <span>TrxID</span>
+                                        <input type="text" class="ps-input" t-model="state.billRef" autocomplete="off" t-att-placeholder="billMethod.needs_ref ? 'Required' : 'Optional'" t-on-keydown="onPayFieldKey"/>
+                                    </label>
+                                    <div class="ps-bp-notes">
+                                        <button type="button" class="ps-chip" t-att-class="{ 'is-on': !billReceivedSet }" t-on-click="() => this.setReceived('')">Exact</button>
+                                        <t t-if="billMethod.is_cash">
+                                            <button t-foreach="features.quick_cash or []" t-as="n" t-key="n_index" type="button" class="ps-chip" t-on-click="() => this.setReceived(n)" t-esc="money(n)"/>
+                                        </t>
+                                        <button t-if="dueMethod" type="button" class="ps-chip ps-chip--due" t-on-click="() => this.setReceived(0)" title="Nothing paid now: the whole bill is kept as due">All due</button>
                                     </div>
                                 </t>
+                                <div t-if="cartLines.length and (billDue or billChange or billReceivedSet)" class="ps-bp-change" t-att-class="{ 'is-due': billRestIsDue, 'is-rest': billDue and !billRestIsDue }">
+                                    <span t-if="billDue and billRestIsDue">Due<small t-if="state.partner"> · <t t-esc="state.partner.name"/></small></span>
+                                    <span t-elif="billDue">Rest by <t t-esc="restMethod ? methodLabel(restMethod) : '…'"/></span>
+                                    <span t-else="">Give back</span>
+                                    <strong t-esc="money(billDue or billChange)"/>
+                                </div>
+                                <!-- the part not received: kept as due, or paid by a second method (split) -->
+                                <div t-if="cartLines.length and billDue and !billIsDue" class="ps-bp-rest" role="radiogroup" aria-label="Rest paid by">
+                                    <span>Rest by</span>
+                                    <button t-foreach="restMethods" t-as="m" t-key="m.id" type="button" role="radio"
+                                            t-attf-class="ps-chip {{ m.kind === 'later' ? 'ps-chip--due' : '' }} {{ restMethod and restMethod.id === m.id ? 'is-on' : '' }}"
+                                            t-on-click="() => this.pickRestMethod(m)" t-esc="methodLabel(m)"/>
+                                </div>
+                                <label t-if="cartLines.length and billDue and restMethod and (restMethod.needs_ref or restMethod.provider)" class="ps-bp-ref">
+                                    <span>TrxID (<t t-esc="methodLabel(restMethod)"/>)</span>
+                                    <input type="text" class="ps-input" t-model="state.restRef" autocomplete="off" t-att-placeholder="restMethod.needs_ref ? 'Required' : 'Optional'"/>
+                                </label>
+                                <div t-if="billDueProblem and cartLines.length" class="ps-note ps-note--warning ps-bp-hint">
+                                    <i class="fa fa-info-circle" aria-hidden="true"/> <t t-esc="billDueProblem"/>
+                                </div>
                                 <div t-if="state.error" class="ps-error" t-esc="state.error"/>
+                                <label t-if="state.showExtras or state.note" class="ps-bp-note">
+                                    <span>Order note</span>
+                                    <input type="text" class="ps-input" t-model="state.note" placeholder="Optional"/>
+                                </label>
                                 <div class="ps-cart-actions">
                                     <button type="button" class="ps-act" t-att-disabled="!cartLines.length or state.busy" t-on-click="holdBill" title="Put the bill aside (F4)"><i class="fa fa-pause" aria-hidden="true"/><span>Hold</span></button>
                                     <button type="button" class="ps-act" t-att-disabled="!state.cart.length or state.busy" t-on-click="clearCart" title="Empty the bill"><i class="fa fa-eraser" aria-hidden="true"/><span>Clear</span></button>
+                                    <button type="button" class="ps-act" t-att-class="{ 'is-on': state.showExtras or state.note }" t-on-click="() => this.state.showExtras = !this.state.showExtras" title="Order note"><i class="fa fa-sticky-note-o" aria-hidden="true"/><span>Note</span></button>
                                     <button t-if="isFood and !features.kitchen" type="button" class="ps-act" t-att-disabled="!cartLines.length or state.busy" t-on-click="printKOT" title="Print the kitchen ticket"><i class="fa fa-fire" aria-hidden="true"/><span>KOT</span></button>
                                 </div>
-                                <button type="button" class="ps-paybtn" t-att-class="{ 'is-back': isRefund }" t-att-disabled="!cartLines.length or state.busy or billShort" t-on-click="() => this.billPay(true)" title="Take the payment and print the receipt">
-                                    <span class="ps-paybtn-label"><t t-if="isRefund">Give back &amp; print</t><t t-else="">Pay &amp; print</t><small>F9 · <t t-esc="billMethod.name"/></small></span>
+                                <button type="button" class="ps-paybtn" t-att-class="{ 'is-back': isRefund, 'is-due': billRestIsDue }" t-att-disabled="!cartLines.length or state.busy" t-on-click="() => this.billPay(true)" title="Take the payment and print the receipt (F9)">
+                                    <span class="ps-paybtn-label">
+                                        <t t-if="state.busy"><i class="fa fa-circle-o-notch fa-spin" aria-hidden="true"/> Saving…</t>
+                                        <t t-elif="isRefund">Give back &amp; print</t>
+                                        <t t-elif="billIsDue">Keep as due &amp; print</t>
+                                        <t t-elif="billDue">Pay <t t-esc="money(billPaidNow)"/> &amp; print</t>
+                                        <t t-else="">Pay &amp; print</t>
+                                        <small>F9 · <t t-esc="methodLabel(billMethod)"/><t t-if="billDue and !billIsDue and restMethod"> + <t t-esc="methodLabel(restMethod)"/> <t t-esc="money(billDue)"/></t></small>
+                                    </span>
                                     <strong class="ps-paybtn-amount" t-esc="money(isRefund ? -payable : payable)"/>
                                 </button>
-                                <button type="button" class="ps-link ps-bp-noprint" t-att-disabled="!cartLines.length or state.busy or billShort" t-on-click="() => this.billPay(false)">Pay without printing</button>
+                                <button type="button" class="ps-link ps-bp-noprint" t-att-disabled="!cartLines.length or state.busy" t-on-click="() => this.billPay(false)">Pay without printing</button>
+                                </t>
                             </div>
-                            <t t-else="">
-                                <div t-if="cartLines.length" class="ps-extras" t-att-class="{ 'is-open': state.showExtras or state.billDiscount or state.note }">
-                                    <button type="button" class="ps-extras-toggle" t-on-click="() => this.state.showExtras = !this.state.showExtras" t-att-aria-expanded="state.showExtras ? 'true' : 'false'">
-                                        <i class="fa fa-tag" aria-hidden="true"/> Discount &amp; note
-                                        <span t-if="state.billDiscount" class="ps-tag ps-tag--success">-<t t-esc="state.billDiscount"/>%</span>
-                                        <i class="fa fa-angle-down ps-extras-chev" aria-hidden="true"/>
-                                    </button>
-                                    <div class="ps-row ps-row--tight ps-extras-body">
-                                        <label class="ps-bill-discount ps-field ps-field--inline"><span>Extra discount %</span>
-                                            <input type="number" min="0" max="100" step="0.5" inputmode="decimal" class="ps-input" t-att-value="state.billDiscount || ''" placeholder="0" t-on-change="(ev) => this.setBillDiscount(ev.target.value)"/>
-                                        </label>
-                                        <label class="ps-field ps-field--inline ps-field--grow"><span>Order note</span>
-                                            <input type="text" class="ps-input" t-model="state.note" placeholder="Optional"/>
-                                        </label>
-                                    </div>
-                                </div>
-                                <div class="ps-slip">
-                                    <dl class="ps-sum">
-                                        <div><dt>Subtotal</dt><dd t-esc="money(grossSubtotal)"/></div>
-                                        <div t-if="productDiscount" class="ps-sum-disc"><dt>Product discount</dt><dd>−<t t-esc="money(productDiscount)"/></dd></div>
-                                        <div t-if="extraDiscount" class="ps-sum-disc"><dt>Extra discount</dt><dd>−<t t-esc="money(extraDiscount)"/></dd></div>
-                                        <div t-if="tax"><dt>Tax</dt><dd t-esc="money(tax)"/></div>
-                                        <div t-if="rounding" class="ps-sum-muted"><dt>Rounding</dt><dd t-esc="money(rounding)"/></div>
-                                        <div class="ps-sum-total"><dt>Total</dt><dd t-esc="money(payable)"/></div>
-                                    </dl>
-                                </div>
-                                <div t-if="state.error" class="ps-error" t-esc="state.error"/>
-                                <div t-if="isFood and cartLines.length and methods.length" class="ps-quickpay" role="group" aria-label="Pay by">
-                                    <button t-foreach="methods.slice(0, 4)" t-as="m" t-key="m.id" type="button" class="ps-quickpay-btn" t-att-disabled="state.busy" t-on-click="() => this.quickPay(m)" t-att-title="'Pay ' + money(payable) + ' by ' + m.name">
-                                        <i t-attf-class="fa {{ m.icon or (m.is_cash ? 'fa-money' : (m.kind === 'later' ? 'fa-book' : 'fa-credit-card')) }}" aria-hidden="true"/><span t-esc="m.name"/>
-                                    </button>
-                                </div>
-                                <div class="ps-cart-actions">
-                                    <button t-if="isFood and !features.kitchen" type="button" class="ps-act" t-att-disabled="!cartLines.length or state.busy" t-on-click="printKOT" title="Print the kitchen ticket (no prices)">
-                                        <i class="fa fa-fire" aria-hidden="true"/><span>KOT</span>
-                                    </button>
-                                    <button type="button" class="ps-act" t-att-disabled="!cartLines.length or state.busy" t-on-click="holdBill" title="Put the bill aside (F4)">
-                                        <i class="fa fa-pause" aria-hidden="true"/><span>Hold</span>
-                                    </button>
-                                    <button type="button" class="ps-act" t-att-disabled="!cartLines.length or state.busy" t-on-click="billAndPrint" title="Take the payment, then print the bill">
-                                        <i class="fa fa-print" aria-hidden="true"/><span>Pay &amp; print</span>
-                                    </button>
-                                </div>
-                                <button type="button" class="ps-paybtn" t-att-class="{ 'is-back': isRefund }" t-att-disabled="!cartLines.length or state.busy" t-on-click="enterPay" title="Take the payment (F9)">
-                                    <span class="ps-paybtn-label"><t t-if="isRefund">Give back</t><t t-else="">Pay</t><small t-if="itemCount"><t t-esc="itemCount"/> <t t-if="itemCount === 1">item</t><t t-else="">items</t></small></span>
-                                    <strong class="ps-paybtn-amount" t-esc="money(isRefund ? -payable : payable)"/>
-                                </button>
-                            </t>
                         </div>
                     </t>
                 </aside>
                 </div>
+
+                <t t-if="state.showKeys" t-call="pos_modern.KeyHelp"/>
+                <t t-if="state.confirm" t-call="pos_modern.PayConfirm"/>
 
                 <!-- phone: bottom tabs, one screen at a time -->
                 <nav t-if="sessionOpen and state.mode !== 'pay' and !state.done" class="ps-mobtabs" aria-label="Counter screens">
@@ -615,6 +549,97 @@
                 </div>
             </t>
         </div>
+    </t>
+
+    <!-- Open orders strip (both designs): held bills, and for restaurants the tables sent to the kitchen -->
+    <t t-name="pos_modern.OpenOrders">
+        <section class="ps-ol" aria-label="Open orders">
+            <div class="ps-ol-head">
+                <h2><t t-if="isFood">Open orders</t><t t-else="">Held bills</t></h2>
+                <div t-if="isFood" class="ps-ol-filters" role="tablist">
+                    <t t-foreach="openOrderFilters" t-as="f" t-key="f.key">
+                        <button type="button" class="ps-ol-filter" t-att-class="{ 'is-on': state.orderFilter === f.key }" t-on-click="() => this.state.orderFilter = f.key">
+                            <t t-esc="f.label"/><span t-esc="f.count"/>
+                        </button>
+                    </t>
+                </div>
+                <button t-else="" type="button" class="ps-link ps-ol-all" t-on-click="openHeld">All drafts <kbd>F7</kbd></button>
+            </div>
+            <div class="ps-ol-cards">
+                <div t-if="!openOrders.length" class="ps-ol-empty">No open order. Held bills and tables sent to the kitchen show up here.</div>
+                <button t-foreach="openOrders" t-as="o" t-key="o.id" type="button"
+                        t-attf-class="ps-ol-card ps-ol-card--{{ o.status }}" t-att-class="{ 'is-current': o.id === state.holdId }"
+                        t-on-click="() => this.resumeOrder(o.row)" t-att-title="'Carry on with ' + o.name">
+                    <span class="ps-ol-card-top">
+                        <strong t-esc="o.name"/>
+                        <span t-if="o.table" class="ps-ol-table"><i class="fa fa-cutlery" aria-hidden="true"/> <t t-esc="o.table"/></span>
+                    </span>
+                    <span class="ps-ol-items"><t t-esc="o.items"/> <t t-if="o.items === 1">item</t><t t-else="">items</t> · <t t-esc="money(o.total)"/></span>
+                    <span class="ps-ol-card-foot">
+                        <span class="ps-ol-age"><i class="fa fa-clock-o" aria-hidden="true"/> <t t-esc="o.age"/></span>
+                        <span t-if="isFood" class="ps-ol-status" t-esc="o.statusLabel"/>
+                        <span t-else="" class="ps-ol-status">Held</span>
+                    </span>
+                </button>
+            </div>
+        </section>
+    </t>
+
+    <!-- Payment confirmation: what will be saved, the change to give back, the due -->
+    <t t-name="pos_modern.PayConfirm">
+        <div class="ps-keyhelp-backdrop" t-on-click="cancelConfirm"/>
+        <section class="ps-confirm" role="alertdialog" aria-modal="true" aria-labelledby="ps-confirm-title">
+            <header class="ps-confirm-head">
+                <span class="ps-confirm-icon" t-att-class="{ 'is-back': isRefund }"><i t-attf-class="fa {{ isRefund ? 'fa-undo' : 'fa-check' }}" aria-hidden="true"/></span>
+                <div>
+                    <h2 id="ps-confirm-title"><t t-if="isRefund">Give back this bill?</t><t t-else="">Confirm payment</t></h2>
+                    <p><t t-esc="itemCount"/> <t t-if="itemCount === 1">item</t><t t-else="">items</t><t t-if="state.partner"> · <t t-esc="state.partner.name"/></t><t t-if="state.tableName"> · <t t-esc="state.tableName"/></t></p>
+                </div>
+            </header>
+            <div class="ps-confirm-total">
+                <span><t t-if="isRefund">To give back</t><t t-else="">Bill total</t></span>
+                <strong t-esc="money(isRefund ? -payable : payable)"/>
+            </div>
+            <ul class="ps-confirm-tenders">
+                <li t-foreach="confirmRows" t-as="r" t-key="r.uid" t-att-class="{ 'is-due': r.m.kind === 'later' }">
+                    <i t-attf-class="fa {{ methodIcon(r.m) }}" aria-hidden="true"/>
+                    <span><t t-esc="methodLabel(r.m)"/><small t-if="r.ref"> · <t t-esc="r.ref"/></small><small t-if="r.m.is_cash and billChange"> · received</small></span>
+                    <strong t-esc="money(r.amount)"/>
+                </li>
+            </ul>
+            <div t-if="billChange" class="ps-confirm-big ps-confirm-big--change"><span>Give back</span><strong t-esc="money(billChange)"/></div>
+            <div t-if="billDue and billRestIsDue" class="ps-confirm-big ps-confirm-big--due">
+                <span>Kept as due<small t-if="state.partner"> · <t t-esc="state.partner.name"/><t t-if="state.partner.due > 0"> (owes <t t-esc="money(state.partner.due)"/> now)</t></small></span>
+                <strong t-esc="money(billDue)"/>
+            </div>
+            <label class="ps-confirm-ask">
+                <input type="checkbox" t-att-checked="state.askConfirm" t-on-change="(ev) => this.toggleAskConfirm(ev.target.checked)"/>
+                Ask before saving each bill
+            </label>
+            <footer class="ps-confirm-actions">
+                <button type="button" class="ps-btn ps-btn--lg" t-on-click="cancelConfirm">Back <kbd>Esc</kbd></button>
+                <button type="button" class="ps-btn ps-btn--primary ps-btn--lg" t-att-disabled="state.busy" t-on-click="() => this.saveBill(state.confirm.print)">
+                    <t t-if="state.busy"><i class="fa fa-circle-o-notch fa-spin" aria-hidden="true"/> Saving…</t>
+                    <t t-elif="state.confirm.print"><i class="fa fa-print" aria-hidden="true"/> Confirm &amp; print <kbd>Enter</kbd></t>
+                    <t t-else=""><i class="fa fa-check" aria-hidden="true"/> Confirm <kbd>Enter</kbd></t>
+                </button>
+            </footer>
+        </section>
+    </t>
+
+    <!-- Keyboard shortcuts (F1): the same keys in the Menu and the Billing design -->
+    <t t-name="pos_modern.KeyHelp">
+        <div class="ps-keyhelp-backdrop" t-on-click="() => this.state.showKeys = false"/>
+        <section class="ps-keyhelp" role="dialog" aria-label="Keyboard shortcuts">
+            <header>
+                <h2><i class="fa fa-keyboard-o" aria-hidden="true"/> Keyboard shortcuts</h2>
+                <button type="button" class="ps-appbar-icon" t-on-click="() => this.state.showKeys = false" aria-label="Close"><i class="fa fa-times" aria-hidden="true"/></button>
+            </header>
+            <ul>
+                <li t-foreach="shortcuts" t-as="k" t-key="k[0]"><kbd t-esc="k[0]"/><span t-esc="k[1]"/></li>
+            </ul>
+            <p>Alt+1… follow the order of the payment buttons<t t-if="methods.length">: <t t-foreach="methods" t-as="m" t-key="m.id"><t t-esc="m_index + 1"/> <t t-esc="methodLabel(m)"/><t t-if="!m_last">, </t></t></t>.</p>
+        </section>
     </t>
 
     <t t-name="pos_modern.KOT">
@@ -719,74 +744,94 @@
                         </label>
                     </t>
                 </PsAppBar>
-                <header class="ps-tbl-head">
-                    <div class="ps-tbl-filters">
-                        <nav class="ps-tbl-floors" aria-label="Floors">
-                            <t t-foreach="state.data.floors" t-as="f" t-key="f.id">
-                                <button type="button" class="ps-floor" t-att-class="{ 'is-on': state.floorId === f.id }" t-on-click="() => this.setFloor(f.id)">
-                                    <i class="fa fa-layer-group" aria-hidden="true"/><t t-esc="f.name"/>
-                                </button>
-                            </t>
-                        </nav>
-                        <div class="ps-tbl-pills" role="tablist">
-                            <t t-foreach="filters" t-as="f" t-key="f[0]">
-                                <button type="button" t-attf-class="ps-pill ps-pill--{{ f[0] }} {{ state.filter === f[0] ? 'is-on' : '' }}" t-on-click="() => this.state.filter = f[0]">
-                                    <t t-esc="f[1]"/><span class="ps-pill-count" t-esc="counts[f[0]]"/>
-                                </button>
-                            </t>
-                        </div>
-                    </div>
-                </header>
                 <div t-if="!state.data.installed or !state.data.floors.length" class="ps-pos-empty ps-pos-empty--inline">
                     <i class="fa fa-th" aria-hidden="true"/>
                     <strong>No table yet</strong>
                     <span>Turn on "Is a Bar/Restaurant" in the shop's settings and add floors and tables.</span>
                 </div>
-                <div t-else="" class="ps-tbl-body">
-                    <main class="ps-tbl-canvas" aria-label="Floor plan">
-                        <div t-if="!tables.length" class="ps-tbl-noresult">
-                            <i class="fa fa-search" aria-hidden="true"/>
-                            <span>No table matches this filter.</span>
-                        </div>
-                        <div t-else="" class="ps-tbl-grid">
-                            <t t-foreach="tables" t-as="t" t-key="t.id">
-                                <button type="button" t-attf-class="ps-ttable ps-ttable--{{ t.shape_class }} ps-ttable--{{ t.status }} {{ t.id === state.selId ? 'is-selected' : '' }}"
-                                        t-on-click="() => this.select(t)">
-                                    <span class="ps-ttable-art">
-                                        <svg viewBox="0 0 120 120" aria-hidden="true">
-                                            <rect t-foreach="chairs(t)" t-as="c" t-key="c_index" class="ps-ttable-chair"
-                                                  t-att-x="c.x - 6" t-att-y="c.y - 4.5" width="12" height="9" rx="3"
-                                                  t-att-transform="'rotate(' + c.rot + ' ' + c.x + ' ' + c.y + ')'"/>
-                                            <circle t-if="t.shape_class === 'round'" class="ps-ttable-topart" cx="60" cy="60" r="29"/>
-                                            <rect t-elif="t.shape_class === 'rect'" class="ps-ttable-topart" x="20" y="37" width="80" height="46" rx="13"/>
-                                            <rect t-else="" class="ps-ttable-topart" x="31" y="31" width="58" height="58" rx="13"/>
-                                        </svg>
-                                        <span class="ps-ttable-no" t-esc="t.number"/>
-                                    </span>
-                                    <span class="ps-ttable-chips">
-                                        <span class="ps-ttable-badge"><span class="ps-dot"/><t t-esc="statusLabel(t.status)"/></span>
-                                        <span class="ps-ttable-seats"><i class="fa fa-user-o" aria-hidden="true"/> <t t-esc="t.seats"/></span>
-                                    </span>
-                                    <span class="ps-ttable-mid">
-                                        <t t-if="t.status === 'occupied' or t.status === 'billing'">
-                                            <strong class="ps-ttable-amount" t-esc="money(t.total)"/>
-                                            <span class="ps-ttable-meta" t-att-class="{ 'is-late': minutes(t) >= 60 }">
-                                                <i class="fa fa-clock-o" aria-hidden="true"/> <t t-esc="elapsed(t)"/><t t-if="t.guests"> · <i class="fa fa-users" aria-hidden="true"/> <t t-esc="t.guests"/></t>
-                                            </span>
-                                        </t>
-                                        <t t-elif="t.status === 'reserved'">
-                                            <strong class="ps-ttable-time"><i class="fa fa-clock-o" aria-hidden="true"/> <t t-esc="t.reserved.at or '—'"/></strong>
-                                            <span class="ps-ttable-meta">
-                                                <t t-if="t.reserved.name" t-esc="t.reserved.name"/><t t-if="t.reserved.name and t.reserved.guests"> · </t><t t-if="t.reserved.guests"><t t-esc="t.reserved.guests"/> guests</t>
-                                                <t t-if="!t.reserved.name and !t.reserved.guests">Reserved</t>
-                                            </span>
-                                        </t>
-                                        <t t-else="">
-                                            <strong class="ps-ttable-free">Tap to seat</strong>
-                                        </t>
-                                    </span>
+                <div t-else="" class="ps-tbl-body ps-tbl-body--manage">
+                    <!-- guests: who sits where, longest seated first -->
+                    <aside class="ps-tbl-list" aria-label="Guests">
+                        <div class="ps-tbl-tabs" role="tablist">
+                            <t t-foreach="filters" t-as="f" t-key="f[0]">
+                                <button type="button" role="tab" t-attf-class="ps-tbl-tab ps-tbl-tab--{{ f[0] }} {{ state.filter === f[0] ? 'is-on' : '' }}" t-att-aria-selected="state.filter === f[0] ? 'true' : 'false'" t-on-click="() => this.state.filter = f[0]">
+                                    <t t-esc="f[1]"/><span t-esc="counts[f[0]] || 0"/>
                                 </button>
                             </t>
+                        </div>
+                        <ul class="ps-tbl-guests">
+                            <li t-if="!guestRows.length" class="ps-tbl-guests-empty">No table here.</li>
+                            <li t-foreach="guestRows" t-as="t" t-key="t.id">
+                                <button type="button" t-attf-class="ps-gcard ps-gcard--{{ t.status }} {{ t.id === state.selId ? 'is-selected' : '' }}" t-on-click="() => this.select(t)">
+                                    <span class="ps-gcard-time">
+                                        <t t-if="t.status === 'occupied' or t.status === 'billing'"><t t-esc="elapsed(t)"/></t>
+                                        <t t-elif="t.status === 'reserved'"><t t-esc="t.reserved.at or '—'"/></t>
+                                        <t t-else="">Free</t>
+                                    </span>
+                                    <span class="ps-gcard-main">
+                                        <strong t-esc="guestName(t)"/>
+                                        <span class="ps-gcard-meta">
+                                            <span title="Table"><i class="fa fa-cutlery" aria-hidden="true"/> <t t-esc="t.number"/></span>
+                                            <span title="Guests"><i class="fa fa-user-o" aria-hidden="true"/> <t t-esc="t.guests or (t.reserved and t.reserved.guests) or 0"/>/<t t-esc="t.seats"/></span>
+                                            <span t-if="t.total" class="ps-gcard-amount" t-esc="money(t.total)"/>
+                                        </span>
+                                        <span t-if="t.phone" class="ps-gcard-phone"><i class="fa fa-phone" aria-hidden="true"/> <t t-esc="t.phone"/></span>
+                                    </span>
+                                    <span class="ps-gcard-status"><i class="ps-lg-dot" aria-hidden="true"/><t t-esc="statusLabel(t.status)"/></span>
+                                </button>
+                            </li>
+                        </ul>
+                    </aside>
+
+                    <main class="ps-tbl-canvas" aria-label="Floor plan">
+                        <header class="ps-tbl-head">
+                            <div class="ps-tbl-titles">
+                                <h1>Manage tables</h1>
+                                <div class="ps-tbl-legend" role="group" aria-label="Show">
+                                    <t t-foreach="legend" t-as="l" t-key="l[0]">
+                                        <button type="button" t-attf-class="ps-tlegend ps-tlegend--{{ l[0] }} {{ state.filter === l[0] ? 'is-on' : '' }}" t-on-click="() => this.state.filter = (state.filter === l[0] ? 'all' : l[0])">
+                                            <i class="ps-lg-dot" aria-hidden="true"/><t t-esc="l[1]"/><small t-esc="counts[l[0]] || 0"/>
+                                        </button>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="ps-tbl-filters">
+                                <nav class="ps-tbl-floors" aria-label="Floors">
+                                    <t t-foreach="state.data.floors" t-as="f" t-key="f.id">
+                                        <button type="button" class="ps-floor" t-att-class="{ 'is-on': state.floorId === f.id }" t-on-click="() => this.setFloor(f.id)" t-esc="f.name"/>
+                                    </t>
+                                </nav>
+                            </div>
+                        </header>
+                        <div class="ps-tbl-stage">
+                            <div t-if="!tables.length" class="ps-tbl-noresult">
+                                <i class="fa fa-search" aria-hidden="true"/>
+                                <span>No table matches this filter.</span>
+                            </div>
+                            <div t-else="" class="ps-tbl-grid ps-dt-grid">
+                                <t t-foreach="tables" t-as="t" t-key="t.id">
+                                    <t t-set="lay" t-value="seatLayout(t)"/>
+                                    <button type="button" t-attf-class="ps-dt ps-dt--{{ t.status }} ps-dt--{{ t.shape_class }} {{ t.id === state.selId ? 'is-selected' : '' }} {{ lay.cols >= 3 ? 'is-wide' : '' }}"
+                                            t-attf-style="--cols: {{ lay.cols }}" t-on-click="() => this.select(t)" t-att-title="'Table ' + t.number + ' · ' + statusLabel(t.status)">
+                                        <span class="ps-dt-row ps-dt-row--top">
+                                            <span t-foreach="lay.top" t-as="c" t-key="c_index" class="ps-chair" t-att-class="{ 'is-on': c.on }"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="1.5" width="15" height="4" rx="2"/><rect x="4" y="7.5" width="12" height="11" rx="3"/></svg></span>
+                                        </span>
+                                        <span class="ps-dt-mid">
+                                            <span t-foreach="lay.left" t-as="c" t-key="c_index" class="ps-chair ps-chair--left" t-att-class="{ 'is-on': c.on }"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="1.5" width="15" height="4" rx="2"/><rect x="4" y="7.5" width="12" height="11" rx="3"/></svg></span>
+                                            <span class="ps-dt-top">
+                                                <strong>Table #<t t-esc="t.number"/></strong>
+                                                <small><i class="fa fa-user-o" aria-hidden="true"/> <t t-esc="t.guests or (t.reserved and t.reserved.guests) or 0"/></small>
+                                                <small t-if="t.total" class="ps-dt-amount"><t t-esc="money(t.total)"/> · <t t-esc="elapsed(t)"/></small>
+                                                <small t-elif="t.status === 'reserved' and t.reserved.at" class="ps-dt-amount"><i class="fa fa-clock-o" aria-hidden="true"/> <t t-esc="t.reserved.at"/></small>
+                                            </span>
+                                            <span t-foreach="lay.right" t-as="c" t-key="c_index" class="ps-chair ps-chair--right" t-att-class="{ 'is-on': c.on }"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="1.5" width="15" height="4" rx="2"/><rect x="4" y="7.5" width="12" height="11" rx="3"/></svg></span>
+                                        </span>
+                                        <span class="ps-dt-row ps-dt-row--bottom">
+                                            <span t-foreach="lay.bottom" t-as="c" t-key="c_index" class="ps-chair ps-chair--down" t-att-class="{ 'is-on': c.on }"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="1.5" width="15" height="4" rx="2"/><rect x="4" y="7.5" width="12" height="11" rx="3"/></svg></span>
+                                        </span>
+                                    </button>
+                                </t>
+                            </div>
                         </div>
                     </main>
 

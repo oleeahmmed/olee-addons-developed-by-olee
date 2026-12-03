@@ -12,7 +12,7 @@ const STYLE_SEEN = "pos_ui_pro.menu.style_seen.";
 patch(PosMenu.prototype, {
     setup() {
         super.setup(...arguments);
-        this.pux = useState({ biz: "retail", color: "blue" });
+        this.pux = useState({ biz: "retail", color: "theme" });
     },
     async load(configId = this.configId) {
         const res = await super.load(...arguments);
@@ -37,7 +37,7 @@ patch(PosMenu.prototype, {
             return;
         }
         this.pux.biz = row.pux_business_type || "retail";
-        this.pux.color = row.pux_theme_color || "blue";
+        this.pux.color = row.pux_theme_color || "theme";
         // The shop's default style applies once per device; after that the cashier's choice wins.
         try {
             const key = STYLE_SEEN + configId + "." + row.pux_pos_style;

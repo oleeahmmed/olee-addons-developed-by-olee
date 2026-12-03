@@ -133,8 +133,27 @@ export class PsReturnDialog extends Component {
     setup() {
         this.orm = useService("orm");
         this.inputRef = useRef("input");
-        this.state = useState({ ref: "", order: null, qty: {}, error: "", loading: false });
+        this.state = useState({ ref: "", order: null, qty: {}, error: "", loading: false, recent: [] });
         onMounted(() => this.inputRef.el?.focus());
+        this.loadRecent();
+    }
+    /** Latest sales of the shop: pick one when the customer has no receipt. */
+    async loadRecent(query = "") {
+        try {
+            this.state.recent = await this.orm.silent.call("pos.config", "pos_modern_recent_orders", [[this.props.configId], query]);
+        } catch {
+            this.state.recent = [];
+        }
+    }
+    pick(row) {
+        this.state.ref = row.ref;
+        return this.find();
+    }
+    onInput() {
+        clearTimeout(this.recentTimer);
+        if (!this.state.order) {
+            this.recentTimer = setTimeout(() => this.loadRecent(this.state.ref), 250);
+        }
     }
     money(v) {
         return formatCurrency(v || 0, this.props.currencyId);
@@ -281,12 +300,14 @@ export class PsExpenseDialog extends Component {
     static template = "pos_modern.ExpenseDialog";
     static components = { Dialog };
     static props = { configId: Number, currencyId: Number, close: Function,
+        kind: { type: String, optional: true }, // "out" (expense, default) | "in" (cash in)
         onSaved: { type: Function, optional: true } };
 
     setup() {
         this.orm = useService("orm");
         this.notification = useService("notification");
         this.amountRef = useRef("amount");
+        this.isIn = this.props.kind === "in";
         this.state = useState({ amount: "", reason: "", busy: false, error: "" });
         onMounted(() => this.amountRef.el?.focus());
     }
@@ -302,8 +323,8 @@ export class PsExpenseDialog extends Component {
         this.state.busy = true;
         this.state.error = "";
         try {
-            await this.orm.call("pos.config", "pos_modern_expense", [[this.props.configId], amount, this.state.reason.trim()]);
-            this.notification.add(_t("Expense of %s recorded", this.money(amount)), { type: "success" });
+            await this.orm.call("pos.config", this.isIn ? "pos_modern_cash_in" : "pos_modern_expense", [[this.props.configId], amount, this.state.reason.trim()]);
+            this.notification.add(this.isIn ? _t("Cash in of %s recorded", this.money(amount)) : _t("Expense of %s recorded", this.money(amount)), { type: "success" });
             this.props.onSaved?.();
             this.props.close();
         } catch (error) {

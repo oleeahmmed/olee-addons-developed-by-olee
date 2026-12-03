@@ -72,7 +72,7 @@ patch(PosStore.prototype, {
                 html.classList.remove(c);
             }
         }
-        html.classList.add("pux-theme", `pux-c-${this.config.pux_theme_color || "neutral"}`);
+        html.classList.add("pux-theme", `pux-c-${!this.config.pux_theme_color || this.config.pux_theme_color === "theme" ? "neutral" : this.config.pux_theme_color}`);
         html.classList.toggle("pux-dark", Boolean(this.puxUi?.dark));
     },
     puxSetStyle(style) {

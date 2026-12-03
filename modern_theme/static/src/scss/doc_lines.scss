@@ -1,0 +1,345 @@
+// Line tables of documents: quotation / order lines, invoice lines, transfer operations,
+// purchase lines, BoM components… (every one2many list shown inside a form).
+//
+//   ┌──────────────────────────────────────────────────────────────────────────────┐
+//   │ PRODUCT                              QTY   DELIVERED  UNIT PRICE  TAXES  AMOUNT │  ← tinted head
+//   ├──────────────────────────────────────────────────────────────────────────────┤
+//   │ ⋮ [E-COM06] Corner Desk Right Sit     10.00     0.00     199.00   15%  1,990.00 │
+//   │   Right-aligned desk with storage                                              │  ← description, muted
+//   │ ▍SECTION TITLE                                                                  │  ← section row
+//   │   note text                                                                     │
+//   ├ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─┤
+//   │ + Add a product   ≡ Add a section   ▤ Add a note   ▦ Catalog                     │
+//   └──────────────────────────────────────────────────────────────────────────────┘
+//
+// One card (no frame around a frame), numbers right-aligned in tabular figures, the
+// product column takes the room the numbers leave (headers of number columns may wrap
+// on two lines, so a narrow form next to the chatter keeps the product readable).
+// Loaded last among the document styles; the two ids put it over doc_sections/frames/polish.
+
+$ln: 'html[data-mt-theme] .o_form_view .o_field_x2many_list:not(#ln1):not(#ln2)';
+$ln-line: unquote("color-mix(in srgb, var(--mt-border) 85%, transparent)");
+$ln-head: unquote("color-mix(in srgb, var(--mt-muted) 70%, var(--mt-card))");
+$ln-hover: unquote("color-mix(in srgb, var(--mt-muted) 45%, var(--mt-card))");
+$ln-num: 'td.o_list_number, td.o_list_monetary, td.o_field_cell.o_list_number';
+$ln-numth: 'th.o_list_number_th, th.o_list_monetary_th';
+
+// ---------------------------------------------------------------- the card
+#{$ln} {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 1px solid #{$ln-line} !important;
+    border-radius: 0.875rem !important;
+    background: var(--mt-card) !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+    overflow: hidden;
+
+    .o_x2m_control_panel:empty { display: none !important; }
+
+    > .o_list_renderer,
+    .o_list_renderer {
+        margin: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        overflow-x: auto;
+        overflow-y: visible;
+    }
+
+    .o_list_table {
+        margin: 0 !important;
+        background: transparent !important;
+        border-collapse: separate !important;
+        border-spacing: 0 !important;
+        font-size: 0.875rem;
+    }
+
+    // ---------------------------------------------------------------- head
+    .o_list_table > thead > tr > th {
+        height: 2.5rem;
+        padding: 0.5rem 0.75rem !important;
+        border: 0 !important;
+        border-bottom: 1px solid #{$ln-line} !important;
+        background: #{$ln-head} !important;
+        vertical-align: middle !important;
+        font-size: 0.75rem !important;
+        font-weight: 600 !important;
+        line-height: 1.2;
+        letter-spacing: 0;
+        text-transform: none !important;
+        color: var(--mt-muted-foreground) !important;
+        // the label of a number column may wrap ("UNIT / PRICE") rather than widen it
+        &:is(#{$ln-numth}) {
+            width: 1% !important;
+            padding-inline: 0.5rem !important;
+            white-space: normal !important;
+            text-align: right !important;
+            .d-flex { justify-content: flex-end; }
+            span { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+        }
+        .o_resize { opacity: 0; }
+        &:hover .o_resize { opacity: 1; }
+        &.o_column_sortable:hover { color: var(--mt-foreground) !important; }
+    }
+    // the product / description column keeps a readable width
+    .o_list_table > thead > tr > th:is([data-name="product_id"], [data-name="product_template_id"], [data-name="name"], .o_sol_product_many2one_cell, .o_list_many2one_th) {
+        width: auto !important;
+        min-width: 9rem !important;
+    }
+    // taxes: the same padding as the other columns (an older rule pushed them right)
+    .o_list_table > :is(thead, tbody) > tr > :is(th, td):is([data-name="tax_ids"], [name="tax_ids"], [data-name="tax_id"], [name="tax_id"], [data-name="taxes_id"], [name="taxes_id"]) {
+        padding-inline: 0.5rem !important;
+    }
+    .o_list_table > thead > tr > th.o_handle_cell,
+    .o_list_table > thead > tr > th.o_list_actions_header,
+    .o_list_table > thead > tr > th:empty {
+        width: 1.75rem !important;
+        min-width: 1.75rem !important;
+        padding-inline: 0.125rem !important;
+    }
+    .o_optional_columns_dropdown_toggle,
+    .o_optional_columns_dropdown .dropdown-toggle {
+        width: 1.75rem;
+        height: 1.75rem;
+        padding: 0 !important;
+        border-radius: 0.375rem;
+        color: var(--mt-muted-foreground) !important;
+        &:hover { background: var(--mt-muted); color: var(--mt-foreground) !important; }
+    }
+
+    // ---------------------------------------------------------------- rows
+    .o_list_table > tbody > tr.o_data_row > td {
+        padding: 0.75rem 0.75rem !important;
+        border: 0 !important;
+        border-bottom: 1px solid #{$ln-line} !important;
+        background: transparent !important;
+        vertical-align: middle !important;
+        color: var(--mt-foreground);
+        transition: background-color 120ms ease;
+    }
+    .o_list_table > tbody > tr.o_data_row:hover > td { background: #{$ln-hover} !important; }
+    .o_list_table > tbody > tr.o_data_row > td:is(#{$ln-num}) {
+        padding-inline: 0.5rem !important;
+        white-space: nowrap !important;
+        text-align: right !important;
+        font-variant-numeric: tabular-nums;
+    }
+    // the line total reads first: the last money column is bold
+    .o_list_table > tbody > tr.o_data_row > td:is([name="price_subtotal"], [name="price_total"], [name="balance"], [name="amount_currency"], [name="credit"], [name="debit"]) {
+        font-weight: 650;
+    }
+    // quantities done / delivered / invoiced in a softer tone than what was ordered
+    .o_list_table > tbody > tr.o_data_row > td:is([name="qty_delivered"], [name="qty_invoiced"], [name="qty_received"], [name="product_uom_qty"]):not(.o_selected_row td) .o_field_widget,
+    .o_list_table > tbody > tr.o_data_row > td:is([name="qty_delivered"], [name="qty_invoiced"], [name="qty_received"]) {
+        color: var(--mt-muted-foreground);
+    }
+
+    // product: name in medium weight, description underneath in the muted tone (not italic)
+    .o_list_table > tbody > tr.o_data_row > td:is([name="product_id"], [name="product_template_id"], .o_sol_product_many2one_cell, .o_product_label_section_and_note_cell) {
+        min-width: 9rem;
+        .o_form_uri,
+        .o_many2one a,
+        .o_field_many2one_selection a {
+            color: var(--mt-foreground) !important;
+            font-weight: 550;
+            text-decoration: none !important;
+        }
+        .o_form_uri:hover { color: var(--mt-primary-text, var(--mt-primary)) !important; }
+        .o_field_product_label_section_and_note_cell > .o_input,
+        .o_field_product_label_section_and_note_cell > div:not(.d-flex) {
+            margin-top: 0.125rem;
+            padding: 0 !important;
+            font-size: 0.8125rem !important;
+            font-style: normal !important;
+            line-height: 1.35;
+            color: var(--mt-muted-foreground) !important;
+        }
+    }
+
+    // tax tags: small neutral pills
+    .o_list_table > tbody > tr.o_data_row .o_field_many2many_tags .badge,
+    .o_list_table > tbody > tr.o_data_row .o_tag {
+        border: 1px solid #{$ln-line} !important;
+        border-radius: 999px !important;
+        background: var(--mt-muted) !important;
+        font-size: 0.6875rem !important;
+        font-weight: 600 !important;
+        color: var(--mt-foreground) !important;
+    }
+
+    // the drag handle and the delete icon appear on the hovered row (always on touch)
+    .o_list_table > tbody > tr.o_data_row > td.o_handle_cell {
+        width: 1.75rem;
+        padding-inline: 0.125rem !important;
+        text-align: center !important;
+        .o_row_handle { opacity: 0; color: var(--mt-muted-foreground); transition: opacity 120ms ease; }
+    }
+    .o_list_table > tbody > tr.o_data_row:hover > td.o_handle_cell .o_row_handle { opacity: 0.7; }
+    .o_list_table > tbody > tr.o_data_row > td.o_list_record_remove {
+        width: 2.25rem;
+        padding-inline: 0.25rem !important;
+        button {
+            display: inline-grid;
+            place-items: center;
+            width: 1.75rem;
+            height: 1.75rem;
+            border-radius: 0.375rem;
+            color: var(--mt-muted-foreground) !important;
+            opacity: 0.35 !important;
+            transition: opacity 120ms ease, background-color 120ms ease, color 120ms ease;
+        }
+        button:hover { background: color-mix(in srgb, var(--mt-destructive) 12%, transparent); color: var(--mt-destructive) !important; }
+    }
+    .o_list_table > tbody > tr.o_data_row:hover > td.o_list_record_remove button { opacity: 1 !important; }
+    @media (hover: none) {
+        .o_list_table > tbody > tr.o_data_row > td.o_handle_cell .o_row_handle { opacity: 0.6; }
+        .o_list_table > tbody > tr.o_data_row > td.o_list_record_remove button { opacity: 1 !important; }
+    }
+
+    // ---------------------------------------------------------------- sections and notes
+    .o_list_table > tbody > tr.o_data_row.o_is_line_section > td {
+        padding-block: 0.625rem !important;
+        background: #{$ln-head} !important;
+        box-shadow: none !important; // Odoo tints sections with a 9999px inset shadow
+        font-weight: 700 !important;
+        font-size: 0.8125rem;
+        letter-spacing: 0.01em;
+    }
+    .o_list_table > tbody > tr.o_data_row.o_is_line_section > td:is([name="name"], [name="product_id"], [name="product_template_id"], .o_sol_product_many2one_cell) {
+        box-shadow: inset 3px 0 0 var(--mt-primary) !important;
+    }
+    .o_list_table > tbody > tr.o_data_row.o_is_line_subsection > td { background: color-mix(in srgb, var(--mt-muted) 35%, var(--mt-card)) !important; font-weight: 600 !important; }
+    .o_list_table > tbody > tr.o_data_row.o_is_line_note > td {
+        font-size: 0.8125rem;
+        font-style: normal !important;
+        color: var(--mt-muted-foreground) !important;
+        * { font-style: normal !important; }
+    }
+
+    // ---------------------------------------------------------------- editing a row
+    .o_list_table > tbody > tr.o_data_row.o_selected_row > td {
+        background: color-mix(in srgb, var(--mt-primary) 5%, var(--mt-card)) !important;
+        padding-block: 0.5rem !important;
+    }
+    .o_list_table > tbody > tr.o_data_row.o_selected_row > td:first-child { box-shadow: inset 3px 0 0 var(--mt-primary); }
+    .o_list_table > tbody > tr.o_selected_row .o_input:not(.o_field_product_label_section_and_note_cell > .o_input) {
+        min-height: 2rem;
+        padding: 0.25rem 0.5rem !important;
+        border: 1px solid var(--mt-border) !important;
+        border-radius: 0.5rem !important;
+        background: var(--mt-card) !important;
+        box-shadow: none !important;
+        &:focus, &:focus-within {
+            border-color: var(--mt-focus-border, var(--mt-ring)) !important;
+            box-shadow: 0 0 0 3px var(--mt-focus-ring, color-mix(in srgb, var(--mt-ring) 25%, transparent)) !important;
+        }
+    }
+    .o_list_table > tbody > tr.o_selected_row td.o_list_number .o_input { min-width: 5rem; text-align: right; }
+    // an input inside a framed field (tax tags, many2one with buttons): one frame only
+    .o_list_table > tbody > tr.o_selected_row .o_input .o_input:not(#ln3) {
+        min-height: 0;
+        border: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+
+    // ---------------------------------------------------------------- add a line
+    .o_list_table > tbody > tr:has(.o_field_x2many_list_row_add) > td {
+        padding: 0.625rem 0.75rem !important;
+        border: 0 !important;
+        background: transparent !important;
+    }
+    // first row of the table (no line yet): no hairline, a hint instead
+    .o_list_table > tbody > tr.o_data_row + tr:has(.o_field_x2many_list_row_add) > td { border-top: 0 !important; }
+    // (the add row's cell itself: it spans the columns, so it stays a table cell)
+    td.o_field_x2many_list_row_add,
+    .o_field_x2many_list_row_add {
+        white-space: normal !important;
+        > a,
+        > button {
+            display: inline-flex !important;
+            align-items: center;
+            gap: 0.375rem;
+            height: 2rem;
+            margin: 0.1875rem 0.375rem 0.1875rem 0 !important;
+            padding: 0 0.75rem !important;
+            border: 1px dashed color-mix(in srgb, var(--mt-foreground) 22%, var(--mt-border)) !important;
+            border-radius: 0.5rem !important;
+            background: transparent !important;
+            font-size: 0.8125rem !important;
+            font-weight: 550 !important;
+            line-height: 1;
+            color: var(--mt-muted-foreground) !important;
+            text-decoration: none !important;
+            transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+            &::before { color: inherit !important; }
+            &:hover {
+                border-style: solid !important;
+                border-color: var(--mt-border) !important;
+                background: var(--mt-muted) !important;
+                color: var(--mt-foreground) !important;
+            }
+        }
+        // "Add a product" leads
+        > a:first-child,
+        > button:first-child {
+            border-style: solid !important;
+            border-color: color-mix(in srgb, var(--mt-primary) 40%, var(--mt-border)) !important;
+            background: color-mix(in srgb, var(--mt-primary) 8%, var(--mt-card)) !important;
+            color: var(--mt-primary-text, var(--mt-primary)) !important;
+            &:hover { background: color-mix(in srgb, var(--mt-primary) 14%, var(--mt-card)) !important; }
+        }
+    }
+
+    // Odoo pads short tables with blank rows and draws an empty footer
+    .o_list_table > tbody > tr:not(.o_data_row):not(:has(.o_field_x2many_list_row_add)):not(.o_group_header),
+    .o_list_table > tfoot:not(:has(td:not(:empty))) {
+        display: none !important;
+    }
+    .o_list_table > tfoot > tr > td {
+        padding: 0.625rem 0.75rem !important;
+        border: 0 !important;
+        border-top: 1px solid #{$ln-line} !important;
+        background: #{$ln-head} !important;
+        font-weight: 650;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+// inside the notebook the card sits flush in the tab (no tinted frame around it)
+html[data-mt-theme] .o_form_view .o_notebook .tab-pane > .o_field_widget > .o_field_x2many_list:not(#ln1):not(#ln2) {
+    padding: 0 !important;
+    border: 1px solid #{$ln-line} !important;
+    background: var(--mt-card) !important;
+}
+html[data-mt-theme] .o_form_view .o_notebook .tab-pane > .o_field_widget > .o_field_x2many_list:not(#ln1):not(#ln2) .o_list_renderer {
+    border-radius: 0 !important;
+}
+
+// totals beside the terms: the same card language as the lines
+html[data-mt-theme] .o_form_view .oe_subtotal_footer:has(.o_field_account-tax-totals-field):not(#ln1):not(#ln2) {
+    padding: 0 !important;
+    border: 1px solid #{$ln-line} !important;
+    background: var(--mt-card) !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+    overflow: hidden;
+    .o_field_account-tax-totals-field > table,
+    table.float-end { border-radius: 0 !important; }
+    .o_field_account-tax-totals-field > table > tbody > tr:last-child > td,
+    table.float-end > tbody > tr:last-child > td {
+        background: #{$ln-head} !important;
+    }
+}
+
+// terms & conditions beside the totals: one card, like the lines
+html[data-mt-theme] .o_form_view .o_notebook .o_field_html:is([name="note"], [name="narration"], [name="notes"]):not(#ln1):not(#ln2) {
+    padding: 0 !important;
+    border: 1px solid var(--mt-border) !important;
+    border-radius: 0.875rem !important;
+    background: var(--mt-card) !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+    overflow: hidden;
+    .o-wysiwyg { background: transparent !important; }
+    .note-editable, .odoo-editor-editable, .o_readonly { min-height: 4.5rem; padding: 0.75rem 0.875rem !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+}

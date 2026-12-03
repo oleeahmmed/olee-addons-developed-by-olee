@@ -21,6 +21,7 @@ const FOOD_BUSINESS = ["restaurant", "cafe", "fastfood", "bakery"];
 const SHOP_KEY = "pos_modern.menu.shop";
 // Counter layout per browser: "cart" (product grid + cart rail) or "bill" (bill table + product panel).
 const LAYOUT_KEY = "pos_modern.menu.layout";
+const CONFIRM_KEY = "pos_modern.menu.confirm"; // "1": confirm the payment before saving (default)
 const GRID_KEY = "pos_modern.menu.bill_grid";
 function readPref(key, fallback) {
     try {
@@ -125,7 +126,13 @@ export class PosMenu extends Component {
             openOrders: [], // restaurants: held bills / open tables (strip above the menu)
             orderFilter: "all",
             billMethodId: false, // billing layout: chosen payment method
-            received: "", // billing layout: cash handed over
+            received: "", // billing layout: money handed over ("" = the whole bill)
+            showKeys: false, // keyboard shortcuts panel (F1)
+            restMethodId: false, // what pays the part not received (Due by default)
+            billRef: "", // TrxID of the chosen method (bKash, card…)
+            restRef: "", // TrxID of the method paying the rest
+            confirm: null, // payment waiting for the cashier's OK: { print }
+            askConfirm: readPref(CONFIRM_KEY, "1") !== "0",
         });
         this.orderUuid = newUuid();
         this.quoteTimer = null;
@@ -143,7 +150,7 @@ export class PosMenu extends Component {
             }
         });
         onMounted(() => {
-            this.ordersTimer = setInterval(() => this.isFood && this.loadOpenOrders(), 20000);
+            this.ordersTimer = setInterval(() => this.loadOpenOrders(), 20000);
             this.queueTimer = setInterval(() => this.state.queue && this.syncQueue(), 30000);
             if (this.state.queue) {
                 this.syncQueue();
@@ -188,6 +195,16 @@ export class PosMenu extends Component {
     }
     method(id) {
         return this.methods.find((m) => m.id === id);
+    }
+    /** Odoo's "Customer Account" method: what is not paid now is kept as the customer's due. */
+    get dueMethod() {
+        return this.methods.find((m) => m.kind === "later");
+    }
+    methodLabel(m) {
+        return m.kind === "later" ? _t("Due") : m.name;
+    }
+    methodIcon(m) {
+        return m.icon || (m.is_cash ? "fa-money" : m.kind === "later" ? "fa-book" : "fa-credit-card");
     }
 
     // ------------------------------------------------------------------ catalog
@@ -239,6 +256,10 @@ export class PosMenu extends Component {
             };
         });
     }
+    /** Open orders strip: always for food shops, for the others as soon as a bill is held. */
+    get showOpenOrders() {
+        return this.sessionOpen && this.state.mode !== "pay" && (this.isFood || this.state.openOrders.length > 0);
+    }
     get openOrders() {
         const rows = this.openOrderRows;
         return this.state.orderFilter === "all" ? rows : rows.filter((o) => o.type === this.state.orderFilter);
@@ -267,42 +288,180 @@ export class PosMenu extends Component {
     // ------------------------------------------------------------------ quick payment
     /** Restaurants: one tap on a payment method opens the payment with the whole amount on it. */
     quickPay(m) {
-        if (!this.cartLines.length || !this.sessionOpen) {
-            return;
-        }
-        this.enterPay();
-        this.state.payments = [this.tender(m, this.payable)];
+        this.pickBillMethod(m);
     }
     /** Billing layout: the method picked on the right (cash by default). */
     get billMethod() {
         return this.method(this.state.billMethodId) || this.methods.find((m) => m.is_cash) || this.methods[0] || {};
     }
+    get billIsDue() {
+        return this.billMethod.kind === "later";
+    }
+    get billReceivedSet() {
+        return this.state.received !== "" && this.state.received !== null && this.state.received !== undefined;
+    }
     get billReceived() {
         return Number(this.state.received) || 0;
     }
+    /** Paid now with the chosen method: what was received (nothing typed = the whole bill). */
+    get billPaidNow() {
+        if (this.isRefund) {
+            return this.payable;
+        }
+        if (this.billIsDue) {
+            return 0;
+        }
+        if (!this.billReceivedSet) {
+            return this.payable;
+        }
+        // only cash gives change: card / mobile money never take more than the bill
+        return this.billMethod.is_cash ? this.billReceived : Math.min(this.billReceived, this.payable);
+    }
     get billChange() {
-        return this.billReceived ? Math.max(0, round2(this.billReceived - this.payable)) : 0;
+        return this.billMethod.is_cash && !this.isRefund ? Math.max(0, round2(this.billPaidNow - this.payable)) : 0;
     }
-    /** Cash handed over but less than the bill. */
-    get billShort() {
-        return this.billMethod.is_cash && this.billReceived && this.billReceived < this.payable - 0.004
-            ? round2(this.payable - this.billReceived)
-            : 0;
+    /** Not paid now: kept as the customer's due (partial or the whole bill). */
+    get billDue() {
+        return this.isRefund ? 0 : Math.max(0, round2(this.payable - this.billPaidNow));
     }
-    /** Billing layout: pay with the chosen method (and the cash received), then print. */
-    async billPay(print = true) {
-        if (!this.cartLines.length || this.state.busy || this.billShort) {
+    /** What pays the part not received: the cashier's pick, else Due (customer account). */
+    get restMethod() {
+        const m = this.method(this.state.restMethodId);
+        return m && m.id !== this.billMethod.id ? m : this.dueMethod && this.dueMethod.id !== this.billMethod.id ? this.dueMethod : null;
+    }
+    /** Methods that can pay the rest (all but the one already chosen). */
+    get restMethods() {
+        return this.methods.filter((m) => m.id !== this.billMethod.id);
+    }
+    get billRestIsDue() {
+        return !!this.billDue && (this.billIsDue || this.restMethod?.kind === "later");
+    }
+    /** Why the bill cannot be paid as typed ("" when it can). */
+    get billDueProblem() {
+        if (!this.billDue) {
+            return "";
+        }
+        const rest = this.billIsDue ? this.dueMethod : this.restMethod;
+        if (!rest) {
+            return this.dueMethod
+                ? _t("Pick how the rest (%s) is paid.", this.money(this.billDue))
+                : _t("%s is not paid: take the whole amount, or add Odoo's \"Customer Account\" method to keep dues.", this.money(this.billDue));
+        }
+        if (rest.kind === "later" && !this.state.partner) {
+            return _t("Choose the customer to keep %s as due.", this.money(this.billDue));
+        }
+        return "";
+    }
+    setReceived(value) {
+        this.state.received = value === "" || value === null ? "" : String(value);
+    }
+    pickBillMethod(m) {
+        if (!m) {
             return;
         }
+        this.state.billMethodId = m.id;
+        this.state.billRef = "";
+        this.state.error = "";
+        if (m.kind === "later") {
+            this.state.received = "";
+        }
+        if (this.state.restMethodId === m.id) {
+            this.state.restMethodId = false;
+        }
+    }
+    pickRestMethod(m) {
+        this.state.restMethodId = m.id;
+        this.state.restRef = "";
+        this.state.error = "";
+    }
+    focusCustomer() {
+        setTimeout(() => document.querySelector(".o_ps .ps-cust input")?.focus(), 30);
+    }
+    focusReceived() {
+        setTimeout(() => {
+            const input = document.querySelector(".o_ps .ps-bp-received input, .o_ps .ps-bp-ref input");
+            input?.focus();
+            input?.select?.();
+        }, 30);
+    }
+    /** The tenders of the one-page payment: what was received + the rest (due or a 2nd method). */
+    billPayments() {
+        const payments = [];
         const m = this.billMethod;
-        if (!m.id) {
+        const now = round2(this.billPaidNow);
+        if (!this.billIsDue && Math.abs(now) >= 0.005) {
+            payments.push({ ...this.tender(m, now), ref: this.state.billRef || "" });
+        }
+        if (this.billDue) {
+            const rest = this.billIsDue ? this.dueMethod : this.restMethod;
+            payments.push({ ...this.tender(rest, this.billDue), ref: rest.kind === "later" ? "" : this.state.restRef || "" });
+        }
+        return payments;
+    }
+    /** Pay & print / Pay without printing: same page, the receipt prints, a new bill is ready. */
+    async billPay(print = true) {
+        if (!this.cartLines.length || this.state.busy || !this.sessionOpen) {
             return;
         }
-        const amount = m.is_cash && this.billReceived > this.payable ? this.billReceived : this.payable;
-        this.enterPay();
-        this.state.payments = [this.tender(m, amount)];
+        await this.fetchQuote();
+        if (!this.billMethod.id || !this.cartLines.length || this.state.confirm) {
+            return;
+        }
+        if (this.billDueProblem) {
+            // the hint above the button says what is missing
+            if (this.dueMethod && !this.state.partner && this.billRestIsDue) {
+                this.focusCustomer();
+            }
+            return;
+        }
+        this.state.payments = this.billPayments();
+        const error = this.checkTenders();
+        if (error) {
+            this.state.error = error;
+            this.focusReceived();
+            return;
+        }
+        this.state.error = "";
+        if (this.state.askConfirm) {
+            this.state.confirm = { print };
+            document.activeElement?.blur?.();
+            return;
+        }
+        await this.saveBill(print);
+    }
+    async saveBill(print) {
+        if (this.saving) {
+            return;
+        }
+        this.saving = true;
+        this.state.confirm = null;
         this.state.printNext = print;
-        await this.validate();
+        try {
+            await this.validate();
+        } finally {
+            this.saving = false;
+        }
+    }
+    /** Enter in Received / TrxID: pay & print (the confirm step handles its own Enter). */
+    onPayFieldKey(ev) {
+        if (ev.key === "Enter" && !this.state.confirm) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            this.billPay(true);
+        }
+    }
+    cancelConfirm() {
+        this.state.confirm = null;
+        this.state.payments = [];
+        this.focusReceived();
+    }
+    toggleAskConfirm(value = !this.state.askConfirm) {
+        this.state.askConfirm = value;
+        storePref(CONFIRM_KEY, value ? "1" : "0");
+    }
+    /** Confirm screen: the tenders with their method. */
+    get confirmRows() {
+        return this.state.payments.map((p) => ({ ...p, m: this.method(p.method_id) || {} }));
     }
 
     /** Products of a category (for the count on its chip). */
@@ -551,7 +710,7 @@ export class PosMenu extends Component {
     }
     addProduct(p, opts = {}) {
         if (this.state.done) {
-            this.newOrder();
+            this.state.done = null;
         }
         if (this.state.mode === "pay") {
             this.state.mode = "cart";
@@ -653,20 +812,45 @@ export class PosMenu extends Component {
         this.orderUuid = newUuid();
         this.cartChanged();
     }
+    /** Unit price of a cart line: the price typed by a manager, else the product's. */
+    linePrice(line) {
+        return line.price !== undefined && line.price !== null && line.price !== "" ? Number(line.price) : this.price(line.product);
+    }
+    /** Typed price / list price (1 when not changed), for the local totals. */
+    priceFactor(l, p) {
+        const base = p && this.price(p);
+        return l.price !== undefined && l.price !== null && l.price !== "" && base ? Number(l.price) / base : 1;
+    }
+    priceInput(l) {
+        return l.price === undefined || l.price === null ? "" : l.price;
+    }
+    /** Payment screen: amount put on the customer's account. */
+    get dueTendered() {
+        const dm = this.dueMethod;
+        return dm ? round2(this.state.payments.filter((p) => p.method_id === dm.id).reduce((a, p) => a + (Number(p.amount) || 0), 0)) : 0;
+    }
+    setLinePrice(line, value) {
+        const l = this.findLine(line);
+        if (!l) {
+            return;
+        }
+        l.price = value === "" || value === null ? undefined : Math.max(0, round2(Number(value) || 0));
+        this.cartChanged();
+    }
     lineTotal(line) {
         if (line.quoted) {
             return line.quoted.total;
         }
-        return this.price(line.product) * line.qty * (1 - (line.discount || 0) / 100) * (1 - this.state.billDiscount / 100);
+        return this.linePrice(line) * line.qty * (1 - (line.discount || 0) / 100) * (1 - this.state.billDiscount / 100);
     }
     lineGross(line) {
-        return line.quoted ? line.quoted.gross : this.price(line.product) * line.qty;
+        return line.quoted ? line.quoted.gross : this.linePrice(line) * line.qty;
     }
 
     // ------------------------------------------------------------------ totals (server quote)
     get cartKey() {
         return JSON.stringify([
-            this.state.cart.map((l) => [l.key, l.id, l.qty, l.discount, l.extra]),
+            this.state.cart.map((l) => [l.key, l.id, l.qty, l.discount, l.extra, l.price ?? null]),
             this.state.billDiscount,
             this.state.partner?.id || false,
             this.state.extra,
@@ -707,13 +891,13 @@ export class PosMenu extends Component {
     get localTotal() {
         return this.state.cart.reduce((s, l) => {
             const p = this.byId[l.id];
-            return p ? s + p.incl * l.qty * (1 - (l.discount || 0) / 100) * (1 - this.state.billDiscount / 100) : s;
+            return p ? s + p.incl * this.priceFactor(l, p) * l.qty * (1 - (l.discount || 0) / 100) * (1 - this.state.billDiscount / 100) : s;
         }, 0);
     }
     get localUntaxed() {
         return this.state.cart.reduce((s, l) => {
             const p = this.byId[l.id];
-            return p ? s + p.excl * l.qty * (1 - (l.discount || 0) / 100) * (1 - this.state.billDiscount / 100) : s;
+            return p ? s + p.excl * this.priceFactor(l, p) * l.qty * (1 - (l.discount || 0) / 100) * (1 - this.state.billDiscount / 100) : s;
         }, 0);
     }
     get subtotal() {
@@ -777,6 +961,7 @@ export class PosMenu extends Component {
                 discount: l.discount || 0,
                 note: l.note || "",
                 extra: l.extra || {},
+                price: l.price ?? null,
             })),
             bill_discount: this.state.billDiscount || 0,
             partner_id: this.state.partner?.id || false,
@@ -837,6 +1022,25 @@ export class PosMenu extends Component {
             onSaved: () => this.load(),
         });
     }
+    openCashIn() {
+        if (!this.sessionOpen) {
+            this.notification.add(_t("Open the shop first: cash goes into this session's drawer."), { type: "warning" });
+            return;
+        }
+        this.dialog.add(PsExpenseDialog, {
+            configId: this.configId,
+            currencyId: this.state.data.currency_id,
+            kind: "in",
+            onSaved: () => this.load(),
+        });
+    }
+    reprintLast() {
+        if (this.lastReceipt) {
+            this.printReceipt();
+        } else {
+            this.notification.add(_t("No receipt yet in this browser: open the order in Orders to print it again."), { type: "info" });
+        }
+    }
     openStockTool(mode) {
         this.dialog.add(PsStockToolDialog, {
             configId: this.configId,
@@ -890,6 +1094,7 @@ export class PosMenu extends Component {
                 note: l.note || "",
                 extra: l.extra || {},
                 label: l.label || "",
+                price: l.price ?? undefined,
             }));
         Object.assign(this.state, {
             billDiscount: p.bill_discount || 0,
@@ -908,13 +1113,25 @@ export class PosMenu extends Component {
     }
 
     // ------------------------------------------------------------------ payment
+    /** Kept for shop addons: the payment is on the same page now, so this only focuses it. */
     enterPay() {
+        this.state.mobTab = "order";
+        this.focusReceived();
+    }
+    /** The former payment screen (multi-tender), still used by shop addons that call it. */
+    enterPayScreen() {
         if (!this.cartLines.length || !this.sessionOpen) {
             return;
         }
         this.state.mode = "pay";
         this.state.mobTab = "order";
         this.state.error = "";
+        // ready to type what the customer hands over
+        setTimeout(() => {
+            const input = document.querySelector(".o_ps .ps-tender-amount");
+            input?.focus();
+            input?.select();
+        }, 60);
         if (!this.state.payments.length && Math.abs(this.payable) >= 0.005) {
             const m = this.methods.find((x) => x.is_cash) || this.methods[0];
             if (m) {
@@ -969,6 +1186,31 @@ export class PosMenu extends Component {
         }
         this.state.payments.push(this.tender(method, Math.max(0, left)));
     }
+    /** Payment screen: what is left goes on the customer's account (due). */
+    keepDue() {
+        const dm = this.dueMethod;
+        const left = this.remaining;
+        if (!dm || left <= 0) {
+            return;
+        }
+        if (!this.state.partner) {
+            this.state.error = _t("Choose the customer to keep %s as due.", this.money(left));
+            this.focusCustomer();
+            return;
+        }
+        const line = this.state.payments.find((p) => p.method_id === dm.id);
+        if (line) {
+            line.amount = round2((Number(line.amount) || 0) + left);
+        } else {
+            this.state.payments.push(this.tender(dm, left));
+        }
+        this.state.error = "";
+    }
+    /** Payment screen: save and print (F9), or save only. */
+    payNow(print = true) {
+        this.state.printNext = print;
+        return this.validate();
+    }
     setTenderAmount(p, value) {
         p.amount = value;
         p.quick = false;
@@ -1007,6 +1249,10 @@ export class PosMenu extends Component {
     }
     /** Shop addons check their own tender fields here (TrxID…); return an error text or "". */
     checkTenders() {
+        const dm = this.dueMethod;
+        if (dm && !this.state.partner && this.state.payments.some((p) => p.method_id === dm.id && Number(p.amount) > 0)) {
+            return _t("Choose the customer: the unpaid part is kept as their due.");
+        }
         for (const p of this.state.payments) {
             const m = this.method(p.method_id);
             if (m?.needs_ref && Number(p.amount) > 0 && !String(p.ref || "").trim()) {
@@ -1019,15 +1265,13 @@ export class PosMenu extends Component {
         if (this.state.busy || !this.cartLines.length) {
             return;
         }
-        if (this.state.mode !== "pay") {
-            this.enterPay();
-            return;
-        }
         await this.fetchQuote();
         if (!this.settled) {
             this.state.error = this.payable < 0
                 ? _t("Give back exactly %s.", this.money(-this.payable))
-                : _t("%s still due.", this.money(this.remaining));
+                : this.dueMethod
+                    ? _t("%s still due: take the rest, or keep it as the customer's due.", this.money(this.remaining))
+                    : _t("%s still due.", this.money(this.remaining));
             return;
         }
         const tenderError = this.checkTenders();
@@ -1081,9 +1325,14 @@ export class PosMenu extends Component {
             this.printReceipt(result.receipt);
         }
         this.state.printNext = false;
-        this.state.received = "";
+        this.resetPayment();
         this.resetAfterOrder();
         this.loadOpenOrders();
+        this.focusSearch();
+    }
+    /** After a sale: back to cash, nothing typed. */
+    resetPayment() {
+        Object.assign(this.state, { received: "", billRef: "", restRef: "", restMethodId: false, billMethodId: false, mode: "cart", payments: [] });
     }
     orderOffline(payload) {
         const receipt = this.localReceipt(payload);
@@ -1096,6 +1345,7 @@ export class PosMenu extends Component {
             this.printReceipt(receipt);
         }
         this.state.printNext = false;
+        this.resetPayment();
         this.resetAfterOrder();
     }
     resetAfterOrder() {
@@ -1113,7 +1363,7 @@ export class PosMenu extends Component {
             name: l.product.name,
             qty: l.qty,
             uom: l.product.uom || "",
-            price_unit: this.price(l.product),
+            price_unit: this.linePrice(l),
             discount: l.discount,
             total: this.lineTotal(l),
             note: l.note,
@@ -1173,11 +1423,7 @@ export class PosMenu extends Component {
     }
     /** Take the payment, then print the bill (receipt) once the order is saved. */
     billAndPrint() {
-        if (!this.cartLines.length || this.state.busy) {
-            return;
-        }
-        this.state.printNext = true;
-        this.enterPay();
+        return this.billPay(true);
     }
     newBill() {
         if (this.state.busy) {
@@ -1241,44 +1487,131 @@ export class PosMenu extends Component {
     }
 
     // ------------------------------------------------------------------ keyboard
+    /** The same keys work in the Menu and the Billing design. */
     get shortcuts() {
         return [
-            ["F2", _t("Search")],
-            ["F4", _t("Hold")],
+            ["F1", _t("These shortcuts")],
+            ["F2", _t("Search / scan")],
+            ["F3", _t("Return / exchange")],
+            ["F4", _t("Hold the bill")],
             ["F6", _t("Customer")],
-            ["F7", _t("Held bills")],
+            ["F7", _t("Held bills (drafts)")],
             ["F8", _t("Bill discount")],
-            ["F9", _t("Pay")],
-            ["F10", _t("Reprint")],
-            ["Esc", _t("Back")],
+            ["F9", _t("Pay & print (then Enter to confirm)")],
+            ["F10", _t("Reprint last receipt")],
+            ["Alt+N", _t("New bill")],
+            ["Alt+M / Alt+B", _t("Menu / Billing design")],
+            ["Alt+1…9", _t("Payment method")],
+            ["Alt+D", _t("Keep the rest as due")],
+            ["Enter", _t("In Received: pay & print")],
+            ["+ / −", _t("Quantity of the last item")],
+            ["Del", _t("Remove the last item")],
+            ["Esc", _t("Back / clear")],
         ];
+    }
+    focusSearch() {
+        const el = this.state.layout === "bill" ? this.billRef.el : this.searchRef.el;
+        el?.focus();
+        el?.select?.();
+    }
+    focusDiscount() {
+        if (this.state.layout === "bill") {
+            document.querySelector(".o_ps .ps-bp-pct")?.focus();
+            return;
+        }
+        this.state.showExtras = true;
+        setTimeout(() => document.querySelector(".o_ps .ps-bill-discount input")?.focus(), 30);
+    }
+    /** F9: pay & print, from either design (the received amount decides change or due). */
+    payKey() {
+        if (this.state.confirm) {
+            return this.saveBill(this.state.confirm.print);
+        }
+        if (this.state.mode === "pay") {
+            return this.payNow(true);
+        }
+        return this.billPay(true);
+    }
+    pickMethodKey(n) {
+        const m = this.methods[n - 1];
+        if (!m) {
+            return;
+        }
+        if (this.state.mode === "pay") {
+            this.addTender(m);
+        } else {
+            this.pickBillMethod(m);
+            this.focusReceived();
+        }
+    }
+    lastLine() {
+        return this.state.cart.filter((l) => !l.refund).at(-1);
     }
     onGlobalKey(ev) {
         if (!this.state.data?.config_id || document.querySelector(".modal.show, .o_dialog")) {
             return;
         }
-        const handlers = {
-            F2: () => (this.state.layout === "bill" ? this.billRef.el : this.searchRef.el)?.focus(),
-            F4: () => this.holdBill(),
-            F6: () => document.querySelector(".ps-cust input")?.focus(),
-            F7: () => this.openHeld(),
-            F8: () => document.querySelector(".ps-bill-discount input")?.focus(),
-            F9: () => (this.state.layout === "bill" && this.state.mode !== "pay" ? this.billPay(true) : this.validate()),
-            F10: () => this.printReceipt(),
-            Escape: () => {
-                if (this.state.mode === "pay") {
-                    this.backToCart();
-                } else if (this.state.search) {
-                    this.state.search = "";
-                }
-            },
-        };
-        const handler = handlers[ev.key];
-        if (handler) {
-            if (ev.key === "Escape" && !["pay"].includes(this.state.mode) && !this.state.search) {
-                return;
+        const typing = ev.target?.closest?.("input, textarea, select, [contenteditable]");
+        const key = ev.key;
+        let handler;
+        // the confirm step owns the keyboard: Enter saves, Esc goes back
+        if (this.state.confirm) {
+            handler = { Enter: () => this.saveBill(this.state.confirm.print), F9: () => this.saveBill(this.state.confirm.print), Escape: () => this.cancelConfirm() }[key];
+            if (handler || !typing) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                handler?.();
             }
+            return;
+        }
+        if (ev.altKey && !ev.ctrlKey && !ev.metaKey) {
+            const code = ev.code || "";
+            if (/^Digit[1-9]$/.test(code)) {
+                handler = () => this.pickMethodKey(Number(code.slice(5)));
+            } else {
+                handler = {
+                    KeyN: () => this.newBill(),
+                    KeyM: () => this.setLayout("cart"),
+                    KeyB: () => this.setLayout("bill"),
+                    KeyD: () => (this.state.mode === "pay" ? this.keepDue() : this.billDue && this.dueMethod ? this.pickRestMethod(this.dueMethod) : this.pickBillMethod(this.dueMethod)),
+                }[code];
+            }
+        } else if (!ev.ctrlKey && !ev.metaKey) {
+            handler = {
+                F1: () => (this.state.showKeys = !this.state.showKeys),
+                F2: () => this.focusSearch(),
+                F3: () => this.openReturn(),
+                F4: () => this.holdBill(),
+                F6: () => this.focusCustomer(),
+                F7: () => this.openHeld(),
+                F8: () => this.focusDiscount(),
+                F9: () => this.payKey(),
+                F10: () => this.reprintLast(),
+            }[key];
+            if (!handler && key === "Escape") {
+                if (this.state.showKeys) {
+                    handler = () => (this.state.showKeys = false);
+                } else if (this.state.mode === "pay") {
+                    handler = () => this.backToCart();
+                } else if (this.state.search) {
+                    handler = () => (this.state.search = "");
+                } else if (this.state.billQuery) {
+                    handler = () => (this.state.billQuery = "");
+                }
+            }
+            // keys on the last item, when not typing in a field
+            if (!handler && !typing && this.state.mode !== "pay" && this.lastLine()) {
+                const line = this.lastLine();
+                handler = {
+                    "+": () => this.increase(line),
+                    "-": () => this.decrease(line),
+                    Delete: () => this.removeLine(line),
+                }[key];
+            }
+        }
+        if (handler) {
             ev.preventDefault();
+            ev.stopPropagation();
             handler();
         }
     }
@@ -1293,7 +1626,7 @@ export class PosMenu extends Component {
     }
     takeBack(order, rows) {
         if (this.state.done) {
-            this.newOrder();
+            this.state.done = null;
         }
         const known = new Set(this.state.data.products.map((p) => p.id));
         this.state.data.products.push(...(order.products || []).filter((p) => !known.has(p.id)));
@@ -1320,6 +1653,7 @@ export class PosMenu extends Component {
         }
         this.state.mode = "cart";
         this.cartChanged();
+        this.notification.add(_t("Items taken back. For an exchange, add the new items: the difference is paid or given back."), { type: "info" });
     }
     get hasReturn() {
         return this.state.cart.some((l) => l.qty < 0);
@@ -1527,14 +1861,55 @@ export class PosTables extends Component {
     get filters() {
         return [
             ["all", _t("All")],
-            ["available", _t("Available")],
-            ["occupied", _t("Occupied")],
+            ["occupied", _t("On dine")],
             ["reserved", _t("Reserved")],
-            ["billing", _t("Billing")],
+            ["billing", _t("Bill")],
+            ["available", _t("Free")],
+        ];
+    }
+    /** Legend of the floor (also a filter). */
+    get legend() {
+        return [
+            ["available", _t("Available")],
+            ["reserved", _t("Reserved")],
+            ["occupied", _t("On dine")],
+            ["billing", _t("Bill asked")],
         ];
     }
     statusLabel(status) {
-        return { available: _t("Available"), occupied: _t("Occupied"), reserved: _t("Reserved"), billing: _t("Bill printed") }[status] || "";
+        return { available: _t("Available"), occupied: _t("On dine"), reserved: _t("Reserved"), billing: _t("Bill asked") }[status] || "";
+    }
+    /** Left list: busy tables first (longest seated on top), then reservations, then free ones. */
+    get guestRows() {
+        const rank = { billing: 0, occupied: 1, reserved: 2, available: 3 };
+        return [...this.tables].sort((a, b) => rank[a.status] - rank[b.status] || (b.minutes || 0) - (a.minutes || 0) || String(a.number).localeCompare(String(b.number), undefined, { numeric: true }));
+    }
+    guestName(t) {
+        if (t.customer) {
+            return t.customer;
+        }
+        if (t.status === "reserved" && t.reserved?.name) {
+            return t.reserved.name;
+        }
+        if (t.status === "available") {
+            return _t("Available now");
+        }
+        return t.waiter ? _t("Served by %s", t.waiter) : _t("Walk-in guests");
+    }
+    /** Chairs around a drawn table: top / bottom rows and one on each end (seats from the table). */
+    seatLayout(t) {
+        const n = Math.min(Math.max(Number(t.seats) || 2, 1), 16);
+        const ends = n >= 3 ? 2 : 0;
+        const top = Math.ceil((n - ends) / 2);
+        const bottom = n - ends - top;
+        const filled = t.status === "available" ? 0 : Math.min(n, t.guests || t.reserved?.guests || (t.status === "reserved" ? n : 0));
+        let k = 0;
+        const chair = () => ({ on: k++ < filled });
+        const left = ends ? [chair()] : [];
+        const topRow = Array.from({ length: top }, chair);
+        const right = ends ? [chair()] : [];
+        const bottomRow = Array.from({ length: bottom }, chair);
+        return { top: topRow, bottom: bottomRow, left, right, cols: Math.max(top, bottom, 1) };
     }
     money(v) {
         return this.state.data?.currency_id ? formatCurrency(v || 0, this.state.data.currency_id) : String(v);

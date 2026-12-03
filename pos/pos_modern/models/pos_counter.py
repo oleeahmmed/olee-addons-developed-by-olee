@@ -183,6 +183,8 @@ class PosOrder(models.Model):
         if 'employee_id' in self._fields and self.employee_id:
             cashier = self.employee_id.name
         partner = self.partner_id
+        on_account = currency.round(sum(p.amount for p in self.payment_ids
+                                        if p.payment_method_id.type == 'pay_later' and not p.is_change))
         payments = [{
             'name': p.payment_method_id.name,
             'amount': p.amount,
@@ -219,6 +221,9 @@ class PosOrder(models.Model):
             'paid': self.amount_paid,
             'change': self.amount_return,
             'payments': payments,
+            # kept as the customer's due (Customer Account): this bill, and all they owe now
+            'on_account': on_account,
+            'due_total': partner._pos_modern_due() if partner and on_account else 0.0,
             'note': self.general_customer_note or '',
             'refund': self.amount_total < 0,
             'exchange': any(l.qty < 0 for l in self.lines) and any(l.qty > 0 for l in self.lines),
@@ -389,6 +394,15 @@ class PosConfig(models.Model):
         session.pos_modern_cash_move('out', amount, (reason or '').strip() or _('Expense'))
         return session.pos_modern_session_report()
 
+    def pos_modern_cash_in(self, amount, reason=''):
+        """Cash put into the drawer (change float, owner's cash): Odoo's cash in."""
+        self.ensure_one()
+        session = self.current_session_id
+        if not session or session.state != 'opened':
+            raise UserError(_("Open the shop first: cash goes into this session's drawer."))
+        session.pos_modern_cash_move('in', amount, (reason or '').strip() or _('Cash in'))
+        return session.pos_modern_session_report()
+
     def pos_modern_stock_lookup(self, query=''):
         """Products of the shop with the stock this location holds (name, code or barcode)."""
         self.ensure_one()
@@ -467,3 +481,19 @@ class PosConfig(models.Model):
             'qty': quant.quantity,
             'uom': product.uom_id.name,
         }
+
+
+class ResPartner(models.Model):
+    _inherit = 'res.partner'
+
+    def _pos_modern_due(self):
+        """What the customer owes: their receivable balance plus the "Customer Account"
+        payments of sessions not closed yet (posted to the receivable at closing)."""
+        self.ensure_one()
+        payments = self.env['pos.payment'].sudo().search([
+            ('pos_order_id.partner_id', '=', self.id),
+            ('payment_method_id.journal_id', '=', False),
+            ('session_id.state', '!=', 'closed'),
+        ])
+        open_due = sum(payments.filtered(lambda p: p.payment_method_id.type == 'pay_later').mapped('amount'))
+        return round(self.sudo().credit + open_due, 2)

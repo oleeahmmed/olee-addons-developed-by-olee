@@ -13,6 +13,11 @@
 @include mt-app-controls(ps);
 @include mt-app-helpers(ps);
 
+// Text on solid status colours (success / warning / info): white on the light palette,
+// near-black on the dark one (the dark status colours are light: white text would vanish).
+:root { --ps-on-status: #ffffff; }
+html[data-mt-scheme="dark"] { --ps-on-status: #0a0a0a; }
+
 // ---------------------------------------------------------------- shop & order cards
 // Modern POS: shop and order cards drawn like Modern CRM's deal cards
 // (views pos_modern.shop_kanban / order_kanban). Lanes, card shell and hover come from
@@ -870,7 +875,7 @@
         border-color: color-mix(in srgb, var(--mt-success) 26%, var(--mt-border));
         background: color-mix(in srgb, var(--mt-success) 10%, var(--mt-card));
         color: color-mix(in srgb, var(--mt-success) 82%, var(--mt-foreground));
-        &:hover:not(:disabled) { background: var(--mt-success); border-color: transparent; color: #fff; }
+        &:hover:not(:disabled) { background: var(--mt-success); border-color: transparent; color: var(--ps-on-status); }
     }
     .ps-btn--accent {
         border-color: transparent; background: var(--mt-solid, var(--mt-primary)); color: var(--mt-solid-fg, var(--mt-primary-foreground));
@@ -1252,26 +1257,49 @@ html[data-mt-scheme="dark"] .o_ps.ps-pos.ps2 .ps-prod-ph {
 // pos_ui_pro on the counter: theme colour (data-pux-color) and business layout (data-pux-biz)
 // Set from the counter settings (gear): Look > Business type / POS style / Theme color.
 // =====================================================================================
-@mixin pux-primary($c, $fg, $text) {
+// "theme" (the default) keeps Modern Theme's own colour: nothing is overridden. Any other
+// colour re-declares the theme tokens AND the --ps-* aliases on the counter root (the aliases
+// are resolved on <html>, so they would keep the theme colour otherwise), light and dark.
+// (light primary, fg, text, hover, dark primary, fg, text, hover)
+$pux-colors: (
+    "blue":    (#2563eb, #ffffff, #2563eb, #1d4ed8, #3b82f6, #ffffff, #60a5fa, #2563eb),
+    "neutral": (#171717, #fafafa, #171717, #2e2e2e, #e5e5e5, #171717, #fafafa, #ffffff),
+    "zinc":    (#18181b, #fafafa, #18181b, #27272a, #e4e4e7, #18181b, #fafafa, #ffffff),
+    "green":   (#16a34a, #ffffff, #15803d, #15803d, #22c55e, #052e16, #4ade80, #16a34a),
+    "orange":  (#ea580c, #ffffff, #c2410c, #c2410c, #f97316, #ffffff, #fb923c, #ea580c),
+    "rose":    (#e11d48, #ffffff, #be123c, #be123c, #f43f5e, #ffffff, #fb7185, #e11d48),
+    "violet":  (#7c3aed, #ffffff, #6d28d9, #6d28d9, #8b5cf6, #ffffff, #a78bfa, #7c3aed),
+    "yellow":  (#eab308, #422006, #a16207, #ca8a04, #facc15, #422006, #fde047, #eab308),
+);
+@mixin pux-primary($c, $fg, $text, $hover) {
     --mt-primary: #{$c};
+    --mt-primary-rgb: #{red($c)}, #{green($c)}, #{blue($c)};
     --mt-primary-foreground: #{$fg};
     --mt-primary-text: #{$text};
+    --mt-primary-text-rgb: #{red($text)}, #{green($text)}, #{blue($text)};
     --mt-solid: #{$c};
     --mt-solid-fg: #{$fg};
-    --mt-primary-soft: color-mix(in srgb, #{$c} 9%, var(--mt-card));
-    --mt-primary-hover: color-mix(in oklab, #{$c} 88%, var(--mt-foreground));
-    --mt-primary-active: color-mix(in oklab, #{$c} 78%, var(--mt-foreground));
+    --mt-solid-hover: #{$hover};
+    --mt-primary-hover: #{$hover};
+    --mt-primary-active: #{$hover};
+    --mt-primary-soft: color-mix(in srgb, #{$c} 12%, var(--mt-card));
     --mt-ring: color-mix(in srgb, #{$c} 55%, transparent);
+    --ps-primary: #{$c};
+    --ps-primary-fg: #{$fg};
+    --ps-primary-soft: color-mix(in srgb, #{$c} 12%, var(--mt-card));
+    --ps-primary-soft-fg: #{$text};
+    --ps-ring: color-mix(in srgb, #{$c} 55%, transparent);
+    --ps-solid: #{$c};
+    --ps-solid-fg: #{$fg};
+    --ps-solid-hover: #{$hover};
 }
-.o_ps.ps-pos {
-    @include pux-primary(#2563eb, #ffffff, #1d4ed8); // default: blue
-    &[data-pux-color="neutral"] { @include pux-primary(#171717, #fafafa, #171717); }
-    &[data-pux-color="zinc"] { @include pux-primary(#18181b, #fafafa, #18181b); }
-    &[data-pux-color="green"] { @include pux-primary(#16a34a, #ffffff, #15803d); }
-    &[data-pux-color="orange"] { @include pux-primary(#ea580c, #ffffff, #c2410c); }
-    &[data-pux-color="rose"] { @include pux-primary(#e11d48, #ffffff, #be123c); }
-    &[data-pux-color="violet"] { @include pux-primary(#7c3aed, #ffffff, #6d28d9); }
-    &[data-pux-color="yellow"] { @include pux-primary(#eab308, #422006, #a16207); }
+@each $name, $v in $pux-colors {
+    .o_ps.ps-pos[data-pux-color="#{$name}"] {
+        @include pux-primary(nth($v, 1), nth($v, 2), nth($v, 3), nth($v, 4));
+    }
+    html[data-mt-scheme="dark"] .o_ps.ps-pos[data-pux-color="#{$name}"] {
+        @include pux-primary(nth($v, 5), nth($v, 6), nth($v, 7), nth($v, 8));
+    }
 }
 
 .o_ps.ps-pos.ps2 {
@@ -1966,7 +1994,7 @@ html[data-mt-scheme="dark"] .o_ps.ps-pos.ps2 .ps-prod-ph {
         &.ps-act--settle {
             border-color: transparent;
             background: var(--ps-success);
-            color: #fff;
+            color: var(--ps-on-status);
             &:hover:not(:disabled) { background: color-mix(in srgb, var(--ps-success) 88%, #000); }
         }
     }

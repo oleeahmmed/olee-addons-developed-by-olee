@@ -248,6 +248,8 @@
                     <span><t t-esc="p.name"/><t t-if="p.ref"> · <t t-esc="p.ref"/></t></span><span t-esc="money(p.amount)"/>
                 </div>
                 <div t-if="r.change" class="ps-r-change"><span>Change</span><span t-esc="money(r.change)"/></div>
+                <div t-if="r.on_account" class="ps-r-grand"><span>DUE (THIS BILL)</span><span t-esc="money(r.on_account)"/></div>
+                <div t-if="r.due_total"><span>Total due now</span><span t-esc="money(r.due_total)"/></div>
             </div>
             <div class="ps-r-hook-pay"/>
             <div t-if="r.note" class="ps-r-text" t-esc="r.note"/>
@@ -385,14 +387,24 @@
     <!-- ============================================================ return / exchange -->
     <t t-name="pos_modern.ReturnDialog">
         <Dialog title="'Return / exchange'" size="'lg'" contentClass="'o_ps ps-dialog'">
-            <div class="ps-row ps-row--tight">
-                <label class="ps-search ps-search--block u-flex-1">
+            <div class="ps-row ps-row--tight ps-ret-find">
+                <label class="ps-search ps-search--block">
                     <i class="fa fa-barcode" aria-hidden="true"/>
-                    <input t-ref="input" type="search" placeholder="Scan or type the receipt number" t-model="state.ref" t-on-keydown="onKey"/>
+                    <input t-ref="input" type="search" placeholder="Scan the receipt, or type its number, the customer or the mobile" t-model="state.ref" t-on-keydown="onKey" t-on-input="onInput"/>
                 </label>
                 <button type="button" class="ps-btn" t-att-disabled="state.loading" t-on-click="find">Find</button>
             </div>
             <div t-if="state.error" class="ps-note ps-note--warning u-mt-0_75" t-esc="state.error"/>
+            <t t-if="!state.order and state.recent.length">
+                <p class="ps-muted u-m-0_75-0-_5">No receipt? Pick the sale:</p>
+                <ul class="ps-list ps-ret-recent">
+                    <li t-foreach="state.recent" t-as="r" t-key="r.id" class="ps-list-row" t-on-click="() => this.pick(r)" role="button">
+                        <span class="ps-list-main"><strong t-esc="r.ref"/><small><t t-esc="r.date"/><t t-if="r.partner"> · <t t-esc="r.partner"/></t> · <t t-esc="r.items"/> items</small></span>
+                        <span class="ps-list-amount" t-esc="money(r.total)"/>
+                        <i class="fa fa-angle-right" aria-hidden="true"/>
+                    </li>
+                </ul>
+            </t>
             <t t-if="state.order and state.order.lines.length">
                 <p class="ps-muted u-m-0_75-0-_5">
                     <strong t-esc="state.order.ref"/> · <t t-esc="state.order.date"/> · <t t-esc="state.order.shop"/>
@@ -474,21 +486,22 @@
 
     <!-- ============================================================ expense (cash out) -->
     <t t-name="pos_modern.ExpenseDialog">
-        <Dialog title="'Expense'" size="'sm'" contentClass="'o_ps ps-dialog'">
+        <Dialog title="isIn ? 'Cash in' : 'Cash out / expense'" size="'sm'" contentClass="'o_ps ps-dialog'">
             <div class="ps-tool-form">
-                <p class="ps-muted">Paid from this shop's drawer. The day-end cash is reduced by it, so the over / short stays right.</p>
+                <p t-if="isIn" class="ps-muted">Cash put into this shop's drawer (change float, owner's cash). The day-end cash expects it.</p>
+                <p t-else="" class="ps-muted">Paid from this shop's drawer. The day-end cash is reduced by it, so the over / short stays right.</p>
                 <label class="ps-field">
                     <span>Amount</span>
                     <input t-ref="amount" type="number" min="0" step="0.01" inputmode="decimal" class="ps-input ps-input--lg" t-model="state.amount" placeholder="0"/>
                 </label>
                 <label class="ps-field">
                     <span>Reason</span>
-                    <input type="text" class="ps-input" t-model="state.reason" placeholder="Tea, transport, cleaning, supplies…"/>
+                    <input type="text" class="ps-input" t-model="state.reason" t-att-placeholder="isIn ? 'Change float, owner…' : 'Tea, transport, cleaning, supplies…'"/>
                 </label>
                 <div t-if="state.error" class="ps-error" t-esc="state.error"/>
             </div>
             <t t-set-slot="footer">
-                <button type="button" class="ps-btn ps-btn--primary" t-att-disabled="state.busy" t-on-click="save">Save expense</button>
+                <button type="button" class="ps-btn ps-btn--primary" t-att-disabled="state.busy" t-on-click="save"><t t-if="isIn">Save cash in</t><t t-else="">Save expense</t></button>
                 <button type="button" class="ps-btn" t-on-click="props.close">Cancel</button>
             </t>
         </Dialog>

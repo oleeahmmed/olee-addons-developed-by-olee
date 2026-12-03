@@ -15,7 +15,7 @@ POS_STYLES = [
     ("bill", "Bill: order lines as a bill table, scan or type to add"),
 ]
 THEME_COLORS = [
-    ("blue", "Blue"), ("neutral", "Neutral"), ("zinc", "Zinc"), ("green", "Green"),
+    ("theme", "Same as Modern Theme"), ("blue", "Blue"), ("neutral", "Neutral"), ("zinc", "Zinc"), ("green", "Green"),
     ("orange", "Orange"), ("rose", "Rose"), ("violet", "Violet"), ("yellow", "Yellow"),
 ]
 # Business types that run on Odoo's own table / kitchen features.
@@ -36,8 +36,9 @@ class PosConfig(models.Model):
         help="Default screen style. Cashiers can switch between Cart and Bill on the POS top bar.",
     )
     pux_theme_color = fields.Selection(
-        THEME_COLORS, string="Theme color", default="blue", required=True,
-        help="Primary colour of the POS (shadcn/ui themes). Light/dark is switched on the POS top bar.",
+        THEME_COLORS, string="Theme color", default="theme", required=True,
+        help="Primary colour of the POS. 'Same as Modern Theme' follows Settings > Modern Theme > Theme color. "
+             "Light/dark is switched on the POS top bar.",
     )
 
     def write(self, vals):
@@ -61,7 +62,7 @@ class ResConfigSettings(models.TransientModel):
     )
 
     pos_pux_pos_style = fields.Selection(related="pos_config_id.pux_pos_style", readonly=False)
-    pos_pux_theme_color = fields.Selection(related="pos_config_id.pux_theme_color", readonly=False)
+    pos_pux_theme_color = fields.Selection(related="pos_config_id.pux_theme_color", readonly=False, string="POS colour")
 
     @api.onchange("pos_pux_business_type")
     def _onchange_pos_pux_business_type(self):

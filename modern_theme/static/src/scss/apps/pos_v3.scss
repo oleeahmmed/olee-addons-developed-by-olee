@@ -146,7 +146,7 @@ html:has(.o_ps.ps-focus) .o_action_manager { overflow: hidden; }
         background: var(--mt-warning);
         font-size: 0.6875rem;
         font-weight: 700;
-        color: #fff;
+        color: var(--ps-on-status);
     }
 
     // Cart | Bill
@@ -1051,7 +1051,7 @@ html:has(.o_ps.ps-focus) .o_action_manager { overflow: hidden; }
         &:hover { opacity: 0.9; }
         &:focus-visible { outline: 3px solid var(--mt-ring); outline-offset: 2px; }
     }
-    .ps-lane--ready .ps-kt-bump { background: var(--mt-success, #16a34a); color: #fff; }
+    .ps-lane--ready .ps-kt-bump { background: var(--mt-success, #16a34a); color: var(--ps-on-status); }
 
     @media (max-width: 1023.98px) {
         .ps-kds-board { grid-template-columns: minmax(0, 1fr); overflow: auto; }
@@ -1150,7 +1150,7 @@ html:has(.o_ps.ps-focus) .o_action_manager { overflow: hidden; }
     .ps-ol-table { flex: 0 0 auto; font-size: 0.75rem; font-weight: 650; color: var(--mt-muted-foreground); .fa { font-size: 0.6875rem; } }
     .ps-ol-items { font-size: 0.875rem; font-weight: 700; font-variant-numeric: tabular-nums; }
     .ps-ol-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.75rem; color: var(--mt-muted-foreground); }
-    .ps-ol-status { padding: 0.0625rem 0.5rem; border-radius: 999px; background: var(--st); font-size: 0.6875rem; font-weight: 700; color: #fff; }
+    .ps-ol-status { padding: 0.0625rem 0.5rem; border-radius: 999px; background: var(--st); font-size: 0.6875rem; font-weight: 700; color: var(--ps-on-status); }
 
     // category image on food chips
     .ps-cat-img { width: 1.625rem; height: 1.625rem; margin-left: -0.5rem; border-radius: 999px; object-fit: cover; background: var(--mt-muted); }
@@ -1215,18 +1215,28 @@ html:has(.o_ps.ps-focus) .o_action_manager { overflow: hidden; }
 .o_ps.ps-pos.ps3.ps-layout-bill {
     .ps2-body { grid-template-columns: minmax(0, 1fr) !important; }
     .ps2-body > .ps-pos-main { display: none !important; }
+    // rows: open orders · scan bar · shop hook (dine-in / takeaway…) · the bill
     .ps2-body > .ps-cart {
         order: 0;
         display: grid;
         grid-template-columns: minmax(0, 1fr) clamp(21rem, 27vw, 26rem);
-        grid-template-rows: auto auto minmax(0, 1fr);
+        grid-template-rows: auto auto auto minmax(0, 1fr);
         border-left: 0;
         background: transparent;
 
         > * { grid-column: 1; min-width: 0; }
-        > .ps-cart-foot { grid-column: 2; grid-row: 1 / span 3; }
-        > :is(.ps-cart-session, .ps-cart-done, .ps-paypanel) { grid-column: 1 / -1; grid-row: 2 / span 2; }
-        > .ps-cart-top:has(+ * + :is(.ps-paypanel)) { grid-column: 1 / -1; }
+        > .ps-ol { grid-row: 1; margin: 0.875rem 1rem 0; }
+        > .ps-cart-top { grid-row: 2; }
+        > .ps-hook-cart-top { grid-row: 3; }
+        > :is(.ps-billwrap, .ps-cart-empty, .ps-lines) { grid-row: 4; }
+        > .ps-cart-foot { grid-column: 2; grid-row: 1 / -1; }
+        > :is(.ps-cart-session, .ps-cart-done, .ps-paypanel) { grid-column: 1 / -1; grid-row: 3 / span 2; }
+        > .ps-cart-top:has(~ .ps-paypanel) { grid-column: 1 / -1; }
+    }
+    .ps-cart > .ps-ol {
+        .ps-ol-cards { grid-auto-columns: minmax(11rem, 12rem); }
+        .ps-ol-card { padding: 0.5rem 0.625rem; gap: 0.25rem; }
+        .ps-ol-empty { min-height: 2.75rem; }
     }
 
     // big scan / search bar on top of the bill
@@ -1320,6 +1330,134 @@ html:has(.o_ps.ps-focus) .o_action_manager { overflow: hidden; }
         border-left: 1px solid #{$p3-line};
         background: var(--mt-card);
     }
+
+    @media (max-width: 1023.98px) {
+        .ps2-body > .ps-cart { display: flex; flex-direction: column; overflow: auto; }
+        .ps-cart-foot { border-left: 0; border-top: 1px solid #{$p3-line}; overflow: visible; }
+        .ps-billwrap { overflow: visible; }
+    }
+}
+
+// inside Odoo (not full screen) the sidebar already lists Menu · Tables · Kitchen · Orders:
+// the bar keeps its room for the page's own actions
+.o_ps.ps3:not(.ps-focus) .ps-appbar {
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+    .ps-appnav { display: none; }
+}
+
+// food tiles: the name uses the full width, the + / stepper sits beside the price
+.o_ps.ps-pos.ps3:is([data-ps-biz="restaurant"], [data-ps-biz="cafe"], [data-ps-biz="fastfood"], [data-ps-biz="bakery"], [data-ps-biz="fashion"]) {
+    .ps-prod-body { position: relative; }
+    .ps-prod-text { padding-right: 0; }
+    .ps-prod-price { min-height: 2rem; display: flex; align-items: center; }
+    .ps-prod-body > :is(.ps-prod-add, .ps-prod-step) { position: absolute; right: 0.125rem; bottom: 0.125rem; }
+}
+
+
+// ============================================================================ due, payment screen, keys
+.o_ps.ps-pos.ps3 {
+    // quick amount chips: the chosen one is filled, "All due" in the due colour
+    .ps-chip {
+        transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+        &:hover { border-color: color-mix(in srgb, var(--mt-foreground) 25%, var(--mt-border)); background: var(--mt-muted); color: var(--mt-foreground); }
+        &.is-on { border-color: var(--mt-foreground); background: var(--mt-foreground); color: var(--mt-background); }
+        &.ps-chip--due { color: color-mix(in srgb, var(--mt-warning) 80%, var(--mt-foreground)); border-color: color-mix(in srgb, var(--mt-warning) 40%, var(--mt-border)); }
+        &.ps-chip--due:hover { background: color-mix(in srgb, var(--mt-warning) 12%, var(--mt-card)); }
+    }
+
+    // payment screen
+    .ps-tender-name { display: grid; line-height: 1.2; small { font-size: 0.6875rem; font-weight: 500; color: var(--mt-muted-foreground); } }
+    .ps-sum-onacc { dt, dd { color: color-mix(in srgb, var(--mt-warning) 80%, var(--mt-foreground)); font-weight: 650; } }
+    .ps-keepdue {
+        justify-content: center;
+        border-style: dashed;
+        border-color: color-mix(in srgb, var(--mt-warning) 50%, var(--mt-border));
+        color: color-mix(in srgb, var(--mt-warning) 80%, var(--mt-foreground));
+        small { font-weight: 500; color: var(--mt-muted-foreground); }
+        &:hover { background: color-mix(in srgb, var(--mt-warning) 10%, var(--mt-card)); }
+    }
+    .ps-paynow, .ps-paybtn { kbd { margin-left: 0.375rem; padding: 0 0.3125rem; border-radius: 0.25rem; background: color-mix(in srgb, currentColor 16%, transparent); color: inherit; font-size: 0.6875rem; box-shadow: none; } }
+    .ps-paypanel .ps-bp-noprint { display: block; margin: 0.25rem auto 0; }
+
+    // primary buttons: hover darkens / lightens the colour the theme gives (never a fixed blue)
+    .ps-btn--primary, .ps-appbar-btn--primary {
+        &:hover:not(:disabled) { background: var(--mt-solid-hover, var(--mt-primary)); color: var(--mt-solid-fg, var(--mt-primary-foreground)); }
+    }
+    .ps-appbar-icon.is-on { background: var(--mt-muted); color: var(--mt-foreground); }
+
+    // customer's due under the customer
+    .ps-custdue {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        padding: 0.375rem 0.625rem;
+        border-radius: 0.625rem;
+        background: color-mix(in srgb, var(--mt-warning) 12%, var(--mt-card));
+        font-size: 0.75rem;
+        color: color-mix(in srgb, var(--mt-warning) 75%, var(--mt-foreground));
+        strong { margin-left: auto; font-variant-numeric: tabular-nums; }
+    }
+    .ps-bill-was { display: block; font-size: 0.6875rem; text-decoration: line-through; color: var(--mt-muted-foreground); }
+    .ps-ol-all { font-size: 0.75rem; kbd { font-size: 0.625rem; } }
+    .ps-pill--danger .fa { margin-right: 0.125rem; }
+
+    // keyboard shortcuts panel (F1)
+    .ps-keyhelp-backdrop { position: fixed; inset: 0; z-index: 60; background: color-mix(in srgb, #000 35%, transparent); }
+    .ps-keyhelp {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        z-index: 61;
+        width: unquote("min(34rem, calc(100vw - 2rem))");
+        max-height: calc(100vh - 4rem);
+        overflow: auto;
+        padding: 1rem 1.125rem 1.125rem;
+        border: 1px solid var(--mt-border);
+        border-radius: 1rem;
+        background: var(--mt-card);
+        color: var(--mt-foreground);
+        transform: translate(-50%, -50%);
+        box-shadow: 0 24px 48px -16px rgba(0, 0, 0, 0.35);
+        header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
+        h2 { margin: 0; font-size: 1rem; font-weight: 700; .fa { margin-right: 0.375rem; color: var(--mt-muted-foreground); } }
+        ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.25rem 1rem; margin: 0; padding: 0; list-style: none; }
+        li { display: flex; align-items: center; gap: 0.625rem; min-height: 2rem; font-size: 0.8125rem; border-bottom: 1px solid var(--mt-border); }
+        kbd {
+            flex: 0 0 auto;
+            min-width: 2.25rem;
+            padding: 0.125rem 0.375rem;
+            border: 1px solid var(--mt-border);
+            border-bottom-width: 2px;
+            border-radius: 0.375rem;
+            background: var(--mt-muted);
+            color: var(--mt-foreground);
+            font-size: 0.6875rem;
+            font-weight: 700;
+            text-align: center;
+            box-shadow: none;
+        }
+        p { margin: 0.75rem 0 0; font-size: 0.75rem; color: var(--mt-muted-foreground); }
+        @media (max-width: 575.98px) { ul { grid-template-columns: minmax(0, 1fr); } }
+    }
+}
+// shortcut hints inside the "more" menu
+.o_ps .dropdown-item kbd, .o-dropdown--menu .dropdown-item kbd { margin-left: auto; padding: 0 0.3125rem; border-radius: 0.25rem; background: var(--mt-muted); color: var(--mt-muted-foreground); font-size: 0.625rem; box-shadow: none; }
+.o-dropdown--menu .dropdown-item:has(> kbd) { display: flex; align-items: center; gap: 0.5rem; }
+.o_ps.ps-pos.ps3 .ps-done-due {
+    background: color-mix(in srgb, var(--mt-warning) 12%, var(--mt-card));
+    span, strong { color: color-mix(in srgb, var(--mt-warning) 80%, var(--mt-foreground)); }
+}
+.o_ps.ps-pos.ps3 .ps-pay-cust { display: grid; gap: 0.375rem; }
+// return / exchange: search grows, Find stays small; recent sales are tappable rows
+.o_ps.ps-dialog {
+    .ps-ret-find { flex-wrap: nowrap; > .ps-search { flex: 1 1 auto; min-width: 0; } > .ps-btn { flex: 0 0 auto; width: auto; padding-inline: 1.25rem; } }
+    .ps-ret-recent .ps-list-row { cursor: pointer; border-radius: 0.5rem; &:hover { background: var(--mt-muted); } > .fa { color: var(--mt-muted-foreground); } }
+}
+.o_ps.ps-pos.ps3 .ps-bp-method:not(.is-on):hover { background: var(--mt-muted); border-color: color-mix(in srgb, var(--mt-foreground) 25%, var(--mt-border)); }
+
+
+// ============================================================================ one-page payment (both designs)
+.o_ps.ps-pos.ps3 {
     .ps-bp { display: grid; gap: 0.75rem; }
     .ps-bp-title { margin: 0.25rem 0 0; font-size: 0.9375rem; font-weight: 750; }
     .ps-bp-sum {
@@ -1346,9 +1484,10 @@ html:has(.o_ps.ps-focus) .o_action_manager { overflow: hidden; }
         justify-content: space-between;
         gap: 1rem;
         padding: 0.875rem 1rem;
+        border: 1px solid #{$p3-line};
         border-radius: 0.875rem;
-        background: var(--mt-foreground);
-        color: var(--mt-background);
+        background: var(--mt-muted);
+        color: var(--mt-foreground);
         span { font-size: 0.875rem; font-weight: 600; opacity: 0.8; }
         strong { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
         &.is-back { background: var(--mt-destructive); color: #fff; }
@@ -1407,27 +1546,437 @@ html:has(.o_ps.ps-focus) .o_action_manager { overflow: hidden; }
         span { font-size: 0.875rem; font-weight: 600; color: color-mix(in srgb, var(--mt-success) 80%, var(--mt-foreground)); }
         strong { font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--mt-success) 85%, var(--mt-foreground)); }
         &.is-short { background: var(--mt-destructive-soft, rgba(220, 38, 38, 0.08)); span, strong { color: var(--mt-destructive); } }
+        // the part not paid now, kept on the customer's account
+        &.is-due {
+            background: color-mix(in srgb, var(--mt-warning) 12%, var(--mt-card));
+            span, strong { color: color-mix(in srgb, var(--mt-warning) 80%, var(--mt-foreground)); }
+            small { font-weight: 500; opacity: 0.85; }
+        }
     }
+    .ps-bp-method--later:not(.is-on) .fa { color: var(--mt-warning); }
+    .ps-bp-hint { margin: 0; font-size: 0.75rem; }
     .ps-bp-noprint { justify-self: center; }
 
-    @media (max-width: 1023.98px) {
-        .ps2-body > .ps-cart { display: flex; flex-direction: column; overflow: auto; }
-        .ps-cart-foot { border-left: 0; border-top: 1px solid #{$p3-line}; overflow: visible; }
-        .ps-billwrap { overflow: visible; }
+    .ps-bp-total span { display: grid; small { font-size: 0.6875rem; font-weight: 500; opacity: 0.75; } }
+    .ps-bp-ref {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin: 0;
+        span { flex: 0 0 auto; font-size: 0.8125rem; font-weight: 600; }
+        .ps-input { flex: 1 1 auto; min-width: 0; height: 2.375rem; font-family: var(--mt-font-mono, ui-monospace, monospace); text-transform: uppercase; letter-spacing: 0.04em; }
+    }
+    .ps-bp-rest {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.375rem;
+        > span { margin-right: 0.125rem; font-size: 0.75rem; font-weight: 600; color: var(--mt-muted-foreground); }
+    }
+    .ps-bp-change.is-rest {
+        background: color-mix(in srgb, var(--mt-info) 10%, var(--mt-card));
+        span, strong { color: color-mix(in srgb, var(--mt-info) 80%, var(--mt-foreground)); }
+    }
+    .ps-bp-note { display: grid; gap: 0.25rem; margin: 0; span { font-size: 0.75rem; font-weight: 600; color: var(--mt-muted-foreground); } }
+    .ps-cart-actions .ps-act.is-on { border-color: var(--mt-foreground); color: var(--mt-foreground); background: var(--mt-muted); }
+    .ps-paybtn.is-due { box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--mt-warning) 80%, transparent); }
+
+    // Menu design: the same panel, tighter, so the order lines keep their room
+    &.ps-layout-cart {
+        .ps-cart { display: flex; flex-direction: column; }
+        .ps-cart > .ps-lines, .ps-cart > .ps-cart-empty { flex: 1 1 auto; min-height: 7rem; overflow: auto; }
+        .ps-cart > .ps-cart-foot { flex: 0 1 auto; max-height: 68%; overflow: auto; overscroll-behavior: contain; }
+    }
+    .ps-bp--compact {
+        gap: 0.5rem;
+        .ps-bp-sum {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.125rem 0.875rem;
+            > div { gap: 0.375rem; font-size: 0.75rem; color: var(--mt-muted-foreground); }
+            dd { color: var(--mt-foreground); font-weight: 600; }
+        }
+        .ps-bp-pct { width: 3rem; height: 1.5rem; font-size: 0.75rem; }
+        .ps-bp-total { padding: 0.5rem 0.875rem; align-items: center; strong { font-size: 1.5rem; } }
+        .ps-bp-methods { grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr)); }
+        .ps-bp-method { height: 2.25rem; font-size: 0.75rem; }
+        .ps-bp-received input { height: 2.5rem; font-size: 1rem; }
+        .ps-bp-notes .ps-chip { height: 1.75rem; font-size: 0.75rem; }
+        .ps-bp-change { padding: 0.5rem 0.75rem; strong { font-size: 1.125rem; } }
+        .ps-cart-actions { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+    }
+
+    // last sale, shown where the bill was until the next item
+    .ps-lastsale {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        padding: 1.25rem;
+        text-align: center;
+        > strong { font-size: 1.125rem; font-weight: 750; }
+        .ps-done-ref { font-size: 0.8125rem; color: var(--mt-muted-foreground); font-variant-numeric: tabular-nums; }
+        .ps-done-change { width: unquote("min(100%, 22rem)"); }
+        .ps-hook-done-extra { display: grid; gap: 0.5rem; width: unquote("min(100%, 22rem)"); &:empty { display: none; } }
+        .ps-lastsale-actions { justify-content: center; kbd { font-size: 0.625rem; } }
+        > small { color: var(--mt-muted-foreground); }
+    }
+
+    // payment confirmation
+    .ps-confirm {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        z-index: 61;
+        display: grid;
+        gap: 0.875rem;
+        width: unquote("min(28rem, calc(100vw - 2rem))");
+        max-height: calc(100vh - 3rem);
+        overflow: auto;
+        padding: 1.25rem;
+        border: 1px solid var(--mt-border);
+        border-radius: 1.125rem;
+        background: var(--mt-card);
+        color: var(--mt-foreground);
+        transform: translate(-50%, -50%);
+        box-shadow: 0 28px 56px -18px rgba(0, 0, 0, 0.4);
+        animation: ps-confirm-in 0.16s ease-out;
+    }
+    .ps-confirm-head {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        h2 { margin: 0; font-size: 1.0625rem; font-weight: 750; }
+        p { margin: 0.125rem 0 0; font-size: 0.8125rem; color: var(--mt-muted-foreground); }
+    }
+    .ps-confirm-icon {
+        display: grid;
+        place-items: center;
+        flex: 0 0 2.5rem;
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--mt-success) 14%, var(--mt-card));
+        color: var(--mt-success);
+        &.is-back { background: color-mix(in srgb, var(--mt-destructive) 14%, var(--mt-card)); color: var(--mt-destructive); }
+    }
+    .ps-confirm-total {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding: 0.75rem 1rem;
+        border-radius: 0.875rem;
+        background: var(--mt-muted);
+        span { font-size: 0.875rem; font-weight: 600; color: var(--mt-muted-foreground); }
+        strong { font-size: 1.875rem; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+    }
+    .ps-confirm-tenders {
+        display: grid;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        li {
+            display: flex;
+            align-items: center;
+            gap: 0.625rem;
+            min-height: 2.5rem;
+            border-bottom: 1px solid var(--mt-border);
+            font-size: 0.875rem;
+            .fa { width: 1.25rem; text-align: center; color: var(--mt-muted-foreground); }
+            span { flex: 1 1 auto; font-weight: 600; small { font-weight: 500; color: var(--mt-muted-foreground); } }
+            strong { font-variant-numeric: tabular-nums; }
+            &.is-due { .fa, span, strong { color: color-mix(in srgb, var(--mt-warning) 80%, var(--mt-foreground)); } }
+        }
+    }
+    .ps-confirm-big {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.75rem 1rem;
+        border-radius: 0.875rem;
+        span { display: grid; font-size: 0.9375rem; font-weight: 700; small { font-size: 0.75rem; font-weight: 500; opacity: 0.85; } }
+        strong { font-size: 1.625rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+        &--change { background: color-mix(in srgb, var(--mt-success) 12%, var(--mt-card)); color: color-mix(in srgb, var(--mt-success) 85%, var(--mt-foreground)); }
+        &--due { background: color-mix(in srgb, var(--mt-warning) 12%, var(--mt-card)); color: color-mix(in srgb, var(--mt-warning) 80%, var(--mt-foreground)); }
+    }
+    .ps-confirm-ask { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 0.8125rem; color: var(--mt-muted-foreground); cursor: pointer; }
+    .ps-confirm-actions {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+        gap: 0.5rem;
+        .ps-btn { justify-content: center; }
+        kbd { margin-left: 0.375rem; padding: 0 0.3125rem; border-radius: 0.25rem; background: color-mix(in srgb, currentColor 14%, transparent); color: inherit; font-size: 0.6875rem; box-shadow: none; }
     }
 }
+@keyframes ps-confirm-in { from { opacity: 0; transform: translate(-50%, -46%); } to { opacity: 1; transform: translate(-50%, -50%); } }
+@media (prefers-reduced-motion: reduce) { .o_ps.ps-pos.ps3 .ps-confirm { animation: none; } }
 
-// inside Odoo (not full screen) the sidebar already lists Menu · Tables · Kitchen · Orders:
-// the bar keeps its room for the page's own actions
-.o_ps.ps3:not(.ps-focus) .ps-appbar {
-    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
-    .ps-appnav { display: none; }
+// ============================================================================ Manage tables (guests · floor · selected table)
+.o_ps.ps-tables.ps3 {
+    // status colours of the floor, from the theme's status tokens
+    --tb-free: var(--mt-info, #6366f1);
+    --tb-resv: var(--mt-success, #0f766e);
+    --tb-dine: var(--mt-warning, #ea580c);
+    --tb-bill: var(--mt-destructive, #dc2626);
+
+    .ps-tbl-body--manage {
+        grid-template-columns: clamp(16rem, 20vw, 19.5rem) minmax(0, 1fr) clamp(19rem, 22vw, 23rem);
+        background: var(--mt-card);
+    }
+
+    // ---- guests list
+    .ps-tbl-list {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        border-right: 1px solid #{$p3-line};
+        background: color-mix(in srgb, var(--mt-muted) 55%, var(--mt-card));
+    }
+    .ps-tbl-tabs {
+        display: flex;
+        gap: 0.375rem;
+        padding: 0.875rem 0.875rem 0.625rem;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    .ps-tbl-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        flex: 0 0 auto;
+        height: 2rem;
+        padding: 0 0.625rem;
+        border: 1px solid var(--mt-border);
+        border-radius: 0.625rem;
+        background: var(--mt-card);
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--mt-muted-foreground);
+        cursor: pointer;
+        span { min-width: 1.25rem; padding: 0 0.3125rem; border-radius: 999px; background: var(--mt-muted); font-size: 0.6875rem; text-align: center; color: var(--mt-foreground); }
+        &:hover { color: var(--mt-foreground); }
+        &.is-on { border-color: var(--mt-foreground); color: var(--mt-foreground); span { background: var(--mt-foreground); color: var(--mt-background); } }
+    }
+    .ps-tbl-guests {
+        display: grid;
+        align-content: start;
+        gap: 0.5rem;
+        flex: 1 1 auto;
+        min-height: 0;
+        margin: 0;
+        padding: 0 0.875rem 1rem;
+        overflow: auto;
+        list-style: none;
+    }
+    .ps-tbl-guests-empty { padding: 2rem 0; text-align: center; font-size: 0.8125rem; color: var(--mt-muted-foreground); }
+    .ps-gcard {
+        --st: var(--tb-free);
+        display: grid;
+        grid-template-columns: 3.5rem minmax(0, 1fr);
+        grid-template-areas: "time main" "time status";
+        column-gap: 0.75rem;
+        row-gap: 0.25rem;
+        width: 100%;
+        padding: 0.625rem;
+        border: 1px solid var(--mt-border);
+        border-radius: 0.875rem;
+        background: var(--mt-card);
+        text-align: left;
+        color: var(--mt-foreground);
+        cursor: pointer;
+        transition: border-color 0.15s, box-shadow 0.15s;
+        &:hover { border-color: color-mix(in srgb, var(--st) 45%, var(--mt-border)); }
+        &.is-selected { border-color: var(--st); box-shadow: 0 0 0 1px var(--st); }
+        &--reserved { --st: var(--tb-resv); }
+        &--occupied { --st: var(--tb-dine); }
+        &--billing { --st: var(--tb-bill); }
+    }
+    .ps-gcard-time {
+        grid-area: time;
+        display: grid;
+        place-items: center;
+        padding: 0.25rem;
+        border-radius: 0.625rem;
+        background: color-mix(in srgb, var(--st) 12%, var(--mt-card));
+        font-size: 0.75rem;
+        font-weight: 750;
+        line-height: 1.15;
+        text-align: center;
+        color: color-mix(in srgb, var(--st) 85%, var(--mt-foreground));
+        font-variant-numeric: tabular-nums;
+    }
+    .ps-gcard-main {
+        grid-area: main;
+        display: grid;
+        gap: 0.1875rem;
+        min-width: 0;
+        strong { overflow: hidden; font-size: 0.875rem; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+    }
+    .ps-gcard-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 0.75rem;
+        font-size: 0.75rem;
+        color: var(--mt-muted-foreground);
+        .fa { margin-right: 0.125rem; }
+    }
+    .ps-gcard-amount { font-weight: 700; color: var(--mt-foreground); font-variant-numeric: tabular-nums; }
+    .ps-gcard-phone { font-size: 0.75rem; color: var(--mt-muted-foreground); }
+    .ps-gcard-status {
+        grid-area: status;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3125rem;
+        font-size: 0.6875rem;
+        font-weight: 650;
+        color: color-mix(in srgb, var(--st) 85%, var(--mt-foreground));
+        .ps-lg-dot { display: inline-block; flex: 0 0 auto; width: 0.4375rem; height: 0.4375rem; border-radius: 999px; background: var(--st); }
+    }
+
+    // ---- floor
+    .ps-tbl-body--manage .ps-tbl-canvas {
+        display: flex;
+        flex-direction: column;
+        padding: 0;
+        background-image: none;
+        background: var(--mt-card);
+    }
+    .ps-tbl-body--manage .ps-tbl-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.75rem 1rem;
+        padding: 1rem 1.25rem 0.75rem;
+        border-bottom: 0;
+        h1 { margin: 0 0 0.5rem; font-size: 1.375rem; font-weight: 750; letter-spacing: -0.02em; }
+    }
+    .ps-tbl-legend { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+    .ps-tlegend {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4375rem;
+        padding: 0.125rem 0.25rem;
+        border: 0;
+        border-radius: 0.375rem;
+        background: none;
+        font-size: 0.8125rem;
+        font-weight: 500;
+        color: var(--mt-foreground);
+        cursor: pointer;
+        .ps-lg-dot { display: inline-block; flex: 0 0 auto; width: 0.625rem; height: 0.625rem; border-radius: 999px; background: var(--st); }
+        small { font-size: 0.6875rem; color: var(--mt-muted-foreground); }
+        &:hover { background: var(--mt-muted); }
+        &.is-on { background: color-mix(in srgb, var(--st) 14%, var(--mt-card)); font-weight: 650; }
+        &--available { --st: var(--tb-free); }
+        &--reserved { --st: var(--tb-resv); }
+        &--occupied { --st: var(--tb-dine); }
+        &--billing { --st: var(--tb-bill); }
+    }
+    .ps-tbl-body--manage .ps-tbl-floors { gap: 0.5rem; }
+    .ps-tbl-body--manage .ps-floor {
+        height: 2.25rem;
+        padding: 0 1.125rem;
+        border: 1px solid var(--mt-border);
+        border-radius: 0.5rem;
+        background: var(--mt-card);
+        font-weight: 600;
+        &.is-on { border-color: var(--mt-primary); background: var(--mt-primary); color: var(--mt-primary-foreground); }
+    }
+    .ps-tbl-stage {
+        flex: 1 1 auto;
+        min-height: 0;
+        margin: 0 1.25rem 1.25rem;
+        padding: 2rem 1.5rem;
+        overflow: auto;
+        border-radius: 1rem;
+        background: color-mix(in srgb, var(--mt-muted) 70%, var(--mt-card));
+    }
+
+    // ---- a drawn table with its chairs
+    .ps-dt-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+        gap: 2rem 1rem;
+        align-items: center;
+        justify-items: center;
+    }
+    .ps-dt {
+        --st: var(--tb-free);
+        display: grid;
+        justify-items: center;
+        gap: 0.3125rem;
+        padding: 0.375rem;
+        border: 0;
+        border-radius: 1rem;
+        background: none;
+        color: var(--mt-foreground);
+        cursor: pointer;
+        &.is-wide { grid-column: span 2; }
+        &--reserved { --st: var(--tb-resv); }
+        &--occupied { --st: var(--tb-dine); }
+        &--billing { --st: var(--tb-bill); }
+        &:focus-visible { outline: 2px solid var(--mt-ring); outline-offset: 2px; }
+    }
+    .ps-dt-row { display: flex; justify-content: center; gap: 0.75rem; min-height: 1.25rem; }
+    .ps-dt-mid { display: flex; align-items: center; gap: 0.3125rem; }
+    .ps-dt-top {
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 0.125rem;
+        width: calc(var(--cols) * 2rem + 3rem);
+        min-width: 7.75rem;
+        min-height: 4.5rem;
+        padding: 0.5rem 0.75rem;
+        border: 1px solid color-mix(in srgb, var(--st) 30%, transparent);
+        border-radius: 0.75rem;
+        background: color-mix(in srgb, var(--st) 16%, var(--mt-card));
+        color: color-mix(in srgb, var(--st) 75%, var(--mt-foreground));
+        transition: box-shadow 0.15s, transform 0.15s;
+        strong { font-size: 0.8125rem; font-weight: 650; white-space: nowrap; }
+        small { font-size: 0.75rem; font-weight: 600; white-space: nowrap; .fa { margin-right: 0.125rem; } }
+        .ps-dt-amount { font-size: 0.6875rem; font-weight: 600; opacity: 0.85; font-variant-numeric: tabular-nums; }
+    }
+    .ps-dt--round .ps-dt-top { border-radius: 999px; min-height: 5rem; }
+    .ps-dt:hover .ps-dt-top { box-shadow: 0 6px 18px -10px color-mix(in srgb, var(--st) 70%, transparent); }
+    .ps-dt.is-selected .ps-dt-top { box-shadow: 0 0 0 2px var(--st), 0 8px 22px -12px color-mix(in srgb, var(--st) 80%, transparent); }
+
+    .ps-chair {
+        display: inline-flex;
+        width: 1.25rem;
+        height: 1.25rem;
+        color: color-mix(in srgb, var(--mt-muted-foreground) 65%, transparent);
+        svg { width: 100%; height: 100%; fill: var(--mt-card); stroke: currentColor; stroke-width: 1.4; }
+        &.is-on { color: color-mix(in srgb, var(--st) 85%, var(--mt-foreground)); svg { fill: currentColor; stroke: none; } }
+        &--down { transform: rotate(180deg); }
+        &--left { transform: rotate(-90deg); }
+        &--right { transform: rotate(90deg); }
+    }
+
+    // ---- narrower screens: the guests list goes first, then floor, then the table
+    @media (max-width: 1399.98px) {
+        .ps-tbl-body--manage { grid-template-columns: minmax(0, 1fr) clamp(19rem, 26vw, 23rem); }
+        .ps-tbl-body--manage .ps-tbl-list { display: none; }
+    }
+    @media (max-width: 1023.98px) {
+        .ps-tbl-body--manage { grid-template-columns: minmax(0, 1fr); overflow: auto; }
+        .ps-tbl-stage { margin: 0 0.75rem 0.75rem; padding: 1.25rem 0.75rem; overflow: visible; }
+        .ps-dt-grid { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 1.5rem 0.75rem; }
+        .ps-dt.is-wide { grid-column: auto; }
+    }
 }
-
-// food tiles: the name uses the full width, the + / stepper sits beside the price
-.o_ps.ps-pos.ps3:is([data-ps-biz="restaurant"], [data-ps-biz="cafe"], [data-ps-biz="fastfood"], [data-ps-biz="bakery"], [data-ps-biz="fashion"]) {
-    .ps-prod-body { position: relative; }
-    .ps-prod-text { padding-right: 0; }
-    .ps-prod-price { min-height: 2rem; display: flex; align-items: center; }
-    .ps-prod-body > :is(.ps-prod-add, .ps-prod-step) { position: absolute; right: 0.125rem; bottom: 0.125rem; }
+.o_ps.ps-pos.ps3 .ps-chip.ps-chip--due.is-on { border-color: var(--mt-warning); background: var(--mt-warning); color: var(--ps-on-status); }
+// Menu design on short screens: the pay button always shows, quick notes give room to the lines
+.o_ps.ps-pos.ps3 .ps-bp--compact .ps-paybtn { position: sticky; bottom: 0; z-index: 1; }
+@media (max-height: 900px) {
+    .o_ps.ps-pos.ps3 .ps-bp--compact {
+        .ps-bp-notes .ps-chip:not(.is-on):not(.ps-chip--due) { display: none; }
+        .ps-bp-total { padding: 0.375rem 0.75rem; strong { font-size: 1.3125rem; } span small { display: none; } }
+        .ps-act { min-height: 2.25rem; }
+        .ps-paybtn { min-height: 3.25rem; }
+    }
+    .o_ps.ps-pos.ps3.ps-layout-cart .ps-cart > .ps-cart-foot { max-height: 74%; gap: 0.5rem; padding-block: 0.625rem; }
 }

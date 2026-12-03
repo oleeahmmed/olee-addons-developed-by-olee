@@ -73,18 +73,12 @@ class PosConfig(models.Model):
                 row['godown'] = stock[product.id]
         return rows
 
-    def _pos_modern_allowed_methods(self, partner=False):
-        methods = super()._pos_modern_allowed_methods(partner)
-        if self.rt_credit:
-            methods |= self.payment_method_ids.filtered(lambda pm: pm.type == 'pay_later')
-        return methods
-
     def _pos_modern_customer_row(self, partner):
         row = super()._pos_modern_customer_row(partner)
         row.update({
             'points': partner.rt_points,
             'credit_limit': partner.rt_credit_limit,
-            'due': partner._rt_due() if self.rt_credit else 0.0,
+            'due': partner._rt_due(),
         })
         return row
 
@@ -168,7 +162,7 @@ class PosConfig(models.Model):
         res = super()._pos_modern_check_payments(payments, quote, partner, payload)
         later = self.payment_method_ids.filtered(lambda pm: pm.type == 'pay_later')
         amount = sum(float(p['amount']) for p in payments if int(p['method_id']) in later.ids)
-        if amount > 0:
+        if amount > 0 and self.rt_credit:
             if not partner:
                 raise UserError(_("Choose the customer to sell on credit (baki)."))
             limit = partner.rt_credit_limit
@@ -294,8 +288,6 @@ class PosOrder(models.Model):
         partner = self.partner_id
         if partner and self.config_id.rt_points:
             data['extra']['points'] = partner.rt_points
-        if partner and any(p.payment_method_id.type == 'pay_later' for p in self.payment_ids):
-            data['extra']['due'] = partner._rt_due()
         return data
 
     def _pos_bd_sms_extra(self):

@@ -124,9 +124,10 @@ class PosConfig(models.Model):
         return lines
 
     def _pos_modern_allowed_methods(self, partner=False):
-        """Payment methods of the counter. Customer account (pay later) needs pos_retail_bd."""
+        """Payment methods of the counter, Odoo's "Customer Account" (pay later) included:
+        the part of a bill not paid now is kept as the customer's due (baki)."""
         self.ensure_one()
-        return self.payment_method_ids.filtered(lambda pm: pm.type != 'pay_later')
+        return self.payment_method_ids
 
     def _pos_modern_method_row(self, method):
         return {
@@ -140,6 +141,9 @@ class PosConfig(models.Model):
 
     def _pos_modern_check_payments(self, payments, quote, partner, payload):
         """Raise UserError when a tender is not acceptable (shop addons add rules)."""
+        later = self.payment_method_ids.filtered(lambda pm: pm.type == 'pay_later')
+        if not partner and any(_num(p['amount']) > 0 and int(p['method_id']) in later.ids for p in payments):
+            raise UserError(_("Choose the customer: the unpaid part is kept as their due."))
         return True
 
     def _pos_modern_payment_vals(self, method, payment, payload):
@@ -357,6 +361,24 @@ class PosConfig(models.Model):
             'products': self._pos_modern_product_rows(lines.product_id),
         }
 
+    def pos_modern_recent_orders(self, query='', limit=12):
+        """Latest paid sales of this shop (return without the receipt): by number, customer or mobile."""
+        self.ensure_one()
+        query = (query or '').strip()
+        domain = [('config_id', '=', self.id), ('state', 'in', ('paid', 'done', 'invoiced')), ('amount_total', '>', 0)]
+        if query:
+            domain += ['|', '|', ('pos_reference', 'ilike', query), ('partner_id.name', 'ilike', query),
+                       ('partner_id.phone', 'ilike', query)]
+        orders = self.env['pos.order'].search(domain, order='date_order desc, id desc', limit=limit)
+        return [{
+            'id': o.id,
+            'ref': o.pos_reference or o.name,
+            'date': format_datetime(self.env, o.date_order, dt_format='dd/MM HH:mm'),
+            'partner': o.partner_id.name or '',
+            'items': int(sum(l.qty for l in o.lines if l.qty > 0)),
+            'total': o.amount_total,
+        } for o in orders]
+
     # ------------------------------------------------------------------
     # Barcode labels
     # ------------------------------------------------------------------
@@ -455,6 +477,11 @@ class PosConfig(models.Model):
                 price += sum(modifiers.mapped('price_extra'))
                 label = ', '.join(modifiers.mapped('name'))
                 note = ' · '.join(filter(None, [label, note]))
+            if line.get('price') is not None and line.get('price') != '':
+                # price typed at the counter: managers only (cashiers ask a manager)
+                if not self.env.user.has_group('point_of_sale.group_pos_manager'):
+                    raise UserError(_("Only a manager can change the price of %s.", product.display_name))
+                price = max(0.0, _num(line.get('price'))) + (sum(modifiers.mapped('price_extra')) if modifiers else 0.0)
             discount = _clamp(line.get('discount'))
             if bill_discount:
                 discount = 100.0 - (100.0 - discount) * (100.0 - bill_discount) / 100.0
@@ -744,6 +771,7 @@ class PosConfig(models.Model):
             'phone': partner.phone or '',
             'email': partner.email or '',
             'street': partner.street or '',
+            'due': partner._pos_modern_due(),
         }
 
     def pos_modern_customers(self, query='', limit=8):
@@ -896,6 +924,8 @@ class PosConfig(models.Model):
                 'minutes': minutes,
                 'total': total,
                 'waiter': self._pos_modern_waiter(extra),
+                'customer': next((h.partner_id.name for h in holds if h.partner_id), '') or '',
+                'phone': next((h.partner_id.phone for h in holds if h.partner_id and h.partner_id.phone), '') or '',
                 'bill': bill_requested,
                 'bill_id': holds[0].id if holds else False,
                 'holds': [{'id': h.id, 'total': h.amount_total, 'name': h.display_name} for h in holds],
