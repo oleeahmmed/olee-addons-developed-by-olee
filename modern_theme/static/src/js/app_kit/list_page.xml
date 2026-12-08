@@ -13,4 +13,35 @@
             </div>
         </div>
     </t>
+    <!-- Quotations / Sales Orders: the page's purpose and summary tiles (also filters) over Odoo's own views -->
+    <t t-name="modern_theme.SaleListPage">
+        <t t-set="p" t-value="page.cssPrefix"/>
+        <div t-attf-class="o_{{ p }} o_{{ p }}_page o_{{ p }}_page--native mt-sales-page">
+            <div t-attf-class="{{ p }}-container {{ p }}-container--native">
+                <header class="mt-sales-head">
+                    <div class="mt-sales-title">
+                        <span class="mt-sales-icon"><i t-attf-class="fa {{ page.icon }}" aria-hidden="true"/></span>
+                        <div>
+                            <h1 t-esc="pageTitle"/>
+                            <p t-if="page.subtitle" t-esc="page.subtitle"/>
+                        </div>
+                    </div>
+                    <div class="mt-sales-tiles" role="tablist" aria-label="Summary">
+                        <button t-foreach="tiles" t-as="tile" t-key="tile.key" type="button" role="tab"
+                                t-attf-class="mt-sales-tile mt-sales-tile--{{ tile.tone }}" t-att-class="{ 'is-on': tile.active }"
+                                t-att-aria-selected="tile.active ? 'true' : 'false'" t-on-click="() => this.setTile(tile.key)">
+                            <span class="mt-sales-tile-label"><i t-attf-class="fa {{ tile.icon }}" aria-hidden="true"/><t t-esc="tile.label"/></span>
+                            <strong t-esc="tile.count"/>
+                            <small t-esc="tile.amount"/>
+                        </button>
+                    </div>
+                </header>
+                <div t-if="!state.ready" t-attf-class="{{ p }}-card {{ p }}-native">
+                    <div t-attf-class="{{ p }}-skeleton" style="height:3.5rem;margin:1rem 1.25rem"/>
+                    <div t-attf-class="{{ p }}-skeleton" style="height:16rem;margin:0 1.25rem 1.25rem"/>
+                </div>
+                <AppNativeView t-else="" t-key="state.version" t-props="nativeProps"/>
+            </div>
+        </div>
+    </t>
 </templates>

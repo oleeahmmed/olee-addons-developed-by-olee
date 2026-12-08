@@ -1,6 +1,6 @@
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
-import { CategoryDrawer, CustomerDrawer, ProductDrawer, ShopDrawer } from "./drawer";
+import { CategoryDrawer, ProductDrawer, ShopDrawer } from "./drawer";
 
 /**
  * Modern POS in the theme's sidebar (same arrangement as Modern CRM).
@@ -26,8 +26,15 @@ const REPLACED = new Set([
     "point_of_sale.menu_pos_payment",
     "point_of_sale.menu_point_of_sale_customer",
     "point_of_sale.menu_pos_products",
+    "point_of_sale.pos_config_menu_action_product_product",
     "point_of_sale.menu_products_pos_category",
 ]);
+// A pinned / recent shortcut of a replaced entry opens the one product directory
+// (inventory_modern.action_product_directory).
+const REPLACEMENTS = {
+    "point_of_sale.menu_pos_products": "pos_modern.menu_products",
+    "point_of_sale.pos_config_menu_action_product_product": "pos_modern.menu_products",
+};
 // Odoo's own groups whose remaining entries join our "More" group
 const MERGE_INTO = {
     "point_of_sale.menu_point_of_sale": "pos_modern.menu_more",
@@ -91,14 +98,12 @@ for (const [xmlid, spec] of Object.entries({
     "pos_modern.menu_menu": { resModel: "product.template", label: _t("New product") },
     "pos_modern.menu_shops": { resModel: "pos.config", label: _t("New shop") },
     "pos_modern.menu_products": { resModel: "product.template", label: _t("New product") },
-    "pos_modern.menu_customers": { resModel: "res.partner", label: _t("New customer") },
     "pos_modern.menu_categories": { resModel: "pos.category", label: _t("New category") },
 })) {
     createTargets.add(xmlid, spec);
 }
 const DRAWERS = {
     "product.template": ProductDrawer,
-    "res.partner": CustomerDrawer,
     "pos.config": ShopDrawer,
     "pos.category": CategoryDrawer,
 };
@@ -120,6 +125,7 @@ registry.category("modern_theme.sidebar_apps").add(APP_XMLID, {
     ownPrefixes: POS_FAMILY,
     mergeInto: MERGE_INTO,
     replaced: REPLACED,
+    replacements: REPLACEMENTS,
     secondary: SECONDARY,
     order: ORDER,
     icons: menuIcons,

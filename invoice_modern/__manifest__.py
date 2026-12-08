@@ -23,7 +23,7 @@ with a modern look.
     'category': 'Accounting/Accounting',
     'author': 'Olee',
     'license': 'LGPL-3',
-    'depends': ['modern_theme', 'account', 'mail'],
+    'depends': ['modern_theme', 'account', 'mail', 'inventory_modern', 'customer_modern'],
     'data': [
         'security/invoice_modern_groups.xml',
         'views/invoice_modern_actions.xml',

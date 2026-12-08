@@ -16,7 +16,7 @@ Adding, viewing and editing all use Odoo's own forms, with a modern look.
     'category': 'Sales/Sales',
     'author': 'Your Name',
     'license': 'LGPL-3',
-    'depends': ['modern_theme', 'sale_management', 'sales_team', 'mail'],
+    'depends': ['modern_theme', 'sale_management', 'sales_team', 'mail', 'inventory_modern', 'customer_modern'],
     'data': [
         'views/report_layout.xml',
         'views/sales_modern_team_views.xml',

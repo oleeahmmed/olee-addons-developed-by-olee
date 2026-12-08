@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_picking_form_floor" model="ir.ui.view">
+        <field name="name">stock.picking.form.floor</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <field name="_barcode_scanned" widget="barcode_handler" invisible="1"/>
+            </xpath>
+            <xpath expr="//div[hasclass('oe_title')]" position="after">
+                <div class="mf-scan-row" invisible="picking_type_code != 'internal' or state in ('done', 'cancel')">
+                    <field name="floor_scan" widget="mf_scan" nolabel="1"
+                           placeholder="Scan a production order's barcode, or type a production no / order no"/>
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='origin']" position="after">
+                <field name="floor_order_names" invisible="not floor_order_names"/>
+            </xpath>
+            <xpath expr="//page[@name='operations']" position="before">
+                <page string="Production Orders" name="floor_productions"
+                      invisible="picking_type_code != 'internal' or (state in ('done', 'cancel') and not floor_line_ids)">
+                    <field name="floor_line_ids" readonly="state in ('done', 'cancel')">
+                        <list editable="bottom" decoration-danger="problem">
+                            <field name="production_id" options="{'no_create': True}" width="170px"/>
+                            <field name="product_id"/>
+                            <field name="sale_order_id" optional="show"/>
+                            <field name="partner_id" optional="show"/>
+                            <field name="available_qty" string="Order qty"/>
+                            <field name="qty" string="Quantity going"/>
+                            <field name="product_uom_id" string="Unit" optional="show"/>
+                            <field name="problem" class="text-danger" optional="show"/>
+                            <field name="prepared" column_invisible="True"/>
+                        </list>
+                    </field>
+                    <div class="d-flex gap-2 mt-2" invisible="state in ('done', 'cancel')">
+                        <button name="action_floor_add_all" type="object" class="btn btn-secondary btn-sm" icon="fa-plus"
+                                string="Add every production order of the source section"/>
+                    </div>
+                    <p class="text-muted small mt-2" invisible="state in ('done', 'cancel')">
+                        Their components are added to Operations when you validate. Sending less than an order's
+                        quantity splits the order: that part goes, the rest stays.
+                    </p>
+                </page>
+            </xpath>
+            <xpath expr="//header" position="inside">
+                <button name="action_floor_print" type="object" string="Print Section Transfer"
+                        invisible="not floor_line_ids"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

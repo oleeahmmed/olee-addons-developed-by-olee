@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_form_floor" model="ir.ui.view">
+        <field name="name">sale.order.form.floor</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_floor_tracking" type="object" class="oe_stat_button" icon="fa-map-signs"
+                        invisible="floor_production_count == 0">
+                    <div class="o_stat_info">
+                        <span class="o_stat_value"><field name="floor_production_count"/></span>
+                        <span class="o_stat_text">On the Floor</span>
+                    </div>
+                </button>
+            </xpath>
+            <xpath expr="//header/field[@name='state']" position="before">
+                <button name="action_floor_create_productions" type="object" string="Create Production Orders"
+                        invisible="state != 'sale'" groups="mrp.group_mrp_user"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

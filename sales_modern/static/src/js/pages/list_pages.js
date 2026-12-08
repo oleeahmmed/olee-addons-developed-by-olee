@@ -66,23 +66,6 @@ class ToInvoicePage extends ListPage {
     }
 }
 
-class CustomersPage extends ListPage {
-    static title = _t("Customers");
-    static emptyTitle = _t("No customer yet");
-    static emptyText = _t("Add the people and companies you sell to.");
-    static subtitle = _t("Everyone you sell to — open one to see their orders and invoices");
-    static icon = "fa-address-book-o";
-    static newLabel = _t("New customer");
-    static resModel = "res.partner";
-    static prefix = "customer";
-    static types = ["kanban", "list", "activity"];
-    get context() {
-        // Odoo's Sales ▸ Customers defaults, without the "Customer Invoices" filter (customer_rank
-        // only grows once an invoice is posted, which would hide customers you just quoted)
-        return { res_partner_search_mode: "customer", default_is_company: true, default_customer_rank: 1 };
-    }
-}
-
 class ProductsPage extends ListPage {
     static title = _t("Products");
     static emptyTitle = _t("No product to sell yet");
@@ -128,7 +111,6 @@ const actions = registry.category("actions");
 actions.add("sales_modern.quotations", QuotationsPage);
 actions.add("sales_modern.orders", OrdersPage);
 actions.add("sales_modern.to_invoice", ToInvoicePage);
-actions.add("sales_modern.customers", CustomersPage);
 actions.add("sales_modern.products", ProductsPage);
 actions.add("sales_modern.teams", TeamsPage);
 actions.add("sales_modern.salespeople", SalespeoplePage);

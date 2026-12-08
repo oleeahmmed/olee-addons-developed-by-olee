@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- A directory page: header (eyebrow, title, purpose, one tab per page with its count),
+         then Odoo's own views in one card (search, filters, pager, view switcher). -->
+    <t t-name="inventory_modern.DirectoryPage">
+        <div class="o_pd o_pd_page o_pd_page--native o_pd_directory_page">
+            <div class="pd-container pd-container--native">
+                <header class="pd-dir-hero">
+                    <span class="pd-dir-eyebrow"><i t-attf-class="fa {{ page.icon }}"/><t t-esc="page.eyebrow"/></span>
+                    <h1 class="pd-dir-title" t-esc="page.title"/>
+                    <p t-if="page.subtitle" class="pd-dir-subtitle" t-esc="page.subtitle"/>
+                    <nav t-if="tabs.length" class="pd-dir-tabs" role="tablist" aria-label="Catalog pages">
+                        <button t-foreach="tabs" t-as="tab" t-key="tab.prefix" type="button" role="tab"
+                                t-attf-class="pd-dir-tab {{ tab.active ? 'is-active' : '' }}"
+                                t-att-aria-selected="tab.active ? 'true' : 'false'"
+                                t-on-click="() => this.openTab(tab)">
+                            <i t-attf-class="fa {{ tab.icon }}"/>
+                            <span t-esc="tab.label"/>
+                            <span class="pd-dir-count" t-esc="formatCount(tab.count)"/>
+                        </button>
+                    </nav>
+                </header>
+                <div t-if="!state.ready" class="pd-card pd-native">
+                    <div class="pd-skeleton" style="height:3.5rem;margin:1rem 1.25rem"/>
+                    <div class="pd-skeleton" style="height:16rem;margin:0 1.25rem 1.25rem"/>
+                </div>
+                <AppNativeView t-else="" t-key="state.version" t-props="nativeProps"/>
+            </div>
+        </div>
+    </t>
+
+    <!-- Profile hero: category · type · unit · reference · variants, under the name -->
+    <t t-name="inventory_modern.ProfileMeta">
+        <div t-if="items.length" class="pd-profile-meta">
+            <t t-foreach="items" t-as="item" t-key="item_index">
+                <span t-if="!item_first" class="pd-profile-dot" aria-hidden="true">·</span>
+                <span class="pd-profile-meta-item"><i t-attf-class="fa {{ item.icon }}"/><t t-esc="item.text"/></span>
+            </t>
+        </div>
+    </t>
+
+    <!-- Profile hero: quick actions (variants) -->
+    <t t-name="inventory_modern.ProfileActions">
+        <div t-if="actions.length" class="pd-profile-actions">
+            <button t-foreach="actions" t-as="act" t-key="act.key" type="button"
+                    class="pd-profile-action pd-profile-action--primary" t-att-title="act.label"
+                    t-on-click="() => this.onAction(act)">
+                <i t-attf-class="fa {{ act.icon }}"/>
+                <span t-esc="act.label"/>
+            </button>
+        </div>
+    </t>
+</templates>

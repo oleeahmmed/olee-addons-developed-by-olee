@@ -16,7 +16,7 @@ Adding, viewing and editing all use Odoo's own forms, with a modern look.
     'category': 'Inventory/Purchase',
     'author': 'Olee',
     'license': 'LGPL-3',
-    'depends': ['modern_theme', 'purchase', 'mail'],
+    'depends': ['modern_theme', 'purchase', 'mail', 'inventory_modern', 'customer_modern'],
     'data': [
         'views/purchase_order_views.xml',
         'views/purchase_modern_actions.xml',

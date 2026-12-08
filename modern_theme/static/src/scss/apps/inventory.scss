@@ -26,3 +26,38 @@
         .o_priority_star { font-size: 0.875rem; }
     }
 }
+
+// Internal Transfers without Storage Locations: what it is for and how to turn it on.
+.o_im.im-setup {
+    height: 100%; overflow-y: auto; padding: 2.5rem 1.5rem; font-size: 0.875rem; background: var(--im-bg);
+    .im-setup-card {
+        max-width: 40rem; margin: 0 auto; padding: 2rem 2.25rem; color: var(--im-fg);
+        background: var(--im-card); border: 1px solid var(--im-border); border-radius: var(--im-radius);
+        box-shadow: var(--im-shadow-sm);
+    }
+    .im-setup-icon {
+        display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem;
+        margin-bottom: 1rem; border-radius: var(--im-radius); font-size: 1.125rem;
+        color: var(--im-primary); background: var(--im-primary-soft);
+    }
+    h1 { margin: 0 0 0.5rem; font-size: 1.375rem; font-weight: 700; line-height: 1.3; }
+    .im-setup-lead { margin: 0 0 1.5rem; color: var(--im-muted-fg); line-height: 1.6; }
+    .im-setup-steps {
+        counter-reset: im-step; list-style: none; margin: 0 0 1.75rem; padding: 0;
+        border-top: 1px solid var(--im-border);
+        li {
+            counter-increment: im-step; position: relative; padding: 0.875rem 0 0.875rem 2.5rem;
+            border-bottom: 1px solid var(--im-border);
+            &::before {
+                content: counter(im-step); position: absolute; left: 0; top: 0.875rem;
+                width: 1.625rem; height: 1.625rem; border-radius: 50%; font-size: 0.8125rem; font-weight: 700;
+                display: flex; align-items: center; justify-content: center;
+                color: var(--im-primary-soft-fg); background: var(--im-primary-soft);
+            }
+        }
+        strong { display: block; font-weight: 600; }
+        span { display: block; margin-top: 0.125rem; font-size: 0.875rem; color: var(--im-subtle-fg); }
+    }
+    .im-setup-actions { display: flex; flex-wrap: wrap; gap: 0.625rem; align-items: center; }
+    .im-setup-note { margin: 0; font-size: 0.875rem; color: var(--im-muted-fg); }
+}

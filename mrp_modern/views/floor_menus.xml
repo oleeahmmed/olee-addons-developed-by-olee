@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Manufacturing keeps one page of its own: Order Tracking. Goods move between sections with
+         Inventory's Internal Transfer (scan production orders on it). -->
+    <menuitem id="menu_floor_tracking" name="Order Tracking" parent="menu_operations" action="action_floor_tracking" sequence="6"/>
+
+    <menuitem id="menu_floor_sections" name="Production Sections" parent="menu_config"
+              action="action_floor_section" sequence="5" groups="mrp.group_mrp_manager"/>
+
+    <menuitem id="menu_floor_tracking_sale" name="Order Tracking" parent="sale.sale_order_menu"
+              action="action_floor_tracking" sequence="90"/>
+</odoo>

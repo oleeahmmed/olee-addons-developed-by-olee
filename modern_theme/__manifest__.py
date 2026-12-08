@@ -98,6 +98,7 @@ Modern Theme turns the Odoo 19 backend into a clean shadcn/ui admin dashboard:
             "modern_theme/static/src/scss/apps/project.scss",
             "modern_theme/static/src/scss/apps/purchase.scss",
             "modern_theme/static/src/scss/apps/sales.scss",
+            "modern_theme/static/src/scss/apps/product.scss",
             "modern_theme/static/src/scss/apps/pos.scss",
             "modern_theme/static/src/scss/apps/pos_v3.scss",
             "modern_theme/static/src/scss/apps/payment_form.scss",
@@ -122,6 +123,7 @@ Modern Theme turns the Odoo 19 backend into a clean shadcn/ui admin dashboard:
             "modern_theme/static/src/scss/apps/project.dark.scss",
             "modern_theme/static/src/scss/apps/purchase.dark.scss",
             "modern_theme/static/src/scss/apps/sales.dark.scss",
+            "modern_theme/static/src/scss/apps/product.dark.scss",
             "modern_theme/static/src/scss/apps/pos.dark.scss",
         ],
         "web.assets_frontend": [

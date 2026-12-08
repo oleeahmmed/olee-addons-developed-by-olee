@@ -1,0 +1,1155 @@
+// Modern Theme — product_modern: every style of the app lives here (the app ships
+// no stylesheet of its own). Directory pages, cards and the profile header are
+// scoped by .o_pd / .pd-* so other apps are untouched.
+
+@include mt-app-tokens(pd);
+@include mt-app-pages(pd);
+@include mt-app-list(pd);
+@include mt-app-controls(pd);
+@include mt-app-helpers(pd);
+
+// ===========================================================================
+// Product directory (product_modern pages: All / For Sale / For Purchase /
+// Goods / Services / Point of Sale)
+//
+//              ( 🧊 Catalog )                          eyebrow chip
+//                 Product Catalog                      title
+//        Everything you sell, buy, stock…             purpose
+//   [ All 39 ][ For Sale 12 ][ Goods 28 ][ … ]         one tab per page
+//   ┌ Odoo's control panel: + New · search · pager · views ──────────────┐
+//   │ ┌──────────────┐ ┌──────────────┐ ┌──────────────┐ ┌─────────────┐ │
+//   │ │   [image]     │ │              │ │              │ │             │ │  directory cards
+//   │ │  Name   ☆     │ │              │ │              │ │             │ │
+//   │ │  [REF]        │ │              │ │              │ │             │ │
+//   │ │  📁 Category  │ │              │ │              │ │             │ │
+//   │ │  tags         │ │              │ │              │ │             │ │
+//   │ │  PRICE        │ │              │ │              │ │             │ │
+//   │ │  $ 120.00     │ │              │ │              │ │             │ │
+//   │ │ View Product →│ │              │ │              │ │             │ │
+//   │ └──────────────┘ └──────────────┘ └──────────────┘ └─────────────┘ │
+//   └────────────────────────────────────────────────────────────────────┘
+// ===========================================================================
+
+$pd-line: unquote("color-mix(in srgb, var(--mt-border) 80%, transparent)");
+$pd-page: 'html[data-mt-theme] .o_web_client .o_pd.o_pd_directory_page';
+$pd-dir: 'html[data-mt-theme] .o_web_client .o_kanban_view.o_pd_directory';
+// :not(#pd-dc) adds an id's weight so the board's generic card rules (kanban.scss,
+// product_kanban.scss) yield here
+$pd-card: '#{$pd-dir} .o_kanban_renderer .o_kanban_record.pd-dcard:not(#pd-dc)';
+
+// ---------------------------------------------------------------- page scroll
+// The whole page scrolls (header, then the records); Odoo's control panel stays
+// pinned at the top of the card while the records scroll under it.
+html[data-mt-theme] .o_web_client .o_action_manager > .o_pd.o_pd_directory_page {
+    display: block !important;
+    height: 100% !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+
+    > .pd-container--native {
+        display: block !important;
+        height: auto !important;
+        overflow: visible !important;
+        padding: 0 0.75rem 1.5rem !important;
+    }
+    .pd-native {
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: clip !important;          // keeps the corners, not a scroll box (sticky works)
+    }
+    .pd-native > .o_view_controller,
+    .pd-native > .o_view_controller > .o_content {
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+    }
+    // the board's rounded bottom corners: clip (not a scroll box, sticky still works)
+    .pd-native > .o_view_controller > .o_content { overflow: clip !important; }
+    .pd-native > .o_view_controller > .o_control_panel {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: var(--mt-card);
+    }
+    .pd-native .o_list_renderer { overflow: visible !important; }
+    // Odoo makes <thead> sticky and gives every <th> position: relative (column
+    // resizer): the offset belongs on the thead, a `top` on th only shifted the
+    // header row down over the first record.
+    .pd-native .o_list_renderer thead { top: var(--pd-cp-h, 3.5rem); z-index: 2; }
+    .pd-native .o_list_renderer thead th { top: auto !important; }
+
+    // phones: the control panel wraps to several lines, so it scrolls away with the
+    // page and the list header sticks to the very top instead
+    @media (max-width: 767.98px) {
+        .pd-native > .o_view_controller > .o_control_panel { position: static; }
+        .pd-native .o_list_renderer thead { top: 0; }
+    }
+}
+
+// ---------------------------------------------------------------- header
+#{$pd-page} {
+    .pd-dir-hero {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 1.75rem 1rem 1.375rem;
+        text-align: center;
+
+        @media (max-width: 767.98px) { padding: 1.125rem 0.75rem 1rem; gap: 0.375rem; }
+    }
+
+    .pd-dir-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4375rem;
+        height: 1.75rem;
+        padding: 0 0.75rem;
+        border: 1px solid $pd-line;
+        border-radius: 999px;
+        background: var(--mt-card);
+        box-shadow: var(--mt-shadow-xs, 0 1px 2px rgba(0, 0, 0, 0.04));
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: var(--mt-muted-foreground);
+
+        .fa { font-size: 0.75rem; color: var(--mt-foreground); opacity: 0.8; }
+    }
+
+    .pd-dir-title {
+        margin: 0.375rem 0 0;
+        font-size: 1.75rem;
+        font-weight: 700;
+        line-height: 1.2;
+        letter-spacing: -0.025em;
+        color: var(--mt-foreground);
+
+        @media (max-width: 767.98px) { font-size: 1.375rem; margin-top: 0.125rem; }
+    }
+
+    .pd-dir-subtitle {
+        max-width: 34rem;
+        margin: 0;
+        font-size: 0.9375rem;
+        line-height: 1.55;
+        color: var(--mt-muted-foreground);
+
+        @media (max-width: 575.98px) { font-size: 0.8125rem; }
+    }
+
+    // segmented tabs: one per page, with its count
+    .pd-dir-tabs {
+        display: inline-flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.25rem;
+        margin-top: 0.875rem;
+        padding: 0.25rem;
+        border: 1px solid $pd-line;
+        border-radius: 0.875rem;
+        background: color-mix(in srgb, var(--mt-muted) 80%, var(--mt-card));
+        max-width: 100%;
+
+        @media (max-width: 575.98px) {
+            flex-wrap: nowrap;
+            justify-content: flex-start;
+            overflow-x: auto;
+            scrollbar-width: none;
+            &::-webkit-scrollbar { display: none; }
+        }
+    }
+
+    .pd-dir-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4375rem;
+        height: 2.125rem;
+        padding: 0 0.5rem 0 0.75rem;
+        border: 1px solid transparent;
+        border-radius: 0.625rem;
+        background: transparent;
+        font-size: 0.8125rem;
+        font-weight: 500;
+        white-space: nowrap;
+        color: var(--mt-muted-foreground);
+        cursor: pointer;
+        transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+
+        .fa { font-size: 0.8125rem; opacity: 0.75; }
+
+        .pd-dir-count {
+            min-width: 1.5rem;
+            height: 1.25rem;
+            padding: 0 0.4375rem;
+            border-radius: 999px;
+            background: color-mix(in srgb, var(--mt-foreground) 7%, transparent);
+            font-size: 0.6875rem;
+            font-weight: 600;
+            line-height: 1.25rem;
+            font-variant-numeric: tabular-nums;
+            color: var(--mt-muted-foreground);
+        }
+
+        &:hover { color: var(--mt-foreground); background: color-mix(in srgb, var(--mt-card) 60%, transparent); }
+        &:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--mt-focus-ring, color-mix(in srgb, var(--mt-ring) 35%, transparent)); }
+
+        &.is-active {
+            border-color: $pd-line;
+            background: var(--mt-card);
+            color: var(--mt-foreground);
+            box-shadow: var(--mt-shadow-xs, 0 1px 2px rgba(0, 0, 0, 0.05));
+            cursor: default;
+
+            .fa { opacity: 1; }
+            .pd-dir-count { background: var(--mt-primary); color: var(--mt-primary-foreground, #fff); }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- card grid
+#{$pd-dir} .o_kanban_renderer.o_kanban_ungrouped {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    align-content: start;
+    gap: 1rem !important;
+    padding: 1rem !important;
+
+    > .o_kanban_ghost { display: none !important; }
+    > .o_kanban_record { width: auto !important; margin: 0 !important; min-width: 0; }
+
+    @media (max-width: 767.98px) {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.75rem !important;
+        padding: 0.75rem !important;
+    }
+}
+
+// ---------------------------------------------------------------- card
+#{$pd-card} {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+    border-radius: 1rem !important;
+    box-shadow: none !important;
+    overflow: hidden !important;            // the footer's fill stays inside the rounded border
+    isolation: isolate;
+
+    &:hover {
+        border-color: color-mix(in srgb, var(--mt-foreground) 16%, var(--mt-border)) !important;
+        box-shadow: 0 10px 28px -14px rgba(15, 23, 42, 0.22) !important;
+
+        .pd-dcard-image img { transform: scale(1.035); }
+    }
+
+    // card menu (⋮): a quiet button on the media, top right
+    .o_dropdown_kanban {
+        top: 0.5rem !important;
+        right: 0.5rem !important;
+        z-index: 3;
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.875rem;
+            height: 1.875rem;
+            padding: 0 !important;
+            border: 1px solid $pd-line;
+            border-radius: 0.5rem !important;
+            background: color-mix(in srgb, var(--mt-card) 88%, transparent);
+            backdrop-filter: blur(6px);
+            color: var(--mt-muted-foreground);
+
+            &:hover, &.show { background: var(--mt-card); border-color: var(--mt-border); color: var(--mt-foreground); }
+        }
+    }
+
+    .pd-dcard-body {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    // ---- media: product image on a soft matte panel
+    .pd-dcard-media {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 8.75rem;
+        border-bottom: 1px solid $pd-line;
+        border-radius: 1rem 1rem 0 0;
+        background:
+            linear-gradient(180deg, color-mix(in srgb, var(--mt-muted) 55%, var(--mt-card)), var(--mt-card));
+        overflow: hidden;
+
+        .o_field_image, .o_field_image > div { display: block !important; width: 100%; height: 100%; }
+        .pd-dcard-image, .o_field_image, .o_field_image > div {
+            display: flex !important;
+            align-items: center;
+            justify-content: center;
+        }
+        img, .pd-dcard-img {
+            width: 100% !important;
+            height: 100% !important;
+            max-width: none !important;
+            padding: 1rem !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            background: transparent !important;
+            object-fit: contain;
+            transition: transform 220ms ease;
+        }
+    }
+
+    .pd-dcard-placeholder {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+        color: color-mix(in srgb, var(--mt-muted-foreground) 38%, transparent);
+
+        .fa { font-size: 2.25rem; }
+    }
+
+    .pd-dcard-kind {
+        position: absolute;
+        right: 0.75rem;
+        bottom: 0.75rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.625rem;
+        height: 1.625rem;
+        border: 1px solid $pd-line;
+        border-radius: 0.5rem;
+        background: var(--mt-card);
+        font-size: 0.625rem;
+        color: var(--mt-muted-foreground);
+        box-shadow: var(--mt-shadow-xs, 0 1px 2px rgba(0, 0, 0, 0.05));
+
+        &.pd-dcard-kind--service { color: color-mix(in srgb, var(--mt-info, #2563eb) 85%, var(--mt-foreground)); }
+        &.pd-dcard-kind--combo { color: color-mix(in srgb, var(--mt-warning, #d97706) 85%, var(--mt-foreground)); }
+    }
+
+    .pd-dcard-badge {
+        position: absolute;
+        top: 0.75rem;
+        left: 0.75rem;
+        display: inline-flex;
+        align-items: center;
+        height: 1.25rem;
+        padding: 0 0.4375rem;
+        border-radius: 0.375rem;
+        background: color-mix(in srgb, var(--mt-warning, #d97706) 15%, var(--mt-card));
+        font-size: 0.625rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: color-mix(in srgb, var(--mt-warning, #d97706) 85%, var(--mt-foreground));
+    }
+
+    // ---- identity
+    .pd-dcard-id { padding: 0.875rem 1rem 0; }
+
+    .pd-dcard-name {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.375rem;
+        min-width: 0;
+        margin-bottom: 0.1875rem;
+
+        > :not([name="is_favorite"]) {
+            display: -webkit-box !important;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            min-width: 0;
+            overflow: hidden;
+            word-break: break-word;
+        }
+        > :not([name="is_favorite"]), > :not([name="is_favorite"]) * {
+            font-size: 0.9375rem !important;
+            font-weight: 600 !important;
+            line-height: 1.3 !important;
+            letter-spacing: -0.01em;
+            white-space: normal !important;
+            color: var(--mt-foreground) !important;
+        }
+
+        // favourite star: quiet mouse target at the start of the title
+        [name="is_favorite"] {
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            margin: 0.125rem 0 0 !important;
+
+            .fa { font-size: 0.8125rem; color: color-mix(in srgb, var(--mt-muted-foreground) 60%, transparent); }
+            .fa-star { color: var(--mt-warning, #f59e0b); }
+        }
+    }
+
+    .pd-dcard-ref {
+        display: inline-flex;
+        margin-top: 0.3125rem;
+        padding: 0.0625rem 0.4375rem;
+        border: 1px solid $pd-line;
+        border-radius: 999px;
+        background: var(--mt-muted);
+        font-size: 0.6875rem;
+        font-weight: 500;
+        line-height: 1.25rem;
+        color: var(--mt-muted-foreground);
+        font-variant-numeric: tabular-nums;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .pd-dcard-cat {
+        display: flex;
+        align-items: center;
+        gap: 0.3125rem;
+        min-width: 0;
+        margin-top: 0.3125rem;
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: var(--mt-foreground);
+
+        .fa { font-size: 0.6875rem; color: var(--mt-muted-foreground); }
+        .o_field_widget { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    }
+
+    // ---- tags
+    .pd-dcard-tags {
+        margin: 0;
+        padding: 0.625rem 1rem 0;
+        &:not(:has(.o_tag)) { display: none !important; }
+        .o_field_tags { flex-wrap: wrap; gap: 0.25rem; }
+        .o_tag { margin: 0 !important; max-width: 100%; }
+    }
+
+    // ---- type / variants chips
+    .pd-dcard-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+        padding: 0.625rem 1rem 0;
+
+        &:empty { display: none; }
+    }
+
+    .pd-dcard-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        height: 1.25rem;
+        padding: 0 0.4375rem;
+        border-radius: 999px;
+        background: var(--mt-muted);
+        font-size: 0.6875rem;
+        font-weight: 500;
+        line-height: 1.25rem;
+        color: var(--mt-muted-foreground);
+
+        .fa { font-size: 0.625rem; }
+        .o_field_widget { display: inline; }
+
+        &.pd-dcard-chip--type {
+            background: color-mix(in srgb, var(--mt-primary) 9%, transparent);
+            color: color-mix(in srgb, var(--mt-primary) 75%, var(--mt-foreground));
+        }
+    }
+
+    // ---- price: micro label over one hero value
+    .pd-dcard-price {
+        display: flex;
+        flex-direction: column;
+        gap: 0.125rem;
+        margin-top: auto;
+        padding: 0.875rem 1rem 0;
+
+        .pd-dcard-price-label {
+            font-size: 0.6875rem;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--mt-muted-foreground);
+        }
+
+        [name="list_price"], .o_field_monetary {
+            font-size: 1.375rem;
+            font-weight: 650;
+            letter-spacing: -0.012em;
+            line-height: 1.2;
+            color: var(--mt-foreground);
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    // ---- footer: View Product → · activity
+    .pd-dcard-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin-top: 0.875rem;
+        padding: 0.625rem 1rem 0.75rem;
+        border-top: 1px solid $pd-line;
+        border-radius: 0 0 calc(1rem - 1px) calc(1rem - 1px);
+        background: color-mix(in srgb, var(--mt-muted) 35%, var(--mt-card));
+    }
+
+    .pd-dcard-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: var(--mt-foreground) !important;
+        text-decoration: none !important;
+
+        .fa { font-size: 0.75rem; transition: transform 160ms ease; }
+        &:hover .fa { transform: translateX(3px); }
+    }
+
+    .o-mail-ActivityButton .fa, .o_mail_activity .fa { font-size: 0.875rem; color: var(--mt-muted-foreground) !important; }
+    .o-mail-ActivityButton a, .o_mail_activity .o_activity_btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: 0.5rem;
+        &:hover { background: var(--mt-muted); }
+    }
+
+    .ribbon { z-index: 4; }
+}
+
+// ===========================================================================
+// Product profile (product_modern.view_product_template_form_profile): Odoo's
+// shared product form as one product sheet — smart buttons as tiles under the
+// top bar, then ONE card: the product panel on the left (image stage, name,
+// meta, where it is sold) and Odoo's price / cost / category rows on the right,
+// then the tabs in a card.
+//
+//   ┌ top bar: + New · breadcrumb · pager ─────────────────────────────────────┐
+//   │ [▦ 23 On hand  22 Forecasted ] [▤ 0 Documents] [$ 0 Purchased] [More]   │  smart buttons as tiles
+//   └──────────────────────────────────────────────────────────────────────────┘
+//   ┌ 1. product ──────────────────┬───────────────────────────────────────────┐
+//   │ ┌──────────────────────────┐ │ Sales Price     $ 45.00 per Units         │
+//   │ │                       ☆ │ │ Sales Taxes     15%                       │
+//   │ │         [image]          │ │ Cost            $ 0.00                    │
+//   │ └──────────────────────────┘ │ Purchase Taxes  …                         │
+//   │ Chocolate Bar                │ Category        All / Saleable            │
+//   │ ▣ Goods   ⚖ Units   ▥ REF-01 │ Reference       …                         │
+//   │ ──────────────────────────── │ Barcode         2000000002842             │
+//   │ Sales                    ●━ │                                           │
+//   │ Point of Sale            ●━ │                                           │
+//   │ Purchase                 ●━ │                                           │
+//   └──────────────────────────────┴───────────────────────────────────────────┘
+//   ┌ 2. tabs: General Information · Sales · Purchase · Inventory · … ─────────┐
+//   └──────────────────────────────────────────────────────────────────────────┘
+// Narrow (phone, or a narrow form next to the chatter): the product panel on top,
+// the rows under it, still one card.
+// ===========================================================================
+
+$pd-form: 'html[data-mt-theme] .o_web_client > .o_action_manager > .o_form_view.pd-profile:not(#mt-df):not(#mt-fg):not(#pd-pf)';
+$pd-radius: 1rem;
+
+// ---------------------------------------------------------------- top bar: smart buttons as tiles
+#{$pd-form} .o_control_panel {
+    .o_control_panel_main { flex-wrap: wrap !important; row-gap: 0.625rem !important; }
+    .o_control_panel_breadcrumbs { order: 0 !important; flex: 1 1 auto; min-width: 0; }
+    .o_control_panel_navigation { order: 1 !important; flex: 0 0 auto !important; }
+    .o_control_panel_actions:has(.o-form-buttonbox) {
+        order: 2 !important;
+        flex: 1 1 100% !important;
+        width: 100% !important;
+        max-width: none !important;
+        justify-content: stretch !important;
+        padding-top: 0.625rem;
+        border-top: 1px solid $pd-line;
+    }
+
+    .o_control_panel_actions .o-form-buttonbox {
+        display: grid !important;
+        grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+        gap: 0.5rem !important;
+        width: 100% !important;
+        max-width: none !important;
+
+        > * { margin: 0 !important; }
+
+        .oe_stat_button {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: flex-start !important;
+            gap: 0.625rem;
+            width: 100% !important;
+            height: 3.25rem !important;
+            padding: 0 0.75rem !important;
+            border: 1px solid $pd-line !important;
+            border-radius: 0.75rem !important;
+            background: var(--mt-card) !important;
+            text-align: left;
+            transition: background-color 150ms ease, border-color 150ms ease;
+
+            &:hover { background: var(--mt-muted) !important; border-color: var(--mt-border) !important; }
+
+            .o_button_icon {
+                display: inline-flex !important;
+                align-items: center;
+                justify-content: center;
+                flex: 0 0 2rem;
+                width: 2rem !important;
+                height: 2rem;
+                margin: 0 !important;
+                border-radius: 0.5625rem;
+                background: color-mix(in srgb, var(--mt-primary) 10%, var(--mt-card));
+                font-size: 0.875rem;
+                color: var(--mt-primary) !important;
+            }
+
+            :is(.o_field_statinfo, div.o_stat_info, .o_field_widget > .o_stat_info) {
+                display: flex !important;
+                flex-direction: column !important;
+                align-items: flex-start !important;
+                justify-content: center;
+                min-width: 0;
+                line-height: 1.2;
+            }
+            // "22.00 23.00 Forecasted": value line, then the label
+            .o_stat_info { flex-wrap: wrap; column-gap: 0.25rem; }
+            .o_stat_value, .o_stat_value * {
+                font-size: 1rem !important;
+                font-weight: 700 !important;
+                font-variant-numeric: tabular-nums;
+                color: var(--mt-foreground) !important;
+                white-space: nowrap;
+            }
+            .o_stat_value { order: 1; }
+            .o_stat_text {
+                order: 2;
+                max-width: 100%;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                font-size: 0.75rem !important;
+                font-weight: 500 !important;
+                color: var(--mt-muted-foreground) !important;
+            }
+        }
+
+        // On Hand + Forecasted: two numbers in one button, so it takes two tiles
+        .oe_stat_button:has(.o_stat_info + .o_stat_info) {
+            grid-column: span 2;
+            > .d-flex { align-items: center; gap: 0.5rem !important; margin: 0 !important; }
+            .o_stat_info { align-items: flex-start !important; }
+            .o_stat_info + .o_stat_info .o_stat_value, .o_stat_info + .o_stat_info .o_stat_value * {
+                font-size: 0.75rem !important;
+                font-weight: 500 !important;
+                color: var(--mt-muted-foreground) !important;
+            }
+        }
+
+        // "More": same tile, centred
+        > .oe_stat_button:has(.o_button_more),
+        > .dropdown:has(> .o_button_more) {
+            padding: 0 !important;
+            border: 0 !important;
+            background: transparent !important;
+            .o_button_more { width: 100%; height: 3.25rem; border-radius: 0.75rem !important; }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- sheet: two sections
+#{$pd-form} {
+    .o_form_sheet_bg { container: pd-sheet / inline-size; }
+
+    .o_form_sheet {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: stretch;
+        column-gap: 0;
+        row-gap: 0;
+
+        > * { grid-column: 1 / -1; min-width: 0; }
+        > .ribbon, > .o_widget_web_ribbon { grid-column: auto; }
+        > .o_notebook { margin-top: 1.25rem !important; }
+        &::before { content: none !important; display: none !important; }
+    }
+
+    // ---- section 1, left: the product panel — image stage, name, meta, where it is sold
+    .o_form_sheet > .pd-profile-hero {
+        position: relative;
+        display: flex !important;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.875rem;
+        margin: 0 !important;
+        padding: 0.875rem 0.875rem 0.5rem !important;
+        border: 1px solid $pd-line !important;
+        border-bottom: 0 !important;
+        border-radius: $pd-radius $pd-radius 0 0 !important;
+        background: var(--mt-card) !important;
+        box-shadow: none !important;
+        text-align: left;
+
+        // image stage: the product, whole, on a soft surface the width of the panel
+        > .oe_avatar {
+            float: none !important;
+            width: 100% !important;
+            max-width: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+
+            > div {
+                display: flex !important;
+                justify-content: center;
+                width: 100% !important;
+                max-width: none !important;
+                border-radius: 0.75rem;
+                background:
+                    radial-gradient(120% 90% at 50% 0%, var(--mt-card) 0%, transparent 70%),
+                    color-mix(in srgb, var(--mt-muted) 75%, var(--mt-card));
+            }
+            img {
+                width: 100% !important;
+                height: 12rem !important;
+                max-width: none !important;
+                max-height: none !important;
+                padding: 1.25rem;
+                border: 0 !important;
+                border-radius: 0.75rem !important;
+                background: transparent !important;
+                object-fit: contain !important;
+                box-shadow: none !important;
+            }
+            img[src*="placeholder"] { opacity: 0.35; padding: 3.5rem; }
+            .o_form_image_controls { border-radius: 0 0 0.75rem 0.75rem; }
+        }
+
+        // name block, left aligned under the image
+        > .oe_title {
+            position: static !important;
+            display: flex !important;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0.375rem;
+            width: 100% !important;
+            max-width: none !important;
+            margin: 0 !important;
+            padding: 0 0.25rem !important;
+            border: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
+
+            // the form already says what it is
+            > .o_form_label { display: none !important; }
+
+            // pulled left by the input's padding, so the name lines up with the meta line
+            h1 {
+                position: static !important;
+                width: calc(100% + 0.5rem) !important;
+                max-width: none !important;
+                margin: 0 0 0 -0.5rem !important;
+                padding: 0 !important;
+                border: 0 !important;
+                background: transparent !important;
+
+                > .d-flex { position: static !important; width: 100%; flex-direction: row !important; }
+            }
+
+            .o_field_widget[name="name"] {
+                flex: 1 1 auto !important;
+                width: 100% !important;
+                max-width: none !important;
+                min-width: 0;
+                padding: 0 !important;
+                > div { width: 100%; height: auto !important; }
+            }
+            .o_field_widget[name="name"] :is(textarea, input) {
+                width: 100% !important;
+                height: auto !important;
+                min-height: 2.125rem !important;
+                margin: 0 !important;
+                padding: 0.125rem 0.5rem !important;
+                border: 1px solid transparent !important;
+                border-radius: 0.5rem !important;
+                background: transparent !important;
+                box-shadow: none !important;
+                text-align: left !important;
+                font-size: 1.375rem !important;
+                font-weight: 650 !important;
+                letter-spacing: -0.018em;
+                line-height: 1.25 !important;
+                color: var(--mt-foreground) !important;
+
+                &:hover { border-color: $pd-line !important; }
+                &:focus {
+                    border-color: color-mix(in srgb, var(--mt-primary) 55%, var(--mt-border)) !important;
+                    background: var(--mt-card) !important;
+                    box-shadow: 0 0 0 3px color-mix(in srgb, var(--mt-primary) 15%, transparent) !important;
+                }
+            }
+
+            // favourite star: sits on the image stage, top right
+            .o_field_boolean_favorite {
+                position: absolute !important;
+                top: 1.375rem;
+                right: 1.375rem;
+                z-index: 2;
+                width: auto !important;
+                margin: 0 !important;
+
+                a {
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    width: 2rem;
+                    height: 2rem;
+                    border-radius: 999px;
+                    background: var(--mt-card);
+                    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 0 0 1px $pd-line;
+                    transition: transform 150ms ease;
+                    &:hover { transform: scale(1.06); }
+                }
+                .fa { margin: 0 !important; font-size: 0.875rem; color: var(--mt-muted-foreground); }
+                .fa-star { color: var(--mt-warning, #f59e0b); }
+            }
+
+            // a variant's attribute values (product.product form)
+            .o_field_many2many_tags { width: auto !important; }
+        }
+
+        // ---- meta: type, unit, reference, variants — quiet text, no boxes
+        .o_widget_pd_profile_meta { width: 100%; }
+        .pd-profile-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.25rem 0.875rem;
+            font-size: 0.8125rem;
+            color: var(--mt-muted-foreground);
+        }
+        .pd-profile-dot { display: none; }
+        .pd-profile-meta-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+            max-width: 100%;
+            min-width: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+
+            .fa { font-size: 0.75rem; opacity: 0.6; }
+        }
+
+        // ---- quick actions (Variants)
+        .o_widget_pd_profile_actions:has(.pd-profile-actions) { margin-top: 0.25rem; }
+        .pd-profile-actions { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+        .pd-profile-action {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+            height: 2rem;
+            padding: 0 0.75rem;
+            border: 1px solid var(--mt-border);
+            border-radius: 0.5625rem;
+            background: var(--mt-card);
+            font-size: 0.8125rem;
+            font-weight: 500;
+            color: var(--mt-foreground) !important;
+            transition: background-color 150ms ease;
+
+            .fa { font-size: 0.75rem; opacity: 0.8; }
+            &:hover { background: var(--mt-muted); }
+            &:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--mt-focus-ring, rgba(0, 0, 0, 0.15)); }
+
+            &.pd-profile-action--primary {
+                border-color: var(--mt-foreground);
+                background: var(--mt-foreground);
+                color: var(--mt-card) !important;
+                .fa { opacity: 1; }
+                &:hover { opacity: 0.88; }
+            }
+        }
+
+        // ---- Sales / Point of Sale / Purchase / …: settings rows, the switch on the right
+        > [name="options"] {
+            display: flex !important;
+            flex-direction: column;
+            width: 100%;
+            margin: 0 !important;
+            padding: 0 !important;
+            border-top: 1px solid $pd-line;
+
+            > span, > div:not(.o_field_widget) {
+                display: flex !important;
+                flex-direction: row-reverse;
+                align-items: center;
+                justify-content: space-between;
+                gap: 0.75rem;
+                min-height: 2.75rem;
+                margin: 0 !important;
+                padding: 0 0.25rem;
+                border: 0;
+                border-radius: 0;
+                background: transparent;
+
+                & + :is(span, div) { border-top: 1px solid $pd-line; }
+                &:empty, &:not(:has(.o_field_widget)) { display: none !important; }
+
+                .o_field_widget { margin: 0 !important; width: auto !important; }
+                .form-check { margin: 0 !important; min-height: 0; padding-left: 0; }
+                .o_form_label {
+                    flex: 1 1 auto;
+                    margin: 0 !important;
+                    font-size: 0.875rem !important;
+                    font-weight: 500 !important;
+                    color: var(--mt-muted-foreground) !important;
+                    background: transparent !important;
+                    cursor: pointer;
+                    transition: color 150ms ease;
+                }
+                &:has(input:checked) .o_form_label { color: var(--mt-foreground) !important; }
+                sup { display: none; }
+            }
+        }
+    }
+
+    // ---- section 1, right: Odoo's price / cost / category rows as label · value
+    .o_form_sheet > .pd-profile-details {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0.5rem 1.25rem 0.75rem !important;
+        border: 1px solid $pd-line !important;
+        border-radius: 0 0 $pd-radius $pd-radius !important;
+        background: var(--mt-card) !important;
+        box-shadow: none !important;
+
+        > .o_inner_group {
+            display: grid !important;
+            grid-template-columns: 9rem minmax(0, 1fr) !important;
+            width: 100% !important;
+            max-width: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            gap: 0 !important;
+            border: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
+        }
+
+        .mt-row { display: contents !important; }
+        .mt-row:not(:last-child) > .o_cell { border-bottom: 1px solid $pd-line; }
+        .mt-row:has(> .o_cell:empty:only-child) { display: none !important; }
+        .mt-row:has(> .o_invisible_modifier), .o_cell.o_invisible_modifier { display: none !important; }
+
+        .o_cell {
+            position: static !important;
+            inset: auto !important;
+            grid-column: auto !important;
+            width: auto !important;
+            height: auto !important;
+            margin: 0 !important;
+            padding: 0.5rem 0 !important;
+        }
+        .o_wrap_input > .o_field_widget, .o_cell_custom > .o_field_widget { display: block !important; width: 100% !important; }
+        .o_wrap_label {
+            display: flex;
+            align-items: flex-start;
+            padding-top: 0.9375rem !important;
+            padding-right: 0.75rem !important;
+
+            &, label, .o_form_label, span {
+                font-size: 0.8125rem !important;
+                font-weight: 500 !important;
+                color: var(--mt-muted-foreground) !important;
+            }
+        }
+        .o_cell:only-child { grid-column: 1 / -1 !important; }
+
+        // "$ 45.00 per Units": value and unit on one line
+        :is([name="list_price_uom"], [name="standard_price_uom"]) {
+            display: flex !important;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.25rem 0.5rem;
+            color: var(--mt-muted-foreground);
+            font-size: 0.8125rem;
+
+            > span { display: inline-flex; align-items: center; gap: 0.375rem; }
+            .oe_inline { width: auto !important; }
+        }
+        :is([name="list_price"], [name="lst_price"]) .o_input { font-weight: 600 !important; color: var(--mt-foreground) !important; }
+
+        // quiet inputs: text until hovered / focused
+        :is(.o_input, .o_field_many2one input, .o_field_char input, .o_field_many2many_tags .o_input, select) {
+            border-color: transparent !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            transition: border-color 150ms ease, background-color 150ms ease;
+        }
+        .o_field_widget:hover :is(.o_input, input, select) {
+            border-color: var(--mt-border) !important;
+            background: var(--mt-card) !important;
+        }
+        :is(.o_input, input, select):focus {
+            border-color: color-mix(in srgb, var(--mt-primary) 55%, var(--mt-border)) !important;
+            background: var(--mt-card) !important;
+        }
+        .o_field_many2many_tags { border-color: transparent !important; background: transparent !important; }
+        :is(.o_input, input, select):not([type="checkbox"]):not([type="radio"]):not(.o_field_monetary *) { padding-left: 0.625rem !important; }
+
+        // prices: Odoo draws the box on the monetary wrapper, not on the input
+        .o_field_monetary > div {
+            border-color: transparent !important;
+            border-radius: 0.5rem !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            transition: border-color 150ms ease, background-color 150ms ease;
+        }
+        .o_field_monetary:hover > div { border-color: var(--mt-border) !important; background: var(--mt-card) !important; }
+        .o_field_monetary > div:focus-within {
+            border-color: color-mix(in srgb, var(--mt-primary) 55%, var(--mt-border)) !important;
+            background: var(--mt-card) !important;
+        }
+        .o_field_monetary .o_input { border-color: transparent !important; background: transparent !important; }
+        // the currency sign is drawn in a ghost box over the input: centre it on the same line
+        .o_field_monetary span.o_input { align-items: center !important; }
+    }
+
+    // ---- section 2: tabs (one card, segmented tab bar)
+    .o_form_sheet > .o_notebook:not(#pd-nb) {
+        margin: 1rem 0 0 !important;
+        padding: 0 !important;
+        border: 1px solid $pd-line !important;
+        border-radius: $pd-radius !important;
+        background: var(--mt-card) !important;
+        box-shadow: none !important;
+        overflow: clip;
+
+        > .o_notebook_headers {
+            margin: 0 !important;
+            padding: 0.625rem 0.75rem !important;
+            border: 0 !important;
+            border-bottom: 1px solid $pd-line !important;
+            background: transparent !important;
+            overflow-x: auto;
+            scrollbar-width: none;
+            &::-webkit-scrollbar { display: none; }
+        }
+        > .o_notebook_headers > .nav-tabs {
+            display: inline-flex !important;
+            flex-wrap: nowrap !important;
+            gap: 0.125rem !important;
+            margin: 0 !important;
+            padding: 0.25rem !important;
+            border: 0 !important;
+            border-radius: 0.75rem;
+            background: color-mix(in srgb, var(--mt-muted) 85%, var(--mt-card)) !important;
+
+            &::after, &::before { display: none !important; }
+        }
+        > .o_notebook_headers > .nav-tabs > .nav-item { margin: 0 !important; border: 0 !important; }
+        > .o_notebook_headers > .nav-tabs .nav-link {
+            display: inline-flex !important;
+            align-items: center;
+            height: 2rem;
+            margin: 0 !important;
+            padding: 0 0.875rem !important;
+            border: 0 !important;
+            border-radius: 0.5625rem !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            font-size: 0.8125rem !important;
+            font-weight: 500 !important;
+            letter-spacing: normal !important;
+            text-transform: none !important;
+            white-space: nowrap;
+            color: var(--mt-muted-foreground) !important;
+            transition: background-color 150ms ease, color 150ms ease;
+
+            &::after, &::before { display: none !important; }
+            &:hover { color: var(--mt-foreground) !important; }
+            &:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--mt-focus-ring, rgba(0, 0, 0, 0.15)) !important; }
+            &.active {
+                background: var(--mt-card) !important;
+                color: var(--mt-foreground) !important;
+                font-weight: 600 !important;
+                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 0 0 1px $pd-line !important;
+            }
+        }
+
+        > .o_notebook_content {
+            min-height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: 0 !important;
+            background: transparent !important;
+        }
+        > .o_notebook_content > .tab-pane {
+            min-height: 0 !important;
+            padding: 1rem !important;
+            border: 0 !important;
+            background: transparent !important;
+        }
+    }
+
+    // ---- chatter: the same card as the rest of the page
+    .o-mail-Form-chatter:not(#pd-ch) {
+        &.o-aside { margin: 0.75rem 1rem 1rem 0 !important; }
+        &:not(.o-aside) { margin: 1rem 0.75rem !important; }
+
+        > .o-mail-Chatter {
+            border: 1px solid $pd-line !important;
+            border-radius: $pd-radius !important;
+            box-shadow: none !important;
+            background: var(--mt-card) !important;
+        }
+    }
+}
+
+// wide form: identity panel left, rows right, one card
+@container pd-sheet (min-width: 50rem) {
+    #{$pd-form} .o_form_sheet {
+        grid-template-columns: minmax(18rem, 21rem) minmax(0, 1fr);
+
+        > .pd-profile-hero {
+            grid-column: 1;
+            grid-row: 1;
+            border-bottom: 1px solid $pd-line !important;
+            border-right: 0 !important;
+            border-radius: $pd-radius 0 0 $pd-radius !important;
+        }
+        > .pd-profile-details {
+            grid-column: 2;
+            grid-row: 1;
+            border-radius: 0 $pd-radius $pd-radius 0 !important;
+            padding: 0.75rem 1.5rem !important;
+        }
+    }
+}
+
+// phone / narrow
+@container pd-sheet (max-width: 30rem) {
+    #{$pd-form} .o_form_sheet {
+        > .pd-profile-hero > .oe_avatar img { height: 9rem !important; }
+        > .pd-profile-hero > .oe_title .o_field_widget[name="name"] :is(textarea, input) { font-size: 1.25rem !important; }
+        > .pd-profile-details > .o_inner_group {
+            grid-template-columns: minmax(0, 1fr) !important;
+            .o_wrap_label { padding: 0.625rem 0 0 !important; }
+            .mt-row > .o_wrap_label { border-bottom: 0 !important; }
+        }
+    }
+}

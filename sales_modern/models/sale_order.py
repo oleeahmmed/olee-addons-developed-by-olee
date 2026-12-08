@@ -20,10 +20,6 @@ class SaleOrder(models.Model):
         ids = {
             'invoice_list': ref('sale.view_order_tree'),
             'invoice_search': ref('sale.view_sales_order_filter'),
-            'customer_list': ref('base.view_partner_tree'),
-            'customer_kanban': ref('base.res_partner_kanban_view'),
-            'customer_search': ref('base.view_res_partner_filter'),
-            'customer_form': ref('base.view_partner_form'),
             'team_list': ref('sales_team.crm_team_view_tree'),
             'team_kanban': ref('sales_modern.crm_team_kanban_sales_modern') or ref('sales_team.crm_team_view_kanban'),
             'team_search': ref('sales_team.crm_team_view_search'),

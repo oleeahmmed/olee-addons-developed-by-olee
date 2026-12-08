@@ -21,8 +21,15 @@ const REPLACED = new Set([
     "purchase.menu_purchase_form_action",
     "purchase.menu_procurement_management_supplier_name",
     "purchase.menu_procurement_partner_contact_form",
+    "purchase.product_product_menu",
     "purchase.menu_product_pricelist_action2_purchase",
 ]);
+// A pinned / recent shortcut of a replaced entry opens the same records through the
+// one product directory (inventory_modern.action_product_directory).
+const REPLACEMENTS = {
+    "purchase.menu_procurement_partner_contact_form": "purchase_modern.menu_products",
+    "purchase.product_product_menu": "purchase_modern.menu_products",
+};
 
 /** Font Awesome icon per menu xmlid (Odoo ships FA 4.7). Other addons may add entries. */
 export const menuIcons = registry.category("purchase_modern.menu_icons");
@@ -62,6 +69,7 @@ registry.category("modern_theme.sidebar_apps").add(APP_XMLID, {
     ownPrefixes: ["purchase_modern."],
     mergeInto: MERGE_INTO,
     replaced: REPLACED,
+    replacements: REPLACEMENTS,
     secondary: SECONDARY,
     icons: menuIcons,
 });

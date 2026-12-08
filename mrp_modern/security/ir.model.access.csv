@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_floor_line_stock,floor line stock,model_stock_picking_floor_line,stock.group_stock_user,1,1,1,1
+access_floor_line_mrp,floor line mrp,model_stock_picking_floor_line,mrp.group_mrp_user,1,1,1,1
+access_floor_line_sale,floor line sale,model_stock_picking_floor_line,sales_team.group_sale_salesman,1,0,0,0

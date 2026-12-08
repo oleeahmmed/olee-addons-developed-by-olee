@@ -25,12 +25,19 @@ const REPLACED = new Set([
     "mrp.menu_mrp_workorder_todo",
     "mrp.menu_mrp_bom_form_action",
     "mrp.menu_mrp_product_form",
+    "mrp.product_variant_mrp",
     "mrp.menu_view_resource_search_mrp",
     "mrp.menu_mrp_work_order_report",
     "mrp.menu_mrp_workcenter_productivity_report",
     "mrp.menu_mrp_config",
     "mrp.menu_mrp_routing_action",
 ]);
+// A pinned / recent shortcut of a replaced entry opens the one product directory
+// (inventory_modern.action_product_directory).
+const REPLACEMENTS = {
+    "mrp.menu_mrp_product_form": "mrp_modern.menu_product_list",
+    "mrp.product_variant_mrp": "mrp_modern.menu_product_list",
+};
 
 /** Font Awesome icon per menu xmlid (Odoo ships FA 4.7). Other addons may add entries. */
 export const menuIcons = registry.category("mrp_modern.menu_icons");
@@ -51,6 +58,8 @@ for (const [xmlid, icon] of Object.entries({
     "mrp_modern.menu_operations_setup": "fa-list-ol",
     "mrp_modern.menu_report_workorders": "fa-bar-chart",
     "mrp_modern.menu_report_oee": "fa-line-chart",
+    "mrp_modern.menu_floor_tracking": "fa-map-signs",
+    "mrp_modern.menu_floor_sections": "fa-th",
     "mrp.menu_mrp_production_action": "fa-industry",
     "mrp.menu_mrp_unbuild": "fa-undo",
     "mrp.menu_mrp_workorder_todo": "fa-cogs",
@@ -76,6 +85,7 @@ registry.category("modern_theme.sidebar_apps").add(APP_XMLID, {
     ownPrefixes: ["mrp_modern."],
     mergeInto: MERGE_INTO,
     replaced: REPLACED,
+    replacements: REPLACEMENTS,
     secondary: SECONDARY,
     icons: menuIcons,
 });

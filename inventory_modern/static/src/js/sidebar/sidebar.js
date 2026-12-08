@@ -25,7 +25,14 @@ const REPLACED = new Set([
     "stock.out_picking",
     "stock.int_picking",
     "stock.menu_product_variant_config_stock",
+    "stock.product_product_menu",
 ]);
+// A pinned / recent shortcut of a replaced entry opens the one product directory
+// (inventory_modern.action_product_directory).
+const REPLACEMENTS = {
+    "stock.menu_product_variant_config_stock": "inventory_modern.menu_product_list",
+    "stock.product_product_menu": "inventory_modern.menu_product_list",
+};
 
 /** Font Awesome icon per menu xmlid (Odoo ships FA 4.7). Other addons may add entries. */
 export const menuIcons = registry.category("inventory_modern.menu_icons");
@@ -35,6 +42,7 @@ for (const [xmlid, icon] of Object.entries({
     "inventory_modern.menu_receipts": "fa-download",
     "inventory_modern.menu_deliveries": "fa-truck",
     "inventory_modern.menu_internal": "fa-exchange",
+    "inventory_modern.menu_locations": "fa-map-marker",
     "inventory_modern.menu_product_list": "fa-cube",
     "inventory_modern.menu_stock": "fa-cubes",
     "inventory_modern.menu_moves": "fa-history",
@@ -85,6 +93,7 @@ registry.category("modern_theme.sidebar_apps").add(APP_XMLID, {
     mergeInto: MERGE_INTO,
     promote: PROMOTE,
     replaced: REPLACED,
+    replacements: REPLACEMENTS,
     secondary: SECONDARY,
     icons: menuIcons,
 });

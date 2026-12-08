@@ -171,11 +171,10 @@ patch(PosMenu.prototype, {
             },
         });
     },
+    // Paying prints only the customer's bill. Items not yet sent still reach the
+    // Kitchen screen with the order; a paper kitchen ticket is printed from "Kitchen (KOT)".
     orderPaid(result) {
         super.orderPaid(...arguments);
-        if (result.kot && this.features.print_kot) {
-            setTimeout(() => printKot(result.kot, this.features.receipt_width), 800);
-        }
     },
 });
 

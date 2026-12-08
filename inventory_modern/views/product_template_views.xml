@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Modern Products: the directory card and the profile page.
+
+        The directory card is an Odoo kanban view of product.template used only by
+        the pages of this app (models/product_template.py → product_modern_view_ids).
+        The profile page extends Odoo's shared product form
+        (product.product_template_only_form_view), so every app that opens a product
+        gets the same page, laid out like the contact profile: one card with the
+        identity panel (image, name, meta, Sales / POS / Purchase) on the left and
+        the price / cost / category rows on the right, then Odoo's own tabs.
+    -->
+
+    <!-- Directory card: image, name + reference, category, tags, price, variants -->
+    <record id="product_template_kanban_directory" model="ir.ui.view">
+        <field name="name">product.template.kanban.modern.directory</field>
+        <field name="model">product.template</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <kanban class="o_pd_directory" sample="1">
+                <field name="image_128"/>
+                <field name="name"/>
+                <field name="default_code"/>
+                <field name="categ_id"/>
+                <field name="type"/>
+                <field name="list_price"/>
+                <field name="currency_id"/>
+                <field name="product_variant_count"/>
+                <field name="product_tag_ids"/>
+                <field name="is_favorite"/>
+                <field name="sale_ok"/>
+                <field name="purchase_ok"/>
+                <field name="active"/>
+                <field name="activity_ids"/>
+                <templates>
+                    <t t-name="menu">
+                        <a role="menuitem" type="open" class="dropdown-item">View product</a>
+                        <a t-if="widget.editable and record.active.raw_value" role="menuitem" type="archive" class="dropdown-item">Archive</a>
+                        <a t-if="widget.editable and !record.active.raw_value" role="menuitem" type="unarchive" class="dropdown-item">Restore</a>
+                    </t>
+                    <t t-name="card" class="pd-dcard p-0">
+                        <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                        <div class="pd-dcard-body">
+                            <div class="pd-dcard-media">
+                                <div t-if="record.image_128.raw_value" class="pd-dcard-image">
+                                    <field name="image_128" widget="image" alt="Product image"
+                                           options="{'img_class': 'pd-dcard-img'}"/>
+                                </div>
+                                <div t-else="" class="pd-dcard-placeholder">
+                                    <i class="fa fa-cube" title="Product"/>
+                                </div>
+                                <span class="pd-dcard-kind"
+                                      t-att-title="record.type.value"
+                                      t-attf-class="pd-dcard-kind {{ record.type.raw_value === 'service' ? 'pd-dcard-kind--service' : (record.type.raw_value === 'combo' ? 'pd-dcard-kind--combo' : '') }}">
+                                    <i t-attf-class="fa {{ record.type.raw_value === 'service' ? 'fa-life-ring' : (record.type.raw_value === 'combo' ? 'fa-object-group' : 'fa-cube') }}"/>
+                                </span>
+                                <span t-if="!record.sale_ok.raw_value" class="pd-dcard-badge" title="Not sold">Not sold</span>
+                            </div>
+                            <div class="pd-dcard-id">
+                                <div class="pd-dcard-name">
+                                    <field name="is_favorite" widget="boolean_favorite" nolabel="1"/>
+                                    <field name="name" class="pd-dcard-title"/>
+                                </div>
+                                <div t-if="record.default_code.raw_value" class="pd-dcard-ref">
+                                    <field name="default_code"/>
+                                </div>
+                                <div t-if="record.categ_id.raw_value" class="pd-dcard-cat text-truncate">
+                                    <i class="fa fa-folder-o" title="Category"/>
+                                    <field name="categ_id"/>
+                                </div>
+                            </div>
+                            <field name="product_tag_ids" widget="many2many_tags"
+                                   options="{'color_field': 'color'}" class="pd-dcard-tags"/>
+                            <div class="pd-dcard-meta">
+                                <span t-if="record.product_variant_count.raw_value &gt; 1" class="pd-dcard-chip">
+                                    <i class="fa fa-sitemap" title="Variants"/>
+                                    <field name="product_variant_count"/>
+                                    <span>variants</span>
+                                </span>
+                                <span class="pd-dcard-chip pd-dcard-chip--type">
+                                    <span t-esc="record.type.value"/>
+                                </span>
+                            </div>
+                            <div class="pd-dcard-price">
+                                <span class="pd-dcard-price-label">Price</span>
+                                <field name="list_price" widget="monetary"
+                                       options="{'currency_field': 'currency_id'}"/>
+                            </div>
+                            <div class="pd-dcard-actions">
+                                <a type="open" class="pd-dcard-link">View Product <i class="fa fa-long-arrow-right"/></a>
+                                <field name="activity_ids" widget="kanban_activity"/>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Profile page: Odoo's shared product form, laid out as a profile -->
+    <record id="view_product_template_form_profile" model="ir.ui.view">
+        <field name="name">product.template.form.modern.profile</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_only_form_view"/>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="attributes">
+                <attribute name="class" add="pd-profile" separator=" "/>
+            </xpath>
+            <xpath expr="//div[hasclass('oe_title')]/h1" position="after">
+                <widget name="pd_profile_meta"/>
+                <widget name="pd_profile_actions"/>
+            </xpath>
+            <!-- section 1, left: image, name, meta, Sales / POS / Purchase in one panel -->
+            <xpath expr="//field[@name='image_1920']" position="before">
+                <div name="pd_profile_hero" class="pd-profile-hero"/>
+            </xpath>
+            <xpath expr="//div[@name='pd_profile_hero']" position="inside">
+                <xpath expr="//field[@name='image_1920']" position="move"/>
+                <xpath expr="//div[hasclass('oe_title')]" position="move"/>
+                <xpath expr="//div[@name='options']" position="move"/>
+            </xpath>
+            <!-- section 1, right: price, cost, taxes, category, reference… (Odoo's own
+                 group, moved out of General Information, every field still editable) -->
+            <xpath expr="//div[@name='pd_profile_hero']" position="after">
+                <group name="pd_profile_details" class="pd-profile-details"/>
+            </xpath>
+            <xpath expr="//group[@name='pd_profile_details']" position="inside">
+                <xpath expr="//group[@name='group_standard_price']" position="move"/>
+            </xpath>
+            <xpath expr="//notebook" position="attributes">
+                <attribute name="class" add="pd-profile-tabs" separator=" "/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- The same profile page for one product variant (product.product inherits
+         product.template's form directly, not the template-only form above). -->
+    <record id="view_product_product_form_profile" model="ir.ui.view">
+        <field name="name">product.product.form.modern.profile</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_normal_form_view"/>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="attributes">
+                <attribute name="class" add="pd-profile" separator=" "/>
+            </xpath>
+            <xpath expr="//div[hasclass('oe_title')]/h1" position="after">
+                <widget name="pd_profile_meta"/>
+                <widget name="pd_profile_actions"/>
+            </xpath>
+            <!-- section 1, left: image, name, meta, Sales / POS / Purchase in one panel -->
+            <xpath expr="//field[@name='image_1920']" position="before">
+                <div name="pd_profile_hero" class="pd-profile-hero"/>
+            </xpath>
+            <xpath expr="//div[@name='pd_profile_hero']" position="inside">
+                <xpath expr="//field[@name='image_1920']" position="move"/>
+                <xpath expr="//div[hasclass('oe_title')]" position="move"/>
+                <xpath expr="//div[@name='options']" position="move"/>
+            </xpath>
+            <!-- section 1, right: price, cost, taxes, category, reference… (Odoo's own
+                 group, moved out of General Information, every field still editable) -->
+            <xpath expr="//div[@name='pd_profile_hero']" position="after">
+                <group name="pd_profile_details" class="pd-profile-details"/>
+            </xpath>
+            <xpath expr="//group[@name='pd_profile_details']" position="inside">
+                <xpath expr="//group[@name='group_standard_price']" position="move"/>
+            </xpath>
+            <xpath expr="//notebook" position="attributes">
+                <attribute name="class" add="pd-profile-tabs" separator=" "/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

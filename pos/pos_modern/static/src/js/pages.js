@@ -4,7 +4,7 @@ import { user } from "@web/core/user";
 import { useBus } from "@web/core/utils/hooks";
 import { ListPage as KitListPage, loadViewIds as kitLoadViewIds, openFullForm } from "@modern_theme/js/app_kit/list_page";
 import { usePinApp } from "./app_context";
-import { CategoryDrawer, CustomerDrawer, ProductDrawer, ShopDrawer, openQuickDrawer } from "./drawer";
+import { CategoryDrawer, ProductDrawer, ShopDrawer, openQuickDrawer } from "./drawer";
 
 export { openFullForm };
 
@@ -145,7 +145,7 @@ class PaymentsPage extends ListPage {
     }
 }
 
-// ------------------------------------------------------------------ catalog & customers
+// ------------------------------------------------------------------ catalog (customers: Modern Contacts)
 class ProductsPage extends ListPage {
     static title = _t("Products");
     static resModel = "product.template";
@@ -161,21 +161,6 @@ class ProductsPage extends ListPage {
     }
     get context() {
         return { default_available_in_pos: true, create_variant_never: "no_variant" };
-    }
-}
-
-class CustomersPage extends ListPage {
-    static title = _t("Customers");
-    static resModel = "res.partner";
-    static prefix = "customer";
-    static types = ["kanban", "list"];
-    static icon = "fa-address-book-o";
-    static newLabel = _t("New customer");
-    static createDrawer = CustomerDrawer;
-    static emptyTitle = _t("Add your first customer");
-    static emptyText = _t("Customers can be picked at the register, for invoices, loyalty and their history.");
-    get context() {
-        return { search_default_customer: 1, res_partner_search_mode: "customer", default_customer_rank: 1 };
     }
 }
 
@@ -199,5 +184,4 @@ actions.add("pos_modern.ongoing", OngoingPage);
 actions.add("pos_modern.sessions", SessionsPage);
 actions.add("pos_modern.payments", PaymentsPage);
 actions.add("pos_modern.products", ProductsPage);
-actions.add("pos_modern.customers", CustomersPage);
 actions.add("pos_modern.categories", CategoriesPage);

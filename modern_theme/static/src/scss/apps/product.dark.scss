@@ -1,0 +1,15 @@
+// Modern Theme — product_modern: dark values of the app tokens (Modern Theme app kit).
+
+@include mt-app-tokens-dark(pd);
+
+// Product images are drawn for light paper: keep a neutral tile instead of the
+// tinted one, so transparent cut-outs stay readable in dark mode.
+html[data-mt-theme] .o_web_client .o_pd.o_pd_directory_page {
+    .pd-dcard-media {
+        background: linear-gradient(180deg, var(--mt-muted), var(--mt-card));
+    }
+    .pd-dcard-media img,
+    .pd-dcard-img {
+        background: #fff !important;
+    }
+}

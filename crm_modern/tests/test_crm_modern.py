@@ -29,7 +29,7 @@ class TestCrmModern(TransactionCase):
     def test_client_actions_and_menus(self):
         for xmlid in ('pipeline', 'leads', 'activities', 'campaigns', 'campaign', 'salespeople',
                       'teams', 'stages', 'activity_types', 'activity_plans', 'tags', 'lost_reasons', 'record',
-                      'team', 'customers', 'users'):
+                      'team', 'users'):
             action = self.env.ref(f'crm_modern.action_{xmlid}')
             self.assertEqual(action.tag, f'crm_modern.{xmlid}')
         users_menu = self.env.ref('crm_modern.menu_users')

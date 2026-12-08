@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mrp_production_form_view_floor" model="ir.ui.view">
+        <field name="name">mrp.production.form.floor</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/field[@name='state']" position="before">
+                <button name="action_floor_transfer" type="object" string="Internal Transfer"
+                        invisible="state not in ('confirmed', 'progress', 'to_close') or floor_pick_pending"/>
+                <button name="action_floor_tracking" type="object" string="Order Tracking" invisible="state == 'draft'"/>
+            </xpath>
+            <xpath expr="//label[@name='bom_label']" position="before">
+                <field name="floor_sale_order_id" options="{'no_create': True}" readonly="state in ('done', 'cancel')"/>
+                <field name="location_src_id" string="Section" groups="stock.group_stock_multi_locations"
+                       options="{'no_create': True}" readonly="state != 'draft'"
+                       help="Components Location: the section where this production order starts. Its raw materials are issued there; Section Transfers move it on."/>
+                <field name="floor_where" invisible="state in ('draft', 'cancel')"/>
+                <field name="floor_pick_pending" invisible="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="mrp_production_tree_view_floor" model="ir.ui.view">
+        <field name="name">mrp.production.list.floor</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_tree_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='product_id']" position="after">
+                <field name="floor_sale_order_id" optional="show"/>
+                <field name="floor_where" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="mrp_production_kanban_view_floor" model="ir.ui.view">
+        <field name="name">mrp.production.kanban.floor</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_kanban_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//footer" position="before">
+                <div class="small text-muted" invisible="not floor_sale_order_id">
+                    <field name="floor_sale_order_id"/>
+                    <span invisible="not floor_partner_id"> — <field name="floor_partner_id"/></span>
+                </div>
+                <div class="small mb-1"><field name="floor_where"/></div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_mrp_production_filter_floor" model="ir.ui.view">
+        <field name="name">mrp.production.search.floor</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.view_mrp_production_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='product_id']" position="after">
+                <field name="floor_sale_order_id"/>
+                <field name="location_src_id" string="Section"/>
+            </xpath>
+            <xpath expr="//search" position="inside">
+                <group>
+                    <filter name="group_section" string="Section" context="{'group_by': 'location_src_id'}"/>
+                    <filter name="group_floor_order" string="Order" context="{'group_by': 'floor_sale_order_id'}"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Floor Board: the open production orders, one column per section (Odoo's own kanban) -->
+
+    <record id="action_floor_tracking" model="ir.actions.client">
+        <field name="name">Order Tracking</field>
+        <field name="tag">mrp_modern.tracking</field>
+        <field name="path">floor-tracking</field>
+    </record>
+</odoo>

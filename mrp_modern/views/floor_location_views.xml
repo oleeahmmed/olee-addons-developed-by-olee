@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_floor_section_list" model="ir.ui.view">
+        <field name="name">stock.location.floor.section.list</field>
+        <field name="model">stock.location</field>
+        <field name="priority">95</field>
+        <field name="arch" type="xml">
+            <list string="Production Sections" editable="bottom">
+                <header>
+                    <button name="action_floor_enable_two_steps" type="object" string="Turn on raw material issue"
+                            class="btn-secondary" display="always"/>
+                </header>
+                <field name="floor_sequence" widget="handle"/>
+                <field name="name" string="Section"/>
+                <field name="location_id" string="Inside" options="{'no_create': True}"/>
+                <field name="warehouse_id" optional="show"/>
+                <field name="floor_production_count" string="Production orders here"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="usage" column_invisible="True"/>
+                <field name="floor_section" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_floor_section" model="ir.actions.act_window">
+        <field name="name">Production Sections</field>
+        <field name="res_model">stock.location</field>
+        <field name="path">floor-sections</field>
+        <field name="view_mode">list</field>
+        <field name="domain">[('floor_section', '=', True)]</field>
+        <field name="context">{'default_floor_section': True, 'default_usage': 'internal'}</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('view_floor_section_list')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add your sections</p>
+            <p>One per floor or department: Electroplating, DTM Coating, Printing, Packing… Each one is a stock
+               location inside Pre-Production, so Odoo's raw material issue (Pick Components) can bring the
+               components of a production order straight to the section where it starts.</p>
+        </field>
+    </record>
+
+    <record id="view_location_form_floor" model="ir.ui.view">
+        <field name="name">stock.location.form.floor</field>
+        <field name="model">stock.location</field>
+        <field name="inherit_id" ref="stock.view_location_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='usage']" position="after">
+                <field name="floor_section" invisible="usage != 'internal'"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -66,6 +66,8 @@ html[data-mt-theme] .o_web_client .o_action_manager > .o_cu.o_cu_directory_page 
         min-height: 0 !important;
         overflow: visible !important;
     }
+    // the board's rounded bottom corners: clip (not a scroll box, sticky still works)
+    .cu-native > .o_view_controller > .o_content { overflow: clip !important; }
     .cu-native > .o_view_controller > .o_control_panel {
         position: sticky;
         top: 0;
@@ -73,7 +75,16 @@ html[data-mt-theme] .o_web_client .o_action_manager > .o_cu.o_cu_directory_page 
         background: var(--mt-card);
     }
     .cu-native .o_list_renderer { overflow: visible !important; }
-    .cu-native .o_list_renderer thead th { top: var(--cu-cp-h, 3.5rem); }
+    // Odoo makes <thead> sticky and gives every <th> position: relative (column
+    // resizer): the offset belongs on the thead, a `top` on th only shifted the
+    // header row down over the first record.
+    .cu-native .o_list_renderer thead { top: var(--cu-cp-h, 3.5rem); z-index: 2; }
+    .cu-native .o_list_renderer thead th { top: auto !important; }
+
+    @media (max-width: 767.98px) {
+        .cu-native > .o_view_controller > .o_control_panel { position: static; }
+        .cu-native .o_list_renderer thead { top: 0; }
+    }
 }
 
 // ---------------------------------------------------------------- header

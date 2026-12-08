@@ -13,3 +13,138 @@
 
 // The Sales Teams page uses the Modern CRM Sales Teams design: its o_cm_team_kanban
 // card and cm-tc-* styles live with the rest of the CRM styles in apps/crm.scss.
+
+// ===========================================================================
+// Quotations / Sales Orders pages: purpose + summary tiles over Odoo's own views
+//
+//   (▤) Quotations
+//       Offers waiting for the customer — send, follow up, confirm
+//   ┌ All open ─┐ ┌ To send ──┐ ┌ Waiting ──┐ ┌ Expire 7d ┐ ┌ Expired ──┐   tiles = filters
+//   │ 12        │ │ 4         │ │ 6         │ │ 2         │ │ 1         │
+//   │ ৳ 48,200  │ │ ৳ 9,100   │ │ ৳ 31,000  │ │ ৳ 5,400   │ │ ৳ 2,700   │
+//   └───────────┘ └───────────┘ └───────────┘ └───────────┘ └───────────┘
+//   ┌ Odoo's control panel + list / kanban / pivot … ─────────────────────────┐
+// ===========================================================================
+$sp-line: unquote("color-mix(in srgb, var(--mt-border) 80%, transparent)");
+
+html[data-mt-theme] .o_web_client .mt-sales-page:not(#mt-sp) {
+    > [class*="-container--native"] { display: flex !important; flex-direction: column; min-height: 0; }
+    > [class*="-container--native"] > [class*="-native"] { flex: 1 1 auto; height: auto !important; min-height: 0; }
+
+    .mt-sales-head {
+        flex: 0 0 auto;
+        display: grid;
+        gap: 0.875rem;
+        padding: 1rem 1rem 0.125rem;
+        @media (max-width: 767.98px) { padding: 0.75rem 0.5rem 0; gap: 0.625rem; }
+    }
+    .mt-sales-title {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        min-width: 0;
+        h1 { margin: 0; font-size: 1.375rem; font-weight: 750; letter-spacing: -0.02em; line-height: 1.2; color: var(--mt-foreground); }
+        p { margin: 0.125rem 0 0; font-size: 0.8125rem; color: var(--mt-muted-foreground); }
+    }
+    .mt-sales-icon {
+        display: grid;
+        place-items: center;
+        flex: 0 0 2.625rem;
+        width: 2.625rem;
+        height: 2.625rem;
+        border-radius: 0.75rem;
+        background: var(--mt-foreground);
+        font-size: 1rem;
+        color: var(--mt-card);
+    }
+    .mt-sales-tiles {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+        gap: 0.625rem;
+        @media (max-width: 575.98px) {
+            display: flex;
+            overflow-x: auto;
+            scrollbar-width: none;
+            &::-webkit-scrollbar { display: none; }
+            > .mt-sales-tile { flex: 0 0 9.5rem; }
+        }
+    }
+    .mt-sales-tile {
+        --tile: var(--mt-foreground);
+        position: relative;
+        display: grid;
+        gap: 0.0625rem;
+        min-width: 0;
+        padding: 0.75rem 0.875rem 0.8125rem;
+        border: 1px solid $sp-line;
+        border-radius: 0.875rem;
+        background: var(--mt-card);
+        text-align: left;
+        color: var(--mt-foreground);
+        cursor: pointer;
+        transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+
+        &.mt-sales-tile--muted { --tile: var(--mt-muted-foreground); }
+        &.mt-sales-tile--info { --tile: var(--mt-info, #2563eb); }
+        &.mt-sales-tile--warning { --tile: var(--mt-warning, #d97706); }
+        &.mt-sales-tile--danger { --tile: var(--mt-destructive, #dc2626); }
+        &.mt-sales-tile--success { --tile: var(--mt-success, #16a34a); }
+
+        .mt-sales-tile-label {
+            display: flex;
+            align-items: center;
+            gap: 0.4375rem;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--mt-muted-foreground);
+            .fa {
+                display: grid;
+                place-items: center;
+                flex: 0 0 1.5rem;
+                width: 1.5rem;
+                height: 1.5rem;
+                border-radius: 0.4375rem;
+                background: color-mix(in srgb, var(--tile) 12%, var(--mt-card));
+                font-size: 0.6875rem;
+                color: var(--tile);
+            }
+        }
+        strong { margin-top: 0.375rem; font-size: 1.5rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+        small { min-height: 1.125rem; font-size: 0.75rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--mt-muted-foreground); }
+
+        &:hover { border-color: color-mix(in srgb, var(--mt-foreground) 22%, var(--mt-border)); }
+        &:active { transform: scale(0.99); }
+        &:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--mt-focus-ring, color-mix(in srgb, var(--mt-ring) 30%, transparent)); }
+        &.is-on {
+            border-color: var(--tile);
+            box-shadow: 0 0 0 1px var(--tile), 0 10px 22px -18px color-mix(in srgb, var(--tile) 90%, transparent);
+            &::after {
+                content: "";
+                position: absolute;
+                top: 0.75rem;
+                right: 0.75rem;
+                width: 0.5rem;
+                height: 0.5rem;
+                border-radius: 999px;
+                background: var(--tile);
+            }
+        }
+    }
+}
+
+// ===========================================================================
+// Quotation / sales order form: the details card
+// ===========================================================================
+$sm-form: 'html[data-mt-theme] .o_web_client .o_form_view.o_sale_order:not(#sm-so)';
+
+#{$sm-form} {
+    // ---- details card: every field fills its column
+    .o_form_sheet > .o_group {
+        .o_field_widget:not(.o_field_boolean):not(.o_field_radio) { width: 100%; }
+        .o_field_many2one .o_input, .o_field_widget > .o_input { width: 100%; }
+    }
+}

@@ -1980,3 +1980,1006 @@ html:has(.o_ps.ps-focus) .o_action_manager { overflow: hidden; }
     }
     .o_ps.ps-pos.ps3.ps-layout-cart .ps-cart > .ps-cart-foot { max-height: 74%; gap: 0.5rem; padding-block: 0.625rem; }
 }
+
+// ============================================================================ counter v4: the till
+// One page does the whole sale: tap or scan products on the left; on the right the bill,
+// one row of bill actions (Hold · Drafts · Return · Note · Clear) and the till — an ink
+// panel with the total, the method, what was handed over, the change, and one green
+// "Review & pay". Every bill then opens the review step (PayConfirm) and is saved and
+// printed only once the cashier confirms it.
+//
+//   ┌ app bar ─────────────────────────────────────────────────────────────────────┐
+//   ├──────────────────────────────────────────────┬───────────────────────────────┤
+//   │ ┌ products ─────────────────────────────────┐│ ┌ order #11 ─────── scan… ──┐ │
+//   │ │ search                                F2  ││ │ lines (scroll)             │ │
+//   │ │ (All 11) (Drinks 3) (Grocery 3) …         ││ │ customer · table           │ │
+//   │ │ ┌────┐ ┌────┐ ┌────┐ ┌────┐               ││ │ Hold Drafts Return Note ✕  │ │
+//   │ │ │    │ │    │ │    │ │    │               ││ │ ╔ till (ink) ════════════╗ │ │
+//   │ │ └────┘ └────┘ └────┘ └────┘               ││ │ ║ Grand total   ৳ 150.00 ║ │ │
+//   │ │                                           ││ │ ║ [Cash] [bKash] [Card]  ║ │ │
+//   │ │                                           ││ │ ║ Received   [   500   ] ║ │ │
+//   │ │                                           ││ │ ║ Give back       350.00 ║ │ │
+//   │ │                                           ││ │ ║ [   Review & pay    ]  ║ │ │
+//   │ └───────────────────────────────────────────┘│ └───────────────────────────┘ │
+//   └──────────────────────────────────────────────┴───────────────────────────────┘
+// :not(#ps-v4) gives an id's weight, so these rules win over the layers above.
+
+$v4: '.o_ps.ps-pos.ps3:not(#ps-v4)';
+$v4-line: unquote("color-mix(in srgb, var(--mt-border) 80%, transparent)");
+// on the ink till: the page colour reads as "ink's paper"
+$v4-on: var(--mt-card);
+$v4-on-soft: unquote("color-mix(in srgb, var(--mt-card) 62%, transparent)");
+$v4-glass: unquote("color-mix(in srgb, var(--mt-card) 9%, transparent)");
+$v4-glass-line: unquote("color-mix(in srgb, var(--mt-card) 16%, transparent)");
+
+#{$v4} {
+    background: color-mix(in srgb, var(--mt-muted) 70%, var(--mt-background));
+
+    // ---- two cards side by side, a little air around them
+    .ps2-body {
+        gap: 0.75rem;
+        padding: 0.75rem;
+        grid-template-columns: minmax(0, 1fr) clamp(23rem, 29vw, 28.5rem);
+    }
+    .ps2-body > .ps-pos-main,
+    .ps2-body > .ps-cart {
+        border: 1px solid $v4-line !important;
+        border-radius: 1.25rem;
+        background: var(--mt-card);
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .ps2-body > .ps-pos-main { padding: 0.875rem 0.875rem 0; }
+
+    // ---- products: quieter search, ink chips, tiles that show what is on the bill
+    .ps-shelf-search {
+        border-color: transparent;
+        background: color-mix(in srgb, var(--mt-muted) 75%, var(--mt-card));
+        box-shadow: none;
+        &:focus-within { background: var(--mt-card); border-color: var(--mt-ring); }
+    }
+    .ps-cat:not(.is-on) { border-color: transparent; background: color-mix(in srgb, var(--mt-muted) 75%, var(--mt-card)); }
+    .ps-cat:hover:not(.is-on) { background: var(--mt-muted); border-color: transparent; }
+    .ps-prod {
+        border-color: $v4-line;
+        box-shadow: none;
+        &:hover { transform: translateY(-1px); }
+        &.is-in { border-color: var(--mt-foreground); box-shadow: 0 0 0 1px var(--mt-foreground); }
+    }
+    .ps-prod-qty { background: var(--mt-foreground); color: var(--mt-card); }
+    .ps-prod-price { font-size: 0.9375rem; font-weight: 750; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+
+    // ---- order rail
+    .ps-cart { overflow: hidden; }
+    .ps-cart-top { padding: 0.75rem 0.875rem; border-bottom-color: $v4-line; background: transparent; }
+    .ps-cart-title strong { font-size: 1.125rem; font-weight: 750; letter-spacing: -0.01em; }
+    .ps-billadd {
+        border-color: transparent;
+        background: color-mix(in srgb, var(--mt-muted) 75%, var(--mt-card));
+        &:focus-within { background: var(--mt-card); border-color: var(--mt-ring); }
+    }
+    .ps-cart-foot {
+        gap: 0.625rem;
+        padding: 0.625rem 0.75rem 0.75rem;
+        border-top-color: $v4-line;
+        background: transparent;
+    }
+
+    // ---- the bill's actions: one even row, icon over label
+    .ps-bp { gap: 0.625rem; }
+    .ps-cart-actions {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+        gap: 0.25rem;
+        padding: 0.25rem;
+        border-radius: 0.875rem;
+        background: color-mix(in srgb, var(--mt-muted) 75%, var(--mt-card));
+    }
+    .ps-act {
+        position: relative;
+        flex-direction: column;
+        gap: 0.1875rem;
+        height: 3.125rem;
+        min-height: 0;
+        padding: 0 0.25rem;
+        border: 0;
+        border-radius: 0.6875rem;
+        background: transparent;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        color: var(--mt-muted-foreground);
+        transition: background-color 0.15s, color 0.15s;
+        .fa { font-size: 0.9375rem; color: var(--mt-foreground); }
+        &:hover:not(:disabled) { background: var(--mt-card); color: var(--mt-foreground); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); }
+        &.is-on { background: var(--mt-card); color: var(--mt-foreground); box-shadow: 0 0 0 1px var(--mt-foreground); }
+        &:disabled { opacity: 0.4; }
+        &.ps-act--danger:hover:not(:disabled) { color: var(--mt-destructive); .fa { color: var(--mt-destructive); } }
+    }
+    .ps-act-badge {
+        position: absolute;
+        top: 0.3125rem;
+        right: calc(50% - 1.125rem);
+        min-width: 1rem;
+        height: 1rem;
+        padding: 0 0.25rem;
+        border-radius: 999px;
+        background: var(--mt-warning);
+        font-size: 0.625rem;
+        font-weight: 750;
+        line-height: 1rem;
+        color: #fff;
+    }
+
+    // ---- the till: one ink panel from the total to the button
+    .ps-till {
+        display: grid;
+        gap: 0.625rem;
+        padding: 0.875rem;
+        border-radius: 1.125rem;
+        background: var(--mt-foreground);
+        color: $v4-on;
+        box-shadow: 0 18px 32px -22px rgba(15, 23, 42, 0.65);
+
+        .ps-input, input {
+            border: 1px solid $v4-glass-line !important;
+            background: $v4-glass !important;
+            color: $v4-on !important;
+            box-shadow: none !important;
+            &::placeholder { color: $v4-on-soft; }
+            &:focus { border-color: $v4-on !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--mt-card) 18%, transparent) !important; }
+        }
+        label > span, .ps-bp-rest > span { color: $v4-on-soft !important; }
+    }
+    .ps-bp--empty .ps-till { display: none; }
+
+    // summary: one quiet line of small figures
+    .ps-till .ps-bp-sum {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.125rem 1rem;
+        margin: 0;
+        > div { display: flex; align-items: center; gap: 0.375rem; font-size: 0.75rem; color: $v4-on-soft; }
+        dt { display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 500; color: $v4-on-soft; }
+        dd { margin: 0; font-weight: 650; color: $v4-on; font-variant-numeric: tabular-nums; }
+        .ps-sum-disc dd { color: color-mix(in srgb, var(--mt-success) 55%, var(--mt-card)); }
+    }
+    .ps-till .ps-bp-pct { width: 2.75rem; height: 1.375rem; padding: 0 0.375rem; border-radius: 0.375rem; font-size: 0.6875rem; }
+    .ps-till .ps-bp-pct-unit { color: $v4-on-soft; }
+
+    // the total: the one big number on the screen
+    .ps-till .ps-bp-total {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        padding: 0.375rem 0 0.625rem;
+        border: 0;
+        border-bottom: 1px dashed $v4-glass-line;
+        border-radius: 0;
+        background: transparent;
+        color: $v4-on;
+        span { font-size: 0.8125rem; font-weight: 600; opacity: 1; color: $v4-on-soft; small { color: $v4-on-soft; } }
+        strong { font-size: 2.125rem; font-weight: 800; line-height: 1; letter-spacing: -0.035em; color: $v4-on; }
+        &.is-back { background: transparent; strong { color: color-mix(in srgb, var(--mt-destructive) 70%, var(--mt-card)); } }
+    }
+
+    // methods: glass buttons, the chosen one in paper
+    .ps-till .ps-bp-methods { grid-template-columns: repeat(auto-fit, minmax(4.75rem, 1fr)); gap: 0.3125rem; }
+    .ps-till .ps-bp-method {
+        height: 2.375rem;
+        border: 1px solid $v4-glass-line;
+        border-radius: 0.6875rem;
+        background: $v4-glass;
+        font-size: 0.8125rem;
+        color: $v4-on;
+        box-shadow: none;
+        .fa { color: $v4-on-soft; }
+        &:hover:not(.is-on) { background: color-mix(in srgb, var(--mt-card) 16%, transparent); border-color: $v4-glass-line; }
+        &.is-on { border-color: $v4-on; background: $v4-on; color: var(--mt-foreground); box-shadow: none; .fa { color: var(--mt-foreground); } }
+    }
+
+    // received + TrxID side by side, quick notes under them
+    .ps-bp-entry { display: grid; gap: 0.5rem; }
+    .ps-till .ps-bp-received {
+        gap: 0.625rem;
+        span { font-size: 0.8125rem; }
+        input { height: 2.75rem; border-radius: 0.75rem; font-size: 1.25rem; font-weight: 750; text-align: right; }
+    }
+    .ps-till .ps-bp-ref .ps-input { height: 2.375rem; border-radius: 0.625rem; }
+    .ps-till .ps-bp-notes { gap: 0.3125rem; }
+    .ps-till .ps-chip {
+        height: 1.875rem;
+        padding: 0 0.6875rem;
+        border: 1px solid $v4-glass-line;
+        border-radius: 999px;
+        background: transparent;
+        font-size: 0.75rem;
+        font-weight: 650;
+        color: $v4-on;
+        &:hover { background: $v4-glass; }
+        &.is-on { border-color: $v4-on; background: $v4-on; color: var(--mt-foreground); }
+        &.ps-chip--due { border-color: color-mix(in srgb, var(--mt-warning) 60%, transparent); color: color-mix(in srgb, var(--mt-warning) 70%, var(--mt-card)); }
+        &.ps-chip--due.is-on { background: var(--mt-warning); color: #fff; }
+    }
+
+    // change / due / rest: a tinted line on the ink
+    .ps-till .ps-bp-change {
+        align-items: center;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.75rem;
+        background: color-mix(in srgb, var(--mt-success) 24%, transparent);
+        span, strong { color: color-mix(in srgb, var(--mt-success) 45%, var(--mt-card)); }
+        strong { font-size: 1.25rem; }
+        &.is-due { background: color-mix(in srgb, var(--mt-warning) 24%, transparent); span, strong { color: color-mix(in srgb, var(--mt-warning) 45%, var(--mt-card)); } }
+        &.is-rest { background: color-mix(in srgb, var(--mt-info) 24%, transparent); span, strong { color: color-mix(in srgb, var(--mt-info) 45%, var(--mt-card)); } }
+    }
+    .ps-till .ps-bp-hint { border: 0; background: color-mix(in srgb, var(--mt-warning) 20%, transparent); color: color-mix(in srgb, var(--mt-warning) 45%, var(--mt-card)); }
+    .ps-till .ps-error { margin: 0; padding: 0.5rem 0.75rem; border-radius: 0.625rem; background: color-mix(in srgb, var(--mt-destructive) 26%, transparent); color: color-mix(in srgb, var(--mt-destructive) 35%, var(--mt-card)); font-size: 0.8125rem; }
+    .ps-till .ps-hook-pay-tender:empty { display: none; }
+
+    // the one green button
+    // stays in sight at the foot of the rail while the till scrolls (narrow screens)
+    .ps-till .ps-paybtn {
+        position: sticky;
+        bottom: 0;
+        z-index: 2;
+        justify-content: center;
+        min-height: 3.375rem;
+        margin-top: 0.125rem;
+        padding: 0 1rem;
+        border-radius: 0.875rem;
+        background: var(--mt-success, #16a34a);
+        color: #fff;
+        box-shadow: 0 10px 22px -14px color-mix(in srgb, var(--mt-success, #16a34a) 90%, transparent);
+        &.is-due { background: var(--mt-warning); box-shadow: none; }
+        &.is-back { background: var(--mt-destructive); }
+        &:focus-visible { outline: 3px solid $v4-on; outline-offset: 2px; }
+    }
+    .ps-till .ps-paybtn-label {
+        justify-items: center;
+        text-align: center;
+        font-size: 1.0625rem;
+        font-weight: 750;
+        small { font-size: 0.6875rem; font-weight: 500; opacity: 0.85; }
+    }
+    // the amount is the till's total, right above
+    .ps-till .ps-paybtn-amount { display: none; }
+
+    .ps-bp-note { padding: 0 0.125rem; }
+
+    // ---- bill layout: the same till under the bill table
+    &.ps-layout-bill .ps2-body > .ps-pos-main { border-left: 1px solid $v4-line; }
+}
+
+// ---- short screens: the till tightens so the bill lines keep their room
+@media (max-height: 900px) {
+    #{$v4} {
+        .ps-till { gap: 0.5rem; padding: 0.75rem; }
+        .ps-till .ps-bp-total strong { font-size: 1.75rem; }
+        .ps-till .ps-paybtn { min-height: 3rem; }
+        .ps-act { height: 2.75rem; }
+    }
+}
+
+// ---- phones: no frame, the panels fill the screen
+@media (max-width: 767.98px) {
+    #{$v4} {
+        .ps2-body { gap: 0; padding: 0; }
+        .ps2-body > .ps-pos-main, .ps2-body > .ps-cart { border: 0 !important; border-radius: 0; box-shadow: none; }
+    }
+}
+
+// ============================================================================ review & confirm (every bill)
+#{$v4} {
+    .ps-confirm {
+        gap: 0.75rem;
+        width: unquote("min(30rem, calc(100vw - 2rem))");
+        padding: 1.25rem;
+        border-color: $v4-line;
+        border-radius: 1.375rem;
+    }
+    .ps-confirm-head h2 { font-size: 1.1875rem; letter-spacing: -0.01em; }
+    .ps-confirm-lines {
+        display: grid;
+        max-height: 13.5rem;
+        margin: 0;
+        padding: 0.25rem 0.875rem;
+        overflow: auto;
+        border-radius: 0.875rem;
+        background: color-mix(in srgb, var(--mt-muted) 60%, var(--mt-card));
+        list-style: none;
+        li {
+            display: flex;
+            align-items: baseline;
+            gap: 0.5rem;
+            padding: 0.4375rem 0;
+            font-size: 0.875rem;
+            & + li { border-top: 1px dashed $v4-line; }
+            &.is-back { color: var(--mt-destructive); }
+            &.is-extra { color: var(--mt-muted-foreground); }
+        }
+    }
+    .ps-confirm-qty { flex: 0 0 2.25rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--mt-muted-foreground); }
+    .ps-confirm-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; small { color: var(--mt-success); } }
+    .ps-confirm-lines strong { font-variant-numeric: tabular-nums; }
+    .ps-confirm-sum {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 0.25rem 1rem;
+        margin: 0;
+        padding: 0 0.25rem;
+        > div { display: flex; gap: 0.375rem; font-size: 0.8125rem; }
+        dt { font-weight: 500; color: var(--mt-muted-foreground); }
+        dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+    }
+    .ps-confirm-total {
+        padding: 0.875rem 1rem;
+        background: var(--mt-foreground);
+        span { color: $v4-on-soft; }
+        strong { font-size: 2rem; color: $v4-on; }
+    }
+    .ps-confirm-actions {
+        grid-template-columns: minmax(0, 0.8fr) minmax(0, 0.9fr) minmax(0, 1.5fr);
+        .ps-btn { min-height: 3rem; border-radius: 0.875rem; }
+    }
+    .ps-confirm-go {
+        border-color: transparent !important;
+        background: var(--mt-success, #16a34a) !important;
+        color: #fff !important;
+        &:hover:not(:disabled) { filter: brightness(1.06); }
+    }
+    @media (max-width: 479.98px) {
+        .ps-confirm-actions { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); .ps-confirm-go { grid-column: 1 / -1; order: -1; } }
+    }
+}
+
+// ---- wide screens: products | bill | till — the till gets its own column so the
+// bill lines keep the full height (the till hangs on the right edge of the order card)
+@mixin v4-till-column {
+    .ps2-body { grid-template-columns: minmax(0, 1fr) clamp(37rem, 45vw, 48rem); }
+    .ps-cart { position: relative; padding-right: 19.5rem; }
+    .ps-cart-foot > .ps-bp {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 19.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.625rem;
+        padding: 0.75rem;
+        overflow: auto;
+        overscroll-behavior: contain;
+        border-left: 1px solid $v4-line;
+        background: color-mix(in srgb, var(--mt-muted) 35%, var(--mt-card));
+    }
+    .ps-cart-foot > .ps-bp > .ps-till { flex: 1 1 auto; display: flex; flex-direction: column; }
+    .ps-cart-foot > .ps-bp .ps-paybtn { margin-top: auto; position: static; }
+    .ps-bp--empty .ps-till { display: flex; }
+    .ps-bp--empty .ps-till .ps-bp-sum { display: none; }
+    .ps-cart > .ps-cart-foot { max-height: none; overflow: visible; }
+    .ps-cart > .ps-lines, .ps-cart > .ps-cart-empty { flex: 1 1 auto; min-height: 0; }
+    // photo tiles: a little smaller, so three or more fit beside the bill
+    &:is([data-ps-biz="restaurant"], [data-ps-biz="cafe"], [data-ps-biz="fastfood"], [data-ps-biz="bakery"]) {
+        .ps-grid { grid-template-columns: repeat(auto-fill, minmax(8.75rem, 1fr)); gap: 0.625rem; }
+        .ps-prod-img { aspect-ratio: 5 / 4; }
+    }
+    &:is([data-ps-biz="retail"], [data-ps-biz="grocery"]) .ps-grid { grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); }
+}
+@media (min-width: 1280px) {
+    #{$v4}.ps-layout-cart { @include v4-till-column; }
+}
+
+#{$v4} {
+    // the chosen category keeps its ink
+    .ps-cat.is-on { border-color: var(--mt-foreground); background: var(--mt-foreground); color: var(--mt-background); }
+    // customer and table on one line
+    .ps-cart-customer-row { flex-wrap: nowrap; }
+    .ps-cart-customer-row .ps-cart-customer { flex: 1 1 auto; }
+    .ps-cart-customer-row .ps-cart-pick { flex: 0 1 9.5rem; }
+}
+
+// ============================================================================ billing layout: supermarket till
+// Billing design, like a supermarket counter: scan box and the bill table on the left
+// (# · Code · Description · Qty · Unit price · Disc. · Amount); on the right the customer,
+// Hold / Drafts / Return / Note / Clear, then the till — MRP total, VAT, discount, TOTAL,
+// one row per card / mobile / bank / due method (amount + ref no), payable, cash receive,
+// change, and Print bill (review → confirm) beside Void.
+#{$v4}.ps-layout-bill {
+    .ps2-body > .ps-cart { grid-template-columns: minmax(0, 1fr) clamp(24rem, 31vw, 30rem); }
+    .ps-cart-foot { padding: 0.75rem; gap: 0.625rem; background: color-mix(in srgb, var(--mt-muted) 35%, var(--mt-card)); }
+    .ps-billwrap { border-color: $v4-line; }
+    .ps-bill {
+        .ps-bill-code {
+            width: 7.5rem;
+            font-variant-numeric: tabular-nums;
+            font-size: 0.8125rem;
+            color: var(--mt-muted-foreground);
+            white-space: nowrap;
+        }
+        thead th, tbody td { padding-inline: 0.5rem; }
+        tbody td { height: 3rem; }
+        .ps-bill-name { font-size: 0.9375rem; }
+        // like a till printout: code and description, no thumbnails
+        .ps-bill-img { display: none; }
+        .ps-bill-qty { width: 6.75rem; }
+        .ps-bill-num { width: 5.75rem; }
+        .ps-bill-x { width: 2.25rem; }
+    }
+}
+
+#{$v4} .ps-till--tender {
+    gap: 0.5rem;
+
+    // MRP total · VAT · discount: label left, figure right
+    .ps-tt-sum {
+        display: grid;
+        gap: 0.25rem;
+        margin: 0;
+        > div { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; font-size: 0.8125rem; }
+        dt { display: inline-flex; align-items: center; gap: 0.375rem; font-weight: 500; color: $v4-on-soft; }
+        dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; color: $v4-on; }
+    }
+    .ps-tt-total {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        padding: 0.5rem 0 0.625rem;
+        border-top: 1px solid $v4-glass-line;
+        border-bottom: 1px dashed $v4-glass-line;
+        span { display: grid; font-size: 0.875rem; font-weight: 700; letter-spacing: 0.02em; color: $v4-on; small { font-size: 0.6875rem; font-weight: 500; letter-spacing: 0; color: $v4-on-soft; } }
+        strong { font-size: 2rem; font-weight: 800; line-height: 1; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; color: $v4-on; }
+    }
+
+    // tender table: method · amount · ref no
+    .ps-tt {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0 0.25rem;
+        margin: -0.25rem 0 0;
+        thead th {
+            padding: 0 0.25rem;
+            font-size: 0.6875rem;
+            font-weight: 600;
+            color: $v4-on-soft;
+            text-align: left;
+            &.ps-tt-num { text-align: right; }
+        }
+        tbody th { width: 42%; padding: 0; font-weight: 500; }
+        tbody td { padding: 0 0 0 0.25rem; }
+        tbody td:nth-child(2) { width: 30%; }
+    }
+    .ps-tt-name {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4375rem;
+        width: 100%;
+        height: 2.125rem;
+        padding: 0 0.5rem;
+        border: 0;
+        border-radius: 0.5rem;
+        background: transparent;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        text-align: left;
+        color: $v4-on;
+        cursor: pointer;
+        span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .fa { flex: 0 0 auto; width: 1rem; text-align: center; font-size: 0.75rem; color: $v4-on-soft; }
+        &:hover { background: $v4-glass; }
+    }
+    .ps-tt-amount, .ps-tt-ref {
+        width: 100%;
+        height: 2.125rem;
+        padding: 0 0.5rem;
+        border-radius: 0.5rem;
+        font-size: 0.875rem;
+        outline: none;
+    }
+    .ps-tt-amount { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .ps-tt-ref { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    .ps-tt-row.is-set {
+        .ps-tt-name { background: $v4-glass; .fa { color: $v4-on; } }
+        .ps-tt-amount { border-color: color-mix(in srgb, var(--mt-card) 45%, transparent) !important; }
+    }
+    .ps-tt-row.is-due .ps-tt-name { color: color-mix(in srgb, var(--mt-warning) 60%, var(--mt-card)); .fa { color: inherit; } }
+
+    // round off · payable
+    .ps-tt-cash {
+        display: grid;
+        gap: 0.25rem;
+        margin: 0;
+        padding-top: 0.5rem;
+        border-top: 1px solid $v4-glass-line;
+        > div { display: flex; align-items: baseline; justify-content: space-between; font-size: 0.8125rem; }
+        dt { font-weight: 500; color: $v4-on-soft; }
+        dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; color: $v4-on; }
+        .ps-tt-payable {
+            dt { font-weight: 650; color: $v4-on; }
+            dd { font-size: 1.25rem; font-weight: 800; color: color-mix(in srgb, var(--mt-success) 55%, var(--mt-card)); }
+        }
+    }
+
+    // cash receive: the one field the cashier types into most
+    .ps-tt-receive {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        gap: 0.75rem;
+        margin: 0;
+        span { font-size: 0.875rem; font-weight: 650; color: $v4-on !important; }
+        input {
+            height: 2.875rem;
+            border-radius: 0.75rem;
+            border-color: color-mix(in srgb, var(--mt-card) 45%, transparent) !important;
+            font-size: 1.375rem;
+            font-weight: 800;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+    }
+    .ps-tt-change {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.75rem;
+        background: color-mix(in srgb, var(--mt-success) 24%, transparent);
+        span { font-size: 0.875rem; font-weight: 650; }
+        strong { font-size: 1.375rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+        span, strong { color: color-mix(in srgb, var(--mt-success) 45%, var(--mt-card)); }
+        &.is-short {
+            background: color-mix(in srgb, var(--mt-warning) 24%, transparent);
+            span, strong { color: color-mix(in srgb, var(--mt-warning) 45%, var(--mt-card)); }
+        }
+    }
+
+    // Print bill · Void
+    .ps-tt-actions {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.375rem;
+        margin-top: 0.125rem;
+        .ps-paybtn { position: static; margin: 0; }
+        .ps-paybtn-label { display: block; text-align: center; .fa { margin-right: 0.375rem; } small { display: block; } }
+    }
+    .ps-tt-void {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.125rem;
+        min-width: 4.25rem;
+        padding: 0 0.75rem;
+        border: 1px solid $v4-glass-line;
+        border-radius: 0.875rem;
+        background: transparent;
+        font-size: 0.6875rem;
+        font-weight: 650;
+        color: $v4-on-soft;
+        cursor: pointer;
+        .fa { font-size: 0.9375rem; }
+        &:hover:not(:disabled) {
+            border-color: color-mix(in srgb, var(--mt-destructive) 60%, transparent);
+            background: color-mix(in srgb, var(--mt-destructive) 22%, transparent);
+            color: color-mix(in srgb, var(--mt-destructive) 35%, var(--mt-card));
+        }
+        &:disabled { opacity: 0.45; cursor: not-allowed; }
+    }
+}
+
+// narrow: the bill and the till stack (the layout's own breakpoint)
+@media (max-width: 1023.98px) {
+    #{$v4}.ps-layout-bill .ps2-body > .ps-cart { grid-template-columns: minmax(0, 1fr); }
+}
+
+// ============================================================================ billing desk (photo layout)
+//   ┌ Item code / barcode ─────────────┐┌ Customer ─────┐┌ Items ┐   ┌ Order #13 ────────────────────┐
+//   │ ⌕ scan or type…                  ││ name / mobile ││   3   │   │ [Hold invoice][Recall][⟲ ▾]   │
+//   └──────────────────────────────────┘└───────────────┘└───────┘   └───────────────────────────────┘
+//   ┌ #  Code      Description          Qty   Unit price  Disc.  Amount ┐  ┌ till (ink) ─────────────┐
+//   │ 1  2604028   Hand Towel 250P     1.000      110.00     —    110.00 │  │ MRP total · VAT · Disc. │
+//   │                                                                    │  │ TOTAL           110.00  │
+//   │                                                                    │  │ Tender  amount  ref no  │
+//   └────────────────────────────────────────────────────────────────────┘  │ Payable · Cash · Change │
+//   [F2 Scan][F3 Return][F6 Customer][F8 Discount][Note][F10 Reprint]…      │ [ Print bill ]          │
+//                                                                           │ [ Void ]   [ Exit ]     │
+$desk-side: unquote("clamp(24rem, 30vw, 30rem)");
+
+#{$v4}.ps-layout-bill {
+    .ps2-body { padding: 0.75rem; }
+    .ps2-body > .ps-cart {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) $desk-side;
+        grid-template-rows: auto auto minmax(0, 1fr) auto;
+        column-gap: 0.75rem;
+        row-gap: 0;
+        overflow: hidden;
+        border: 0 !important;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+        > * { grid-column: 1; min-width: 0; }
+        > .ps-ol { display: none; }
+        > .ps-cart-top { grid-column: 1 / -1; grid-row: 1; }
+        > .ps-hook-cart-top { grid-row: 2; }
+        > :is(.ps-billwrap, .ps-cart-empty, .ps-lines) { grid-row: 3; }
+        > .ps-desk-keys { grid-row: 4; }
+        > .ps-cart-foot { grid-column: 2; grid-row: 2 / -1; }
+        > :is(.ps-cart-session, .ps-cart-done, .ps-paypanel) { grid-column: 1 / -1; grid-row: 2 / -1; }
+    }
+
+    // ---- header: two cards lined up with the bill and the till under them
+    .ps-cart-top.ps-desk-head {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) $desk-side;
+        align-items: stretch;
+        gap: 0.75rem;
+        margin: 0 0 0.75rem;
+        padding: 0;
+        border: 0;
+        background: transparent;
+    }
+    .ps-desk-main, .ps-desk-side {
+        border: 1px solid $v4-line;
+        border-radius: 1.125rem;
+        background: var(--mt-card);
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .ps-desk-main {
+        display: flex;
+        align-items: flex-end;
+        gap: 0.75rem;
+        min-width: 0;
+        padding: 0.625rem 0.75rem 0.75rem;
+    }
+    .ps-desk-field { display: grid; gap: 0.3125rem; min-width: 0; }
+    .ps-desk-scan { flex: 1 1 auto; }
+    .ps-desk-cust { flex: 0 1 16rem; }
+    .ps-desk-count {
+        flex: 0 0 auto;
+        min-width: 5.5rem;
+        strong {
+            display: grid;
+            place-items: center;
+            height: 2.875rem;
+            padding: 0 0.75rem;
+            border-radius: 0.75rem;
+            background: var(--mt-foreground);
+            font-size: 1.375rem;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            color: var(--mt-card);
+        }
+    }
+    .ps-desk-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        padding-left: 0.125rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--mt-muted-foreground);
+        kbd { padding: 0 0.3125rem; border-radius: 0.25rem; background: var(--mt-muted); font-size: 0.625rem; color: var(--mt-muted-foreground); box-shadow: none; }
+    }
+    .ps-desk-cust {
+        .ps-cust, .ps-cust-search, .or-input { min-height: 2.875rem; border-radius: 0.75rem; }
+        :is(.ps-cust, .ps-cust-search) input { height: 2.75rem; }
+    }
+    .ps-desk-side {
+        display: grid;
+        align-content: space-between;
+        gap: 0.5rem;
+        padding: 0.625rem 0.75rem 0.75rem;
+    }
+    .ps-desk-order {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.375rem;
+        min-height: 1.5rem;
+        font-size: 0.8125rem;
+        color: var(--mt-muted-foreground);
+        strong { font-size: 1.0625rem; font-weight: 750; color: var(--mt-foreground); }
+    }
+    .ps-desk-btns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 0.375rem; }
+    .ps-desk-btns > .o-dropdown, .ps-desk-btns > .dropdown { display: flex; }
+    .ps-desk-btn {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4375rem;
+        width: 100%;
+        height: 2.875rem;
+        min-width: 0;
+        padding: 0 0.75rem;
+        border: 1px solid var(--mt-border);
+        border-radius: 0.75rem;
+        background: var(--mt-card);
+        font-size: 0.8125rem;
+        font-weight: 650;
+        color: var(--mt-foreground);
+        cursor: pointer;
+        transition: background-color 0.15s, border-color 0.15s;
+        span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .fa { color: var(--mt-muted-foreground); }
+        &:hover:not(:disabled) { background: var(--mt-muted); border-color: color-mix(in srgb, var(--mt-foreground) 22%, var(--mt-border)); }
+        &:disabled { opacity: 0.45; cursor: not-allowed; }
+        &.ps-desk-btn--icon { width: 3.5rem; gap: 0.25rem; padding: 0; }
+    }
+    .ps-desk-badge {
+        min-width: 1.25rem;
+        height: 1.25rem;
+        padding: 0 0.3125rem;
+        border-radius: 999px;
+        background: var(--mt-warning);
+        font-size: 0.6875rem;
+        font-weight: 750;
+        line-height: 1.25rem;
+        color: #fff;
+    }
+
+    // ---- the bill
+    .ps-hook-cart-top:not(:empty) { margin: 0 0 0.625rem; }
+    .ps-otype, .ps-cart-block { margin-inline: 0; }
+    .ps-billwrap {
+        margin: 0;
+        border-radius: 1.125rem;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .ps-bill thead th {
+        height: 2.625rem;
+        background: color-mix(in srgb, var(--mt-muted) 70%, var(--mt-card));
+        font-size: 0.75rem;
+        color: var(--mt-foreground);
+    }
+    .ps-bill tbody tr:nth-child(even):not(.is-editing):not(.ps-bill-editrow) td { background: color-mix(in srgb, var(--mt-muted) 22%, var(--mt-card)); }
+    .ps-cart-empty { margin: 0; border-radius: 1.125rem; }
+
+    // ---- function keys under the bill
+    .ps-desk-keys {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+        margin-top: 0.75rem;
+        > button {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4375rem;
+            height: 2.5rem;
+            padding: 0 0.75rem 0 0.5rem;
+            border: 1px solid $v4-line;
+            border-radius: 0.75rem;
+            background: var(--mt-card);
+            font-size: 0.8125rem;
+            font-weight: 600;
+            color: var(--mt-foreground);
+            cursor: pointer;
+            transition: background-color 0.15s, border-color 0.15s;
+            kbd {
+                padding: 0.125rem 0.375rem;
+                border-radius: 0.375rem;
+                background: var(--mt-foreground);
+                font-size: 0.625rem;
+                font-weight: 700;
+                color: var(--mt-card);
+                box-shadow: none;
+            }
+            .fa { width: 1.375rem; text-align: center; color: var(--mt-muted-foreground); }
+            &:hover:not(:disabled) { background: var(--mt-muted); border-color: color-mix(in srgb, var(--mt-foreground) 20%, var(--mt-border)); }
+            &.is-on { border-color: var(--mt-foreground); box-shadow: 0 0 0 1px var(--mt-foreground); }
+            &:disabled { opacity: 0.45; cursor: not-allowed; }
+        }
+        .ps-desk-keys-help { margin-left: auto; }
+    }
+
+    // ---- the till column
+    .ps-cart-foot {
+        align-content: start;
+        gap: 0.625rem;
+        padding: 0;
+        overflow: auto;
+        border: 0;
+        background: transparent;
+    }
+    .ps-cart-customer-row:not(:has(*)) { display: none; }
+    .ps-bp--empty .ps-till { display: grid; }
+    .ps-bp-note { padding: 0.625rem 0.75rem; border: 1px solid $v4-line; border-radius: 0.875rem; background: var(--mt-card); }
+    .ps-till { border-radius: 1.125rem; }
+
+    @media (max-width: 1023.98px) {
+        .ps2-body { padding: 0.5rem; }
+        .ps2-body > .ps-cart { display: flex; flex-direction: column; gap: 0.625rem; overflow: auto; }
+        .ps-cart-top.ps-desk-head { grid-template-columns: minmax(0, 1fr); margin: 0; }
+        .ps-desk-main { flex-wrap: wrap; .ps-desk-scan { flex: 1 1 100%; } .ps-desk-cust { flex: 1 1 12rem; } }
+        .ps-cart-foot { overflow: visible; }
+        .ps-billwrap { overflow: auto; }
+    }
+}
+
+// ---- the open-orders menu of the header
+.o-dropdown--menu.ps-desk-menu {
+    min-width: 19rem;
+    padding: 0.375rem;
+    border-radius: 0.875rem;
+    .dropdown-item { display: flex; align-items: center; gap: 0.5rem; border-radius: 0.5rem; padding: 0.5rem 0.625rem; kbd { margin-left: auto; } }
+}
+.ps-desk-menu-title { padding: 0.375rem 0.625rem 0.25rem; font-size: 0.6875rem; font-weight: 650; color: var(--mt-muted-foreground); }
+.ps-desk-menu-empty { padding: 0.5rem 0.625rem; font-size: 0.8125rem; color: var(--mt-muted-foreground); }
+.ps-desk-menu-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 0.75rem;
+    width: 100%;
+    strong { font-size: 0.8125rem; }
+    small { grid-column: 1; font-size: 0.6875rem; color: var(--mt-muted-foreground); }
+    b { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-variant-numeric: tabular-nums; }
+}
+
+// ============================================================================ scan box suggestions (both designs)
+#{$v4} .ps-billadd {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 2.875rem;
+    padding: 0 0.625rem 0 0.875rem;
+    border: 1px solid transparent;
+    border-radius: 0.75rem;
+    background: color-mix(in srgb, var(--mt-muted) 75%, var(--mt-card));
+    box-shadow: none;
+    > .fa { color: var(--mt-muted-foreground); }
+    > input { flex: 1 1 auto; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font-size: 0.9375rem; color: var(--mt-foreground); }
+    > kbd { padding: 0.125rem 0.375rem; border: 1px solid var(--mt-border); border-radius: 0.3125rem; background: var(--mt-card); font-size: 0.6875rem; color: var(--mt-muted-foreground); box-shadow: none; }
+    &:focus-within { border-color: var(--mt-ring); background: var(--mt-card); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mt-ring) 22%, transparent); }
+    &:not(:focus-within) .ps-ac { display: none; }
+}
+#{$v4} .ps-ac {
+    position: absolute;
+    top: calc(100% + 0.375rem);
+    left: 0;
+    z-index: 40;
+    width: unquote("max(100%, min(36rem, 90vw))");
+    max-height: 26rem;
+    overflow: auto;
+    padding: 0.375rem;
+    border: 1px solid var(--mt-border);
+    border-radius: 1rem;
+    background: var(--mt-card);
+    box-shadow: 0 24px 48px -16px rgba(15, 23, 42, 0.35), 0 2px 6px rgba(15, 23, 42, 0.06);
+    animation: ps-ac-in 0.12s ease-out;
+}
+#{$v4} .ps-ac-row {
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr) auto 1.25rem;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.4375rem 0.625rem 0.4375rem 0.4375rem;
+    border: 0;
+    border-radius: 0.75rem;
+    background: transparent;
+    text-align: left;
+    color: var(--mt-foreground);
+    cursor: pointer;
+    &.is-on { background: color-mix(in srgb, var(--mt-muted) 85%, var(--mt-card)); }
+    &.is-out { opacity: 0.6; }
+    mark { padding: 0; border-radius: 0.1875rem; background: color-mix(in srgb, var(--mt-warning) 32%, transparent); color: inherit; }
+}
+#{$v4} .ps-ac-img {
+    width: 2.75rem;
+    height: 2.75rem;
+    overflow: hidden;
+    border-radius: 0.625rem;
+    background: var(--mt-muted);
+    img { width: 100%; height: 100%; object-fit: cover; }
+    .ps-prod-ph { display: grid; place-items: center; width: 100%; height: 100%; font-size: 0.75rem; font-weight: 700; }
+}
+#{$v4} .ps-ac-text { display: grid; gap: 0.1875rem; min-width: 0; }
+#{$v4} .ps-ac-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.875rem; font-weight: 600; }
+#{$v4} .ps-ac-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.625rem;
+    font-size: 0.75rem;
+    color: var(--mt-muted-foreground);
+}
+#{$v4} .ps-ac-code { font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+#{$v4} .ps-ac-stock--ok { color: var(--mt-muted-foreground); }
+#{$v4} .ps-ac-stock--low { color: color-mix(in srgb, var(--mt-warning) 85%, var(--mt-foreground)); font-weight: 600; }
+#{$v4} .ps-ac-stock--out { color: var(--mt-destructive); font-weight: 600; }
+#{$v4} .ps-ac-in { color: color-mix(in srgb, var(--mt-success) 85%, var(--mt-foreground)); font-weight: 600; .fa { font-size: 0.625rem; } }
+#{$v4} .ps-ac-price { font-size: 0.9375rem; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#{$v4} .ps-ac-enter { visibility: hidden; font-size: 0.75rem; color: var(--mt-muted-foreground); }
+#{$v4} .ps-ac-row.is-on .ps-ac-enter { visibility: visible; }
+#{$v4} .ps-ac-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem 1rem;
+    margin: 0.25rem -0.375rem -0.375rem;
+    padding: 0.5rem 0.875rem;
+    border-top: 1px solid $v4-line;
+    background: color-mix(in srgb, var(--mt-muted) 45%, var(--mt-card));
+    font-size: 0.6875rem;
+    color: var(--mt-muted-foreground);
+    kbd { margin-right: 0.1875rem; padding: 0 0.3125rem; border: 1px solid var(--mt-border); border-radius: 0.25rem; background: var(--mt-card); font-size: 0.625rem; color: var(--mt-foreground); box-shadow: none; }
+}
+#{$v4} .ps-ac-empty {
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+    padding: 1.25rem 1rem;
+    text-align: center;
+    font-size: 0.8125rem;
+    color: var(--mt-muted-foreground);
+    .fa { font-size: 1.125rem; }
+    strong { color: var(--mt-foreground); }
+}
+@keyframes ps-ac-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #{$v4} .ps-ac { animation: none; } }
+
+// ============================================================================ till: discount field, Print · Void · Exit
+#{$v4} .ps-till--tender {
+    .ps-tt-sum .ps-bp-discrow dt { gap: 0.5rem; }
+    .ps-bp-pct {
+        width: 3.5rem !important;
+        height: 1.75rem !important;
+        padding: 0 0.5rem !important;
+        border-radius: 0.5rem !important;
+        font-size: 0.8125rem !important;
+        font-weight: 650;
+        text-align: right;
+    }
+    .ps-bp-pct-unit { margin-left: -0.25rem; font-size: 0.75rem; }
+    .ps-tt-actions {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 0.375rem;
+        .ps-paybtn { grid-column: 1 / -1; min-height: 3.375rem; }
+    }
+    .ps-tt-void, .ps-tt-exit {
+        flex-direction: row;
+        gap: 0.4375rem;
+        height: 2.625rem;
+        min-width: 0;
+        font-size: 0.8125rem;
+        .fa { font-size: 0.8125rem; }
+    }
+    .ps-tt-exit {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 0.75rem;
+        border: 1px solid $v4-glass-line;
+        border-radius: 0.875rem;
+        background: transparent;
+        font-weight: 650;
+        color: $v4-on-soft;
+        cursor: pointer;
+        &:hover:not(:disabled) { background: $v4-glass; color: $v4-on; }
+        &:disabled { opacity: 0.45; cursor: not-allowed; }
+    }
+}
+
+// ============================================================================ review: one big confirm, two quiet choices
+#{$v4} .ps-confirm-actions {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.5rem;
+    .ps-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 2.75rem;
+        padding: 0 0.875rem;
+        border-radius: 0.875rem;
+        font-size: 0.875rem;
+        font-weight: 650;
+        white-space: nowrap;
+        kbd { margin-left: 0.25rem; }
+    }
+    .ps-confirm-go { grid-column: 1 / -1; min-height: 3.375rem; font-size: 1rem; }
+    .ps-confirm-plain, .ps-confirm-back { border: 1px solid var(--mt-border); background: var(--mt-card); color: var(--mt-foreground); }
+    .ps-confirm-plain:hover:not(:disabled), .ps-confirm-back:hover { background: var(--mt-muted); }
+}

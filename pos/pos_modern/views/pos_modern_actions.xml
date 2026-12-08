@@ -31,11 +31,6 @@
         <field name="tag">pos_modern.products</field>
         <field name="path">modern-pos-products</field>
     </record>
-    <record id="action_customers" model="ir.actions.client">
-        <field name="name">Customers</field>
-        <field name="tag">pos_modern.customers</field>
-        <field name="path">modern-pos-customers</field>
-    </record>
     <record id="action_payments" model="ir.actions.client">
         <field name="name">Payments</field>
         <field name="tag">pos_modern.payments</field>

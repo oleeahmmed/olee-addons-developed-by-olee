@@ -15,11 +15,6 @@
         <field name="tag">purchase_modern.to_bill</field>
         <field name="path">modern-purchase-to-bill</field>
     </record>
-    <record id="action_vendors" model="ir.actions.client">
-        <field name="name">Vendors</field>
-        <field name="tag">purchase_modern.vendors</field>
-        <field name="path">modern-purchase-vendors</field>
-    </record>
     <record id="action_products" model="ir.actions.client">
         <field name="name">Products</field>
         <field name="tag">purchase_modern.products</field>

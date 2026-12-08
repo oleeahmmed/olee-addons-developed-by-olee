@@ -13,4 +13,9 @@
     <menuitem id="menu_people" name="People" parent="menu_directory" action="action_people" sequence="3"/>
     <menuitem id="menu_customers" name="Customers" parent="menu_directory" action="action_customers" sequence="4"/>
     <menuitem id="menu_vendors" name="Vendors" parent="menu_directory" action="action_vendors" sequence="5"/>
+
+    <!-- Odoo's own "Contacts" list menu opens the same page as All Contacts -->
+    <record id="contacts.res_partner_menu_contacts" model="ir.ui.menu">
+        <field name="action" ref="action_contacts"/>
+    </record>
 </odoo>

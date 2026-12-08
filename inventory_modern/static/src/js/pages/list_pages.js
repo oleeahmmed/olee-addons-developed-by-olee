@@ -1,5 +1,6 @@
-import { Component, onWillStart, useState } from "@odoo/owl";
+import { Component, onWillStart, useState, xml } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
+import { browser } from "@web/core/browser/browser";
 import { registry } from "@web/core/registry";
 import { user } from "@web/core/user";
 import { useService } from "@web/core/utils/hooks";
@@ -66,7 +67,40 @@ class DeliveriesPage extends TransferPage {
     static emptyText = _t("Deliveries to your customers (or from sales orders) show up here.");
 }
 
+/**
+ * Internal transfers: stock moving between your own places (stores, floors, lines).
+ * Odoo only allows them with "Storage Locations" (stock.group_stock_multi_locations);
+ * without it the page shows how to turn it on instead of an empty, unusable list.
+ */
 class InternalPage extends TransferPage {
+    // inline (no extra asset file): Odoo's own transfer views, or how to turn them on
+    static template = xml`
+    <t t-if="setupState.locations" t-call="modern_theme.AppListPage"/>
+    <div t-else="" class="o_im im-setup">
+        <section class="im-setup-card">
+            <span class="im-setup-icon"><i class="fa fa-exchange" aria-hidden="true"/></span>
+            <h1>Move stock between floors and stores</h1>
+            <p class="im-setup-lead">
+                Send accessories, fabric or semi-finished garments from one place to another, for example
+                Accessories store to Sewing floor, or Cutting floor to Sewing floor. Every move is recorded,
+                so Stock on Hand shows what is on which floor.
+            </p>
+            <ol class="im-setup-steps">
+                <li><strong>Turn on Storage Locations</strong><span>One switch in Inventory settings.</span></li>
+                <li><strong>Add your places</strong><span>One location per store or floor: Accessories store, Cutting, Sewing, Finishing.</span></li>
+                <li><strong>Make a transfer</strong><span>New transfer, choose From and To, add products and quantities, then Validate.</span></li>
+            </ol>
+            <div class="im-setup-actions">
+                <t t-if="setupState.admin">
+                    <button type="button" class="btn btn-primary" t-att-disabled="setupState.busy" t-on-click="turnOnLocations">
+                        <i t-if="setupState.busy" class="fa fa-spinner fa-spin me-1" aria-hidden="true"/>Turn on Storage Locations
+                    </button>
+                    <button type="button" class="btn btn-secondary" t-on-click="openSettings">Open Inventory settings</button>
+                </t>
+                <p t-else="" class="im-setup-note">Ask your administrator to turn on Storage Locations in Inventory settings.</p>
+            </div>
+        </section>
+    </div>`;
     static title = _t("Internal Transfers");
     static subtitle = _t("Moves between your own locations and warehouses");
     static icon = "fa-exchange";
@@ -74,7 +108,36 @@ class InternalPage extends TransferPage {
     static prefix = "internal";
     static code = "internal";
     static emptyTitle = _t("No internal transfer yet");
-    static emptyText = _t("Move stock between locations; it shows up here.");
+    static emptyText = _t(
+        "Move accessories, fabric or semi-finished goods from one store or floor to another: New transfer, choose From and To, add the products, then Validate."
+    );
+
+    setup() {
+        super.setup();
+        this.setupState = useState({ locations: true, admin: false, busy: false });
+        onWillStart(async () => {
+            const [locations, admin] = await Promise.all([
+                user.hasGroup("stock.group_stock_multi_locations"),
+                user.hasGroup("base.group_system"),
+            ]);
+            Object.assign(this.setupState, { locations, admin });
+        });
+    }
+    /** Same as ticking Inventory ▸ Settings ▸ Storage Locations and saving. */
+    async turnOnLocations() {
+        this.setupState.busy = true;
+        try {
+            const [id] = await this.orm.create("res.config.settings", [{ group_stock_multi_locations: true }]);
+            await this.orm.call("res.config.settings", "execute", [[id]]);
+            browser.location.reload();
+        } catch (error) {
+            this.setupState.busy = false;
+            throw error;
+        }
+    }
+    openSettings() {
+        return this.action.doAction("stock.action_stock_config_settings");
+    }
 }
 
 class ProductsPage extends ListPage {

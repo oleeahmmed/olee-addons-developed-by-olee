@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- ===================================================== Floor transfer scan box -->
+    <t t-name="mrp_modern.ScanField">
+        <div class="mf-scan">
+            <i class="fa fa-qrcode mf-scan-icon" aria-hidden="true"/>
+            <input t-ref="input" type="text" class="mf-scan-input" autocomplete="off"
+                   t-att-placeholder="props.placeholder" t-att-disabled="props.readonly"
+                   aria-label="Scan or type a production no or an order no" t-on-keydown="onKeydown"/>
+            <button t-if="canCamera" type="button" class="btn btn-secondary mf-scan-camera" t-on-click="useCamera"
+                    title="Scan with the camera" aria-label="Scan with the camera">
+                <i class="fa fa-camera" aria-hidden="true"/>
+            </button>
+            <button type="button" class="btn btn-primary" t-on-click="() => this.submit(this.input.el.value)">Add</button>
+        </div>
+    </t>
+
+    <!-- ===================================================== Order Tracking -->
+    <!-- ship date as a calendar tile -->
+    <t t-name="mrp_modern.DateTile">
+        <t t-set="tile" t-value="dateTile(tileOrder)"/>
+        <span t-if="tile" t-attf-class="ft-date {{ tile.late ? 'is-late' : '' }} {{ tileBig ? 'ft-date--big' : '' }}">
+            <span class="ft-date-day" t-esc="tile.day"/>
+            <span class="ft-date-month" t-esc="tile.month"/>
+        </span>
+        <span t-else="" class="ft-date ft-date--none" title="No delivery date">?</span>
+    </t>
+
+    <t t-name="mrp_modern.Tracking">
+        <div class="o_action ft-page" t-ref="root">
+            <div class="ft-wrap">
+
+                <header class="ft-top">
+                    <div class="ft-heading">
+                        <button t-if="data or state.notFound" type="button" class="ft-back" t-on-click="clear" aria-label="Back to all orders">
+                            <i class="fa fa-arrow-left" aria-hidden="true"/>
+                        </button>
+                        <h1>Order Tracking</h1>
+                    </div>
+                    <div class="ft-search" role="search">
+                        <i class="fa fa-search" aria-hidden="true"/>
+                        <input t-ref="input" type="search" autocomplete="off"
+                               placeholder="Order no, buyer PO or production no"
+                               aria-label="Order no, buyer PO or production no"
+                               t-att-value="state.query" t-on-input="onInput" t-on-keydown="onKeydown"
+                               t-on-blur="onBlur" t-on-focus="onFocus"/>
+                        <button t-if="state.query" type="button" class="ft-search-clear" t-on-click="clear" aria-label="Clear">
+                            <i class="fa fa-times" aria-hidden="true"/>
+                        </button>
+                        <ul t-if="state.open and state.suggestions.length" class="ft-suggest" role="listbox">
+                            <li t-foreach="state.suggestions" t-as="s" t-key="s.kind + s.id" role="option"
+                                t-att-class="{ 'is-active': s_index === state.active }"
+                                t-att-aria-selected="s_index === state.active ? 'true' : 'false'"
+                                t-on-mousedown.prevent="() => this.pick(s)">
+                                <strong t-esc="s.name"/>
+                                <span class="ft-muted ft-ellipsis" t-esc="s.detail"/>
+                                <span class="ft-suggest-kind" t-esc="s.kind === 'order' ? 'Order' : 'Production order'"/>
+                            </li>
+                        </ul>
+                        <div t-if="state.open and !state.suggestions.length and state.query" class="ft-suggest ft-suggest--empty">
+                            Nothing matches “<t t-esc="state.query"/>”.
+                        </div>
+                    </div>
+                </header>
+
+                <div t-if="state.loading" class="ft-note"><i class="fa fa-circle-o-notch fa-spin me-2" aria-hidden="true"/>Loading…</div>
+
+                <div t-elif="state.notFound" class="ft-note">
+                    <strong>Nothing found for “<t t-esc="state.notFound"/>”</strong>
+                    <p>Type an order no (S00012), the buyer's PO, or a production no (WH/MO/00012).</p>
+                </div>
+
+                <!-- ================= the follow-up list ================= -->
+                <t t-elif="!data">
+                    <nav class="ft-filters" aria-label="Show orders">
+                        <button t-foreach="filters" t-as="f" t-key="f.key" type="button"
+                                t-att-aria-pressed="state.filter === f.key ? 'true' : 'false'"
+                                t-attf-class="ft-filter {{ state.filter === f.key ? 'is-on' : '' }} ft-filter--{{ f.key }}"
+                                t-on-click="() => (this.state.filter = f.key)">
+                            <t t-esc="f.label"/> <span class="ft-filter-count" t-esc="f.count"/>
+                        </button>
+                    </nav>
+
+                    <div t-if="!state.recent.length" class="ft-note">
+                        <strong>No order is in production</strong>
+                        <p>Confirm a sales order and press “Create Production Orders” on it. Its progress shows up here.</p>
+                    </div>
+                    <div t-elif="rows.length" class="ft-sheet">
+                        <div class="ft-sheet-head" aria-hidden="true">
+                            <span>Delivery</span><span>Order</span><span>Not started</span><span>In sections</span><span>Ready</span><span>Delivered</span><span/>
+                        </div>
+                        <button t-foreach="rows" t-as="r" t-key="r.id" type="button" class="ft-row"
+                                t-on-click="() => this.openOverviewRow(r)">
+                            <span class="ft-row-date">
+                                <t t-call="mrp_modern.DateTile"><t t-set="tileOrder" t-value="r"/></t>
+                                <span t-attf-class="ft-due {{ r.late ? 'is-late' : '' }}" t-esc="dueLabel(r)"/>
+                            </span>
+                            <span class="ft-row-order">
+                                <strong t-esc="r.name"/>
+                                <span class="ft-ellipsis" t-esc="r.partner"/>
+                                <span class="ft-muted ft-ellipsis" t-esc="r.reference"/>
+                            </span>
+                            <span class="ft-mini">
+                                <t t-foreach="miniStations(r)" t-as="st" t-key="st.key">
+                                    <span t-attf-class="ft-mini-stop ft-tone--{{ st.key }} {{ st.pct &gt; 0.05 ? 'is-on' : '' }}">
+                                        <span class="ft-mini-dot"/>
+                                        <span class="ft-mini-pct" t-esc="pctLabel(st.pct)"/>
+                                        <span class="ft-mini-label" t-esc="st.label"/>
+                                    </span>
+                                </t>
+                            </span>
+                            <span class="ft-row-status">
+                                <span t-attf-class="ft-status ft-status--{{ r.status }}" t-esc="r.status_label"/>
+                                <span t-if="r.sections.length" class="ft-muted ft-ellipsis ft-row-where" t-esc="r.sections.join(', ')"/>
+                            </span>
+                        </button>
+                    </div>
+                    <div t-else="" class="ft-note"><p>No order in this list.</p></div>
+                </t>
+
+                <!-- ================= one order (or one production order) ================= -->
+                <article t-else="" class="ft-order">
+                    <header class="ft-order-head">
+                        <t t-call="mrp_modern.DateTile"><t t-set="tileOrder" t-value="data.order"/><t t-set="tileBig" t-value="true"/></t>
+                        <div class="ft-order-title">
+                            <div class="ft-order-name">
+                                <h2 t-esc="data.title"/>
+                                <span t-attf-class="ft-status ft-status--{{ data.summary.status }}" t-esc="data.summary.status_label"/>
+                            </div>
+                            <p class="ft-order-who">
+                                <t t-if="data.kind === 'production'"><t t-esc="data.production.product"/><t t-if="data.order">, for </t></t>
+                                <t t-if="data.order">
+                                    <a t-if="data.kind === 'production'" href="#" t-on-click.prevent="openOrderTracking" t-esc="data.order.name"/>
+                                    <t t-if="data.kind === 'production'"> </t>
+                                    <strong t-esc="data.order.partner"/>
+                                    <span t-if="data.order.reference" class="ft-muted">, <t t-esc="data.order.reference"/></span>
+                                </t>
+                            </p>
+                            <p class="ft-order-line">
+                                <t t-esc="headline(data.summary)"/>.
+                                <span t-if="data.order and dueLabel(data.order)" t-attf-class="ft-due {{ data.order.late ? 'is-late' : '' }}">
+                                    <t t-if="data.order.late">Delivery is <t t-esc="dueLabel(data.order)"/>.</t>
+                                    <t t-else="">Delivery <t t-esc="dueLabel(data.order)"/>.</t>
+                                </span>
+                            </p>
+                        </div>
+                        <div class="ft-order-actions">
+                            <button t-if="data.order" type="button" class="btn btn-secondary" t-on-click="openOrder">Open order</button>
+                            <button t-if="data.kind === 'production'" type="button" class="btn btn-secondary"
+                                    t-on-click="() => this.openProduction(data.production.id)">Open production order</button>
+                            <button type="button" class="btn btn-secondary" t-on-click="print" title="Print" aria-label="Print">
+                                <i class="fa fa-print" aria-hidden="true"/>
+                            </button>
+                            <button type="button" class="btn btn-secondary" t-on-click="refresh" title="Refresh" aria-label="Refresh">
+                                <i class="fa fa-refresh" aria-hidden="true"/>
+                            </button>
+                        </div>
+                    </header>
+
+                    <section t-foreach="data.items" t-as="item" t-key="item.key" class="ft-item">
+                        <div class="ft-item-head">
+                            <h3 class="ft-ellipsis" t-esc="item.product"/>
+                            <span t-attf-class="ft-status ft-status--{{ item.status }}" t-esc="item.status_label"/>
+                            <span class="ft-item-qty"><strong t-esc="fmt(item.ordered)"/> <t t-esc="item.uom"/> ordered</span>
+                        </div>
+
+                        <ol class="ft-line" t-att-aria-label="'Where ' + item.product + ' is'">
+                            <li t-foreach="stations(item)" t-as="st" t-key="st.key"
+                                t-attf-class="ft-stop ft-tone--{{ st.tone }} {{ isZero(st.qty) ? '' : 'is-on' }}">
+                                <span class="ft-stop-dot" aria-hidden="true"/>
+                                <span class="ft-stop-qty" t-esc="fmt(st.qty)"/>
+                                <span class="ft-stop-name" t-esc="st.label"/>
+                            </li>
+                        </ol>
+                        <p t-if="!isZero(item.rejected)" class="ft-item-note">
+                            <t t-esc="fmt(item.rejected)"/> <t t-esc="item.uom"/> scrapped.
+                        </p>
+                        <p t-if="!item.productions.length" class="ft-item-note">
+                            No production order for this item yet.
+                        </p>
+
+                        <button t-if="item.productions.length" type="button" class="ft-more"
+                                t-att-aria-expanded="state.open_items[item.key] ? 'true' : 'false'"
+                                t-on-click="() => this.toggleItem(item.key)">
+                            <i t-attf-class="fa fa-caret-{{ state.open_items[item.key] ? 'down' : 'right' }}" aria-hidden="true"/>
+                            <t t-esc="item.productions.length"/> production order<t t-if="item.productions.length !== 1">s</t>
+                        </button>
+                        <div t-if="state.open_items[item.key]" class="ft-scroll"><table class="ft-table ft-prods">
+                            <thead><tr><th>Production order</th><th class="text-end">Quantity</th><th>Where now</th><th>Status</th><th/></tr></thead>
+                            <tbody>
+                                <tr t-foreach="item.productions" t-as="p" t-key="p.id">
+                                    <td><a href="#" t-on-click.prevent="() => this.openProduction(p.id)" t-esc="p.name"/></td>
+                                    <td class="text-end"><t t-esc="fmt(p.qty)"/> <span class="ft-muted" t-esc="item.uom"/></td>
+                                    <td><span t-attf-class="ft-word ft-tone--{{ p.tone === 'finished' ? 'ready' : (p.tone === 'new' ? 'todo' : 'work') }}" t-esc="p.where"/></td>
+                                    <td class="ft-muted"><t t-esc="p.state_label"/><t t-if="p.scrapped">, <t t-esc="fmt(p.scrapped)"/> scrapped</t></td>
+                                    <td class="text-end">
+                                        <button t-if="p.open and p.tone === 'work'" type="button" class="btn btn-link btn-sm p-0"
+                                                t-on-click="() => this.moveGoods(p.id)">Move to a section</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table></div>
+                    </section>
+
+                    <section t-if="data.deliveries.length" class="ft-block">
+                        <h3>Deliveries</h3>
+                        <div class="ft-scroll"><table class="ft-table">
+                            <thead><tr><th>Delivery</th><th>Date</th><th>Status</th><th>Goods</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="data.deliveries" t-as="d" t-key="d.id">
+                                    <td><a href="#" t-on-click.prevent="() => this.openPicking(d.id)" t-esc="d.name"/></td>
+                                    <td class="ft-muted ft-nowrap" t-esc="d.date"/>
+                                    <td><span t-attf-class="ft-word ft-tone--{{ d.state === 'done' ? 'delivered' : (d.state === 'assigned' ? 'ready' : 'todo') }}" t-esc="d.state_label"/></td>
+                                    <td><div t-foreach="d.lines" t-as="l" t-key="l_index"><t t-esc="l.product"/>: <strong t-esc="fmt(l.qty)"/> <t t-esc="l.uom"/><span t-if="l.ready !== false" class="ft-muted"> (<t t-esc="fmt(l.ready)"/> ready)</span></div></td>
+                                </tr>
+                            </tbody>
+                        </table></div>
+                    </section>
+
+                    <section t-if="data.history.length" class="ft-block">
+                        <button type="button" class="ft-more ft-more--head" t-att-aria-expanded="state.showHistory ? 'true' : 'false'"
+                                t-on-click="() => (this.state.showHistory = !this.state.showHistory)">
+                            <i t-attf-class="fa fa-caret-{{ state.showHistory ? 'down' : 'right' }}" aria-hidden="true"/>
+                            Every move <span class="ft-muted">(<t t-esc="data.history.length"/>)</span>
+                        </button>
+                        <t t-if="state.showHistory">
+                            <div class="ft-filters ft-filters--small">
+                                <button t-foreach="historyFilters" t-as="f" t-key="f[0]" type="button"
+                                        t-attf-class="ft-filter {{ state.historyFilter === f[0] ? 'is-on' : '' }}"
+                                        t-on-click="() => (this.state.historyFilter = f[0])" t-esc="f[1]"/>
+                            </div>
+                            <div class="ft-scroll"><table class="ft-table">
+                                <thead><tr><th>Date</th><th>Document</th><th>Production order</th><th>What</th><th class="text-end">Quantity</th><th>From</th><th>To</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="history" t-as="h" t-key="h.model + h.id + h.production">
+                                        <td class="ft-muted ft-nowrap" t-esc="h.date"/>
+                                        <td><a href="#" t-on-click.prevent="() => this.openHistory(h)" t-esc="h.name"/></td>
+                                        <td t-esc="h.production"/>
+                                        <td><span t-attf-class="ft-word ft-tone--{{ {move: 'work', finish: 'ready', reject: 'late', start: 'todo', back: 'work'}[h.kind] }}" t-esc="h.kind_label"/></td>
+                                        <td class="text-end ft-nowrap"><t t-esc="fmt(h.qty)"/> <span class="ft-muted" t-esc="h.uom"/></td>
+                                        <td t-esc="h.from"/>
+                                        <td t-esc="h.to"/>
+                                    </tr>
+                                </tbody>
+                            </table></div>
+                        </t>
+                    </section>
+                </article>
+            </div>
+        </div>
+    </t>
+
+</templates>

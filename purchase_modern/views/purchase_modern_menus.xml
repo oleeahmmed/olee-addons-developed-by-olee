@@ -12,10 +12,17 @@
     <menuitem id="menu_rfqs" name="Requests for Quotation" parent="menu_buy" action="action_rfqs" sequence="1"/>
     <menuitem id="menu_orders" name="Purchase Orders" parent="menu_buy" action="action_orders" sequence="2"/>
     <menuitem id="menu_to_bill" name="To Bill" parent="menu_buy" action="action_to_bill" sequence="3"/>
-    <menuitem id="menu_vendors" name="Vendors" parent="menu_buy" action="action_vendors" sequence="4"/>
+    <!-- One vendor directory for every app: customer_modern.action_vendors -->
+    <menuitem id="menu_vendors" name="Vendors" parent="menu_buy" action="customer_modern.action_vendors" sequence="4"/>
 
     <menuitem id="menu_catalog" name="Catalog" parent="purchase.menu_purchase_root" sequence="-80" groups="purchase.group_purchase_user"/>
-    <menuitem id="menu_products" name="Products" parent="menu_catalog" action="action_products" sequence="1"/>
+    <!-- One product directory for every app: inventory_modern.action_product_directory -->
+    <menuitem id="menu_products" name="Products" parent="menu_catalog" action="inventory_modern.action_product_directory" sequence="1"/>
     <menuitem id="menu_pricelists" name="Vendor Pricelists" parent="menu_catalog"
               action="product.product_supplierinfo_type_action" sequence="2"/>
+
+    <!-- Odoo's own "Orders ▸ Vendors" menu opens the same Modern Contacts page -->
+    <record id="purchase.menu_procurement_management_supplier_name" model="ir.ui.menu">
+        <field name="action" ref="customer_modern.action_vendors"/>
+    </record>
 </odoo>

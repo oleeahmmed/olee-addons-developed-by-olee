@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_order_tracking" model="ir.actions.report">
+        <field name="name">Order Tracking</field>
+        <field name="model">sale.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">mrp_modern.report_order_tracking</field>
+        <field name="report_file">mrp_modern.report_order_tracking</field>
+        <field name="print_report_name">'Tracking - %s' % object.name</field>
+        <field name="binding_model_id" ref="sale.model_sale_order"/>
+        <field name="binding_type">report</field>
+    </record>
+    <record id="action_report_production_tracking" model="ir.actions.report">
+        <field name="name">Floor Tracking</field>
+        <field name="model">mrp.production</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">mrp_modern.report_production_tracking</field>
+        <field name="report_file">mrp_modern.report_production_tracking</field>
+        <field name="print_report_name">'Floor - %s' % object.name.replace('/', '-')</field>
+        <field name="binding_model_id" ref="mrp.model_mrp_production"/>
+        <field name="binding_type">report</field>
+    </record>
+    <record id="action_report_floor_transfer" model="ir.actions.report">
+        <field name="name">Section Transfer</field>
+        <field name="model">stock.picking</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">mrp_modern.report_floor_transfer</field>
+        <field name="report_file">mrp_modern.report_floor_transfer</field>
+        <field name="print_report_name">'Section Transfer - %s' % object.name.replace('/', '-')</field>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_floor_transfer">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-size: 10.5pt;">
+                        <h2>Section Transfer <t t-out="o.name"/></h2>
+                        <table class="table table-sm table-borderless" style="margin-bottom: 10px;">
+                            <tr>
+                                <td><strong>From</strong><br/><span style="font-size: 13pt;" t-out="o.location_id.name"/></td>
+                                <td><strong>To</strong><br/><span style="font-size: 13pt;" t-out="o.location_dest_id.name"/></td>
+                                <td><strong>Date</strong><br/><span t-field="o.scheduled_date"/></td>
+                                <td><strong>Status</strong><br/><span t-field="o.state"/></td>
+                            </tr>
+                        </table>
+                        <table class="table table-sm table-bordered">
+                            <thead>
+                                <tr><th>Production Order</th><th>Order</th><th>Buyer</th><th>Product</th><th class="text-end">Quantity</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="o.floor_line_ids" t-as="l">
+                                    <td><strong t-out="l.production_id.name"/></td>
+                                    <td><t t-out="l.sudo().sale_order_id.name or ''"/></td>
+                                    <td><t t-out="l.sudo().partner_id.name or ''"/></td>
+                                    <td><span t-field="l.product_id"/></td>
+                                    <td class="text-end"><strong><span t-field="l.qty"/></strong> <span t-field="l.product_uom_id"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <h6 style="margin-top: 12px;">Components moved</h6>
+                        <table class="table table-sm">
+                            <thead><tr><th>Component</th><th>Production Order</th><th class="text-end">Quantity</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="o.move_ids.filtered(lambda m: m.state != 'cancel')" t-as="m">
+                                    <td><span t-field="m.product_id"/></td>
+                                    <td><t t-out="m.floor_production_id.name or m.origin or ''"/></td>
+                                    <td class="text-end"><span t-field="m.product_uom_qty"/> <span t-field="m.product_uom"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div class="row" style="margin-top: 60px;">
+                            <div class="col-4 text-center"><div style="border-top: 1px solid #333; padding-top: 4px;">Sent by</div></div>
+                            <div class="col-4 text-center"><div style="border-top: 1px solid #333; padding-top: 4px;">Received by</div></div>
+                            <div class="col-4 text-center"><div style="border-top: 1px solid #333; padding-top: 4px;">Supervisor</div></div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <template id="tracking_document">
+        <t t-call="web.external_layout">
+            <t t-set="o" t-value="doc"/>
+            <div class="page" style="font-size: 10pt;">
+                <h2 style="margin-bottom: 4px;">
+                    <t t-if="r['kind'] == 'order'">Order Tracking — </t><t t-else="">Floor Tracking — </t><t t-out="r['title']"/>
+                </h2>
+                <table class="table table-sm table-borderless" style="margin-bottom: 8px;">
+                    <tr>
+                        <td t-if="r['order']"><strong>Order</strong><br/><t t-out="r['order']['name']"/></td>
+                        <td t-if="r['order']"><strong>Buyer</strong><br/><t t-out="r['order']['partner']"/></td>
+                        <td t-if="r['order'] and r['order']['reference']"><strong>Buyer Ref</strong><br/><t t-out="r['order']['reference']"/></td>
+                        <td t-if="r['order'] and r['order']['delivery_date']"><strong>Delivery Date</strong><br/><t t-out="r['order']['delivery_date']"/></td>
+                        <td><strong>Finished</strong><br/><t t-out="fmt(r['summary']['progress_finished'])"/>%</td>
+                        <td><strong>Delivered</strong><br/><t t-out="fmt(r['summary']['progress_delivered'])"/>%</td>
+                    </tr>
+                </table>
+                <t t-foreach="r['items']" t-as="item">
+                    <div style="page-break-inside: avoid; margin-bottom: 12px;">
+                        <h5 style="margin: 6px 0;"><t t-out="item['product']"/>
+                            <small> — ordered <t t-out="fmt(item['ordered'])"/> <t t-out="item['uom']"/>,
+                                finished <t t-out="fmt(item['finished'])"/>, delivered <t t-out="fmt(item['delivered'])"/>,
+                                to deliver <t t-out="fmt(item['to_deliver'])"/></small>
+                        </h5>
+                        <table class="table table-sm table-bordered">
+                            <thead><tr><th>Production Order</th><th class="text-end">Quantity</th><th>Where</th><th>Status</th><th class="text-end">Scrapped</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="item['productions']" t-as="p">
+                                    <td><strong t-out="p['name']"/></td>
+                                    <td class="text-end"><t t-out="fmt(p['qty'])"/></td>
+                                    <td><t t-out="p['where']"/></td>
+                                    <td><t t-out="p['state_label']"/></td>
+                                    <td class="text-end"><t t-out="fmt(p['scrapped'])"/></td>
+                                </tr>
+                                <tr t-if="not item['productions']"><td colspan="5">No production order yet.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+                <div t-if="r['deliveries']" style="page-break-inside: avoid;">
+                    <h5>Deliveries</h5>
+                    <table class="table table-sm">
+                        <thead><tr><th>Delivery</th><th>Date</th><th>Status</th><th>Items</th></tr></thead>
+                        <tbody>
+                            <tr t-foreach="r['deliveries']" t-as="d">
+                                <td t-out="d['name']"/>
+                                <td t-out="d['date']"/>
+                                <td t-out="d['state_label']"/>
+                                <td><t t-foreach="d['lines']" t-as="l"><div><t t-out="l['product']"/>: <t t-out="fmt(l['qty'])"/> <t t-out="l['uom']"/><t t-if="l['ready'] is not False"> (<t t-out="fmt(l['ready'])"/> ready)</t></div></t></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div t-if="r['history']">
+                    <h5>History</h5>
+                    <table class="table table-sm">
+                        <thead><tr><th>Date</th><th>Document</th><th>Production Order</th><th>What</th><th class="text-end">Qty</th><th>From</th><th>To</th></tr></thead>
+                        <tbody>
+                            <tr t-foreach="r['history']" t-as="h">
+                                <td t-out="h['date']"/>
+                                <td t-out="h['name']"/>
+                                <td t-out="h['production']"/>
+                                <td t-out="h['kind_label']"/>
+                                <td class="text-end"><t t-out="fmt(h['qty'])"/> <t t-out="h['uom']"/></td>
+                                <td t-out="h['from']"/>
+                                <td t-out="h['to']"/>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_order_tracking">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-set="r" t-value="reports[doc_index]"/>
+                <t t-call="mrp_modern.tracking_document"/>
+            </t>
+        </t>
+    </template>
+    <template id="report_production_tracking">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-set="r" t-value="reports[doc_index]"/>
+                <t t-call="mrp_modern.tracking_document"/>
+            </t>
+        </t>
+    </template>
+</odoo>

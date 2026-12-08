@@ -25,7 +25,7 @@ pos_pharmacy, pos_restaurant_bd, pos_retail_bd.
     'category': 'Sales/Point of Sale',
     'author': 'Olee',
     'license': 'LGPL-3',
-    'depends': ['modern_theme', 'point_of_sale'],
+    'depends': ['modern_theme', 'point_of_sale', 'inventory_modern', 'customer_modern'],
     'data': [
         'security/ir.model.access.csv',
         'views/pos_modern_views.xml',

@@ -80,21 +80,6 @@ class ToBillPage extends ListPage {
     }
 }
 
-class VendorsPage extends ListPage {
-    static title = _t("Vendors");
-    static emptyTitle = _t("No vendor yet");
-    static emptyText = _t("Add the people and companies you buy from.");
-    static subtitle = _t("Everyone you buy from — open one to see their orders and bills");
-    static icon = "fa-address-book-o";
-    static newLabel = _t("New vendor");
-    static resModel = "res.partner";
-    static prefix = "vendor";
-    static types = ["kanban", "list", "activity"];
-    get context() {
-        return { res_partner_search_mode: "supplier", default_is_company: true, default_supplier_rank: 1 };
-    }
-}
-
 class ProductsPage extends ListPage {
     static title = _t("Products");
     static emptyTitle = _t("No product to buy yet");
@@ -114,5 +99,4 @@ const actions = registry.category("actions");
 actions.add("purchase_modern.rfqs", RfqPage);
 actions.add("purchase_modern.orders", OrdersPage);
 actions.add("purchase_modern.to_bill", ToBillPage);
-actions.add("purchase_modern.vendors", VendorsPage);
 actions.add("purchase_modern.products", ProductsPage);

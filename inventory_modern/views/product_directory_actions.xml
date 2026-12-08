@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        One canonical product directory, shared by every app: Sales, Purchase,
+        Inventory, Manufacturing, Point of Sale and Invoicing all point their
+        "Products" menu to action_products. The tabs are the same page filtered.
+    -->
+    <record id="action_product_directory" model="ir.actions.client">
+        <field name="name">Products</field>
+        <field name="tag">inventory_modern.product_directory</field>
+        <field name="path">modern-products-all</field>
+    </record>
+    <record id="action_product_directory_sale" model="ir.actions.client">
+        <field name="name">Products for Sale</field>
+        <field name="tag">inventory_modern.product_directory_sale</field>
+        <field name="path">modern-products-sale</field>
+    </record>
+    <record id="action_product_directory_purchase" model="ir.actions.client">
+        <field name="name">Products for Purchase</field>
+        <field name="tag">inventory_modern.product_directory_purchase</field>
+        <field name="path">modern-products-purchase</field>
+    </record>
+    <record id="action_product_directory_goods" model="ir.actions.client">
+        <field name="name">Goods</field>
+        <field name="tag">inventory_modern.product_directory_goods</field>
+        <field name="path">modern-products-goods</field>
+    </record>
+    <record id="action_product_directory_services" model="ir.actions.client">
+        <field name="name">Services</field>
+        <field name="tag">inventory_modern.product_directory_services</field>
+        <field name="path">modern-products-services</field>
+    </record>
+    <record id="action_product_directory_pos" model="ir.actions.client">
+        <field name="name">Point of Sale Products</field>
+        <field name="tag">inventory_modern.product_directory_pos</field>
+        <field name="path">modern-products-pos</field>
+    </record>
+</odoo>

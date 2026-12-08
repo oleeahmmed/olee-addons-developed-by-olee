@@ -27,7 +27,7 @@ class TestSalesModern(TransactionCase):
                       'sales_team.crm_team_action_config', 'product.product_category_action_form',
                       'sales_team.sales_team_crm_tag_action', 'product.product_pricelist_action2'):
             self.assertTrue(self.env.ref(xmlid, raise_if_not_found=False), f"{xmlid} is gone")
-        for name in ('quotations', 'orders', 'to_invoice', 'customers', 'products', 'teams', 'salespeople'):
+        for name in ('quotations', 'orders', 'to_invoice', 'products', 'teams', 'salespeople'):
             self.assertEqual(self.env.ref(f'sales_modern.action_{name}').tag, f'sales_modern.{name}')
         report_fields = self.env['sale.report']._fields
         for name in ('price_subtotal', 'untaxed_amount_to_invoice', 'date', 'state', 'product_id', 'partner_id'):

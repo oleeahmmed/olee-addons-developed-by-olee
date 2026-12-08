@@ -1,0 +1,496 @@
+// Order Tracking and the scan box of the Internal Transfer. Built on Modern Theme's tokens (--mt-*) so it looks like the
+// other modern apps (Sales, Inventory, Contacts); plain fallbacks keep it usable without.
+
+$mf-fg: var(--mt-foreground, var(--bs-body-color, #0f172a));
+$mf-muted: var(--mt-muted-foreground, var(--bs-secondary-color, #64748b));
+$mf-card: var(--mt-card, var(--bs-body-bg, #ffffff));
+$mf-ground: var(--mt-content-bg, var(--bs-tertiary-bg, #f4f4f5));
+$mf-border: var(--mt-border, var(--bs-border-color, #e4e4e7));
+$mf-line: unquote("color-mix(in srgb, var(--mt-border, #e4e4e7) 80%, transparent)");
+$mf-hover: var(--mt-hover, rgba(0, 0, 0, 0.04));
+$mf-radius: var(--mt-radius-card, 0.875rem);
+$mf-work: var(--mt-warning, #d97706);
+$mf-done: var(--mt-success, #16a34a);
+$mf-sent: var(--mt-info, #2563eb);
+$mf-bad: var(--mt-destructive, #dc2626);
+
+@function mf-soft($color, $amount: 12%) {
+    @return unquote("color-mix(in srgb, #{$color} #{$amount}, var(--mt-card, #fff))");
+}
+
+// ------------------------------------------------------------------ floor transfer scan box
+.mf-scan-row { margin: 0.25rem 0 1rem; }
+.mf-scan {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    .mf-scan-icon { position: absolute; left: 0.9rem; font-size: 1.125rem; color: $mf-muted; pointer-events: none; }
+    .mf-scan-input {
+        flex: 1 1 auto;
+        height: 2.75rem;
+        padding: 0 1rem 0 2.6rem;
+        border: 1px solid $mf-border;
+        border-radius: var(--mt-radius-field, 0.625rem);
+        background: $mf-card;
+        color: $mf-fg;
+        font-size: 1rem;
+        outline: none;
+        &:focus { border-color: var(--mt-focus-border, #a1a1aa); box-shadow: 0 0 0 3px var(--mt-focus-ring, rgba(0, 0, 0, 0.08)); }
+    }
+    .btn { height: 2.75rem; border-radius: var(--mt-radius-btn, 0.625rem); }
+}
+.mf-transfer .o_field_mf_scan { display: block; width: 100%; }
+.mf-icon-btn {
+    border: 0;
+    background: none;
+    padding: 0.15rem 0.35rem;
+    border-radius: 0.375rem;
+    color: $mf-muted;
+    &:hover { background: $mf-hover; color: $mf-fg; }
+}
+
+.o_form_view .mf-scan-row { margin: 0.25rem 0 1rem; }
+
+// ------------------------------------------------------------------ Order Tracking
+// A merchandiser's follow-up sheet. Two things carry it: the delivery date as a calendar tile
+// (an order lives by its ship date) and every item drawn as a production line, from the store
+// through the sections its goods are in now to ready and delivered. The colours are the
+// factory's own finishes: tin, brass, thread green, denim; signal red only for late.
+$ft-ink: var(--mt-foreground, #2b3240);
+$ft-muted: var(--mt-muted-foreground, #687080);
+$ft-paper: var(--mt-card, #ffffff);
+$ft-ground: var(--mt-content-bg, #f3f4f6);
+$ft-rule: var(--mt-border, #e2e4e8);
+$ft-tin: #c5cad1;
+$ft-brass: #b07a1f;
+$ft-thread: #2e7a57;
+$ft-denim: #36558f;
+$ft-signal: #b42318;
+
+@function ft-wash($color, $amount: 12%) {
+    @return unquote("color-mix(in srgb, #{$color} #{$amount}, var(--mt-card, #fff))");
+}
+
+.ft-page {
+    height: 100%;
+    overflow: auto;
+    background: $ft-ground;
+    color: $ft-ink;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    > * { flex-shrink: 0; }
+    a { color: $ft-ink; font-weight: 600; text-decoration: none; &:hover { text-decoration: underline; } }
+    :focus-visible { outline: 2px solid $ft-denim; outline-offset: 2px; }
+}
+.ft-wrap { width: 100%; min-width: 0; max-width: 74rem; margin: 0 auto; padding: 1.5rem 1.5rem 3.5rem; }
+.ft-scroll { overflow-x: auto; }
+.ft-muted { color: $ft-muted; }
+.ft-ellipsis { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ft-nowrap { white-space: nowrap; }
+
+// tones shared by dots, words and stations
+.ft-tone--todo { --ft-tone: #{$ft-tin}; --ft-tone-text: #{$ft-muted}; }
+.ft-tone--work { --ft-tone: #{$ft-brass}; --ft-tone-text: #{$ft-brass}; }
+.ft-tone--ready { --ft-tone: #{$ft-thread}; --ft-tone-text: #{$ft-thread}; }
+.ft-tone--delivered { --ft-tone: #{$ft-denim}; --ft-tone-text: #{$ft-denim}; }
+.ft-tone--late { --ft-tone: #{$ft-signal}; --ft-tone-text: #{$ft-signal}; }
+.ft-word { color: var(--ft-tone-text); font-weight: 500; }
+
+// ---- top
+.ft-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 2rem;
+    margin-bottom: 1.25rem;
+}
+.ft-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    h1 { margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.025em; color: $ft-ink; }
+}
+.ft-back {
+    display: grid;
+    place-items: center;
+    width: 2.125rem;
+    height: 2.125rem;
+    border: 1px solid $ft-rule;
+    border-radius: 50%;
+    background: $ft-paper;
+    color: $ft-ink;
+    &:hover { border-color: $ft-ink; }
+}
+.ft-search {
+    position: relative;
+    flex: 1 1 20rem;
+    max-width: 30rem;
+    > .fa-search { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: $ft-muted; pointer-events: none; }
+    input {
+        width: 100%;
+        height: 2.875rem;
+        padding: 0 2.75rem;
+        border: 1px solid $ft-rule;
+        border-radius: 999px;
+        background: $ft-paper;
+        color: $ft-ink;
+        font-size: 0.9375rem;
+        outline: none;
+        &::-webkit-search-cancel-button { display: none; }
+        &:focus { border-color: $ft-ink; }
+    }
+}
+.ft-search-clear {
+    position: absolute;
+    right: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    border: 0;
+    background: none;
+    color: $ft-muted;
+    &:hover { color: $ft-ink; }
+}
+.ft-suggest {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 0.375rem);
+    left: 0;
+    right: 0;
+    margin: 0;
+    padding: 0.375rem;
+    list-style: none;
+    background: var(--mt-popover, $ft-paper);
+    border: 1px solid $ft-rule;
+    border-radius: 1rem;
+    box-shadow: 0 16px 40px rgba(20, 26, 38, 0.14);
+    li {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: baseline;
+        gap: 0.75rem;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.625rem;
+        cursor: pointer;
+        &.is-active, &:hover { background: ft-wash($ft-denim, 8%); }
+    }
+    &--empty { padding: 0.875rem 1rem; color: $ft-muted; }
+}
+.ft-suggest-kind { font-size: 0.75rem; color: $ft-muted; }
+
+// ---- filters
+.ft-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    margin-bottom: 0.75rem;
+    border-bottom: 1px solid $ft-rule;
+    &--small { gap: 0.25rem 1.25rem; margin: 0.75rem 0 0.25rem; }
+}
+.ft-filter {
+    position: relative;
+    padding: 0.5rem 0 0.625rem;
+    border: 0;
+    background: none;
+    color: $ft-muted;
+    font-size: 0.875rem;
+    font-weight: 500;
+    &:hover { color: $ft-ink; }
+    &.is-on { color: $ft-ink; }
+    &.is-on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: $ft-ink; }
+    &--late { color: $ft-signal; &.is-on { color: $ft-signal; &::after { background: $ft-signal; } } }
+}
+.ft-filter-count { margin-left: 0.125rem; font-weight: 400; opacity: 0.75; }
+
+// ---- the ship date tile
+.ft-date {
+    display: inline-grid;
+    justify-items: center;
+    align-content: center;
+    width: 3.25rem;
+    height: 3.5rem;
+    border: 1px solid $ft-rule;
+    border-top: 0.3125rem solid $ft-ink;
+    border-radius: 0.5rem;
+    background: $ft-paper;
+    line-height: 1;
+    .ft-date-day { font-size: 1.375rem; font-weight: 700; letter-spacing: -0.03em; }
+    .ft-date-month { margin-top: 0.1875rem; font-size: 0.75rem; color: $ft-muted; }
+    &.is-late { border-top-color: $ft-signal; .ft-date-day { color: $ft-signal; } }
+    &--big { width: 4.5rem; height: 4.875rem; border-top-width: 0.4375rem;
+        .ft-date-day { font-size: 2rem; } .ft-date-month { font-size: 0.875rem; } }
+    &--none { font-size: 1.25rem; color: $ft-muted; }
+}
+.ft-due { font-size: 0.75rem; color: $ft-muted; &.is-late { color: $ft-signal; font-weight: 600; } }
+
+// ---- the follow-up sheet
+.ft-sheet {
+    background: $ft-paper;
+    border: 1px solid $ft-rule;
+    border-radius: 1rem;
+    overflow: hidden;
+}
+$ft-cols: 6.5rem minmax(10rem, 1.1fr) minmax(19rem, 2fr) 11rem;
+.ft-sheet-head {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(10rem, 1.1fr) repeat(4, minmax(4.75rem, 0.5fr)) 11rem;
+    gap: 1rem;
+    padding: 0.625rem 1.25rem;
+    border-bottom: 1px solid $ft-rule;
+    font-size: 0.75rem;
+    color: $ft-muted;
+    span:nth-child(n+3):nth-child(-n+6) { text-align: center; }
+}
+.ft-row {
+    display: grid;
+    grid-template-columns: $ft-cols;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+    padding: 0.875rem 1.25rem;
+    border: 0;
+    border-top: 1px solid $ft-rule;
+    background: none;
+    color: $ft-ink;
+    text-align: left;
+    &:first-of-type { border-top: 0; }
+    &:hover { background: ft-wash($ft-denim, 5%); }
+}
+.ft-row-date { display: grid; justify-items: start; gap: 0.25rem; }
+.ft-row-order {
+    display: grid;
+    gap: 0.0625rem;
+    min-width: 0;
+    strong { font-size: 1rem; letter-spacing: -0.01em; }
+}
+.ft-row-status { display: grid; justify-items: end; gap: 0.3125rem; min-width: 0; text-align: right; }
+.ft-row-where { max-width: 100%; font-size: 0.75rem; }
+
+// the mini line on the sheet: four stops, the share of the order at each
+.ft-mini {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    &::before {
+        content: "";
+        position: absolute;
+        top: 0.4375rem;
+        left: 12.5%;
+        right: 12.5%;
+        height: 2px;
+        background: $ft-rule;
+    }
+}
+.ft-mini-stop {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+    color: $ft-muted;
+    .ft-mini-dot {
+        width: 0.875rem;
+        height: 0.875rem;
+        border: 2px solid $ft-tin;
+        border-radius: 50%;
+        background: $ft-paper;
+    }
+    .ft-mini-pct { font-size: 0.8125rem; font-weight: 600; }
+    .ft-mini-label { display: none; font-size: 0.6875rem; }
+    &.is-on {
+        color: var(--ft-tone-text);
+        .ft-mini-dot { border-color: var(--ft-tone); background: var(--ft-tone); }
+    }
+    &:not(.is-on) .ft-mini-pct { opacity: 0.6; }
+}
+
+// ---- status word
+.ft-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: $ft-muted;
+    &::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: $ft-tin; }
+    &--work { color: $ft-brass; &::before { background: $ft-brass; } }
+    &--ready { color: $ft-thread; &::before { background: $ft-thread; } }
+    &--partial { color: $ft-denim; &::before { background: linear-gradient(90deg, $ft-denim 50%, $ft-tin 50%); } }
+    &--delivered { color: $ft-denim; &::before { background: $ft-denim; } }
+}
+
+// ---- one order
+.ft-order {
+    background: $ft-paper;
+    border: 1px solid $ft-rule;
+    border-radius: 1rem;
+    overflow: hidden;
+}
+.ft-order-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 1.25rem;
+    padding: 1.5rem 1.5rem 1.25rem;
+    border-bottom: 1px solid $ft-rule;
+}
+.ft-order-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 1rem;
+    h2 { margin: 0; font-size: 2rem; font-weight: 750; letter-spacing: -0.035em; line-height: 1.05; color: $ft-ink; }
+}
+.ft-order-who { margin: 0.375rem 0 0; font-size: 0.9375rem; }
+.ft-order-line { margin: 0.5rem 0 0; max-width: 60ch; color: $ft-muted; .ft-due { font-size: inherit; } }
+.ft-order-actions { display: flex; gap: 0.375rem; .btn { border-radius: 999px; } }
+
+.ft-item { padding: 1.375rem 1.5rem 1.25rem; border-bottom: 1px solid $ft-rule; }
+.ft-item-head {
+    display: flex;
+    min-width: 0;
+    align-items: baseline;
+    gap: 0.5rem 1rem;
+    h3 { margin: 0; font-size: 1.0625rem; font-weight: 650; color: $ft-ink; }
+}
+.ft-item-qty { margin-left: auto; white-space: nowrap; color: $ft-muted; strong { color: $ft-ink; font-size: 1.0625rem; } }
+
+// the production line
+.ft-line {
+    display: flex;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
+    overflow-x: auto;
+}
+.ft-stop {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 6.5rem;
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+    padding: 0 0.25rem;
+    text-align: center;
+    // the track between this stop and the next
+    &::after {
+        content: "";
+        position: absolute;
+        top: 0.6875rem;
+        left: calc(50% + 0.875rem);
+        right: calc(-50% + 0.875rem);
+        height: 3px;
+        border-radius: 3px;
+        background: $ft-rule;
+    }
+    &:last-child::after { display: none; }
+    .ft-stop-dot {
+        width: 1.5rem;
+        height: 1.5rem;
+        border: 3px solid $ft-tin;
+        border-radius: 50%;
+        background: $ft-paper;
+    }
+    .ft-stop-qty { margin-top: 0.25rem; font-size: 1.375rem; font-weight: 700; letter-spacing: -0.02em; color: $ft-tin; line-height: 1.1; }
+    .ft-stop-name { max-width: 100%; font-size: 0.8125rem; color: $ft-muted; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    &.is-on {
+        .ft-stop-dot { border-color: var(--ft-tone); background: var(--ft-tone); box-shadow: 0 0 0 4px ft-wash(var(--ft-tone), 22%); }
+        .ft-stop-qty { color: var(--ft-tone-text); }
+        .ft-stop-name { color: $ft-ink; font-weight: 500; }
+    }
+}
+.ft-item-note { margin: 0.75rem 0 0; color: $ft-muted; }
+.ft-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin-top: 1rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $ft-ink;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    .fa { width: 0.625rem; color: $ft-muted; }
+    &:hover { text-decoration: underline; }
+    &--head { margin: 0; font-size: 1rem; }
+}
+.ft-block {
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid $ft-rule;
+    &:last-child { border-bottom: 0; }
+    h3 { margin: 0 0 0.5rem; font-size: 1rem; font-weight: 650; color: $ft-ink; }
+}
+
+// tables
+.ft-table {
+    width: 100%;
+    margin-top: 0.5rem;
+    border-collapse: collapse;
+    th {
+        padding: 0.5rem 0.75rem;
+        border-bottom: 1px solid $ft-rule;
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: $ft-muted;
+        text-align: left;
+        &.text-end { text-align: right; }
+        &:first-child { padding-left: 0; }
+    }
+    td {
+        padding: 0.5625rem 0.75rem;
+        border-bottom: 1px solid unquote("color-mix(in srgb, var(--mt-border, #e2e4e8) 70%, transparent)");
+        vertical-align: top;
+        &:first-child { padding-left: 0; }
+    }
+    tr:last-child td { border-bottom: 0; }
+}
+.ft-item .ft-table { margin-top: 0.75rem; }
+
+.ft-note {
+    padding: 3rem 1.5rem;
+    text-align: center;
+    color: $ft-muted;
+    background: $ft-paper;
+    border: 1px solid $ft-rule;
+    border-radius: 1rem;
+    strong { display: block; margin-bottom: 0.25rem; color: $ft-ink; font-size: 1rem; }
+    p { margin: 0 auto; max-width: 52ch; }
+}
+
+@media (max-width: 991.98px) {
+    .ft-sheet-head { display: none; }
+    .ft-row {
+        grid-template-columns: auto 1fr auto;
+        .ft-mini { grid-column: 1 / -1; grid-row: 2; margin-top: 0.25rem; }
+    }
+    .ft-mini-stop .ft-mini-label { display: block; }
+}
+@media (max-width: 767.98px) {
+    .ft-wrap { padding: 1rem 0.75rem 2.5rem; }
+    .ft-row { grid-template-columns: auto 1fr; .ft-row-status { grid-column: 1 / -1; justify-items: start; text-align: left; } }
+    .ft-order-head { grid-template-columns: auto minmax(0, 1fr); .ft-order-actions { grid-column: 1 / -1; } }
+    .ft-item-head h3 { white-space: normal; }
+    .ft-line { overflow: visible; }
+    .ft-order-name h2 { font-size: 1.5rem; }
+    .ft-item, .ft-block { padding-left: 1rem; padding-right: 1rem; }
+    .ft-item-head { flex-wrap: wrap; }
+    .ft-item-qty { margin-left: 0; width: 100%; }
+    // the line turns vertical on a phone
+    .ft-line { flex-direction: column; gap: 0; }
+    .ft-stop {
+        grid-template-columns: 1.5rem auto 1fr;
+        justify-items: start;
+        align-items: center;
+        column-gap: 0.75rem;
+        min-width: 0;
+        padding: 0 0 1rem;
+        text-align: left;
+        &::after { top: 1.5rem; bottom: 0.125rem; left: 0.6875rem; right: auto; width: 3px; height: auto; }
+        .ft-stop-qty { order: 3; margin: 0; justify-self: end; font-size: 1.125rem; }
+        .ft-stop-name { order: 2; }
+    }
+    .ft-prods th:nth-child(4), .ft-prods td:nth-child(4) { display: none; }
+}

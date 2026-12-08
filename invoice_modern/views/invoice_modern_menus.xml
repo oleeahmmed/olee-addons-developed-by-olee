@@ -25,14 +25,24 @@
 
     <menuitem id="menu_contacts" name="Contacts" parent="account.menu_finance" sequence="-60"
               groups="account.group_account_readonly,account.group_account_invoice">
-        <menuitem id="menu_contacts_customers" name="Customers" action="account.res_partner_action_customer" sequence="1"/>
-        <menuitem id="menu_contacts_vendors" name="Vendors" action="account.res_partner_action_supplier" sequence="2"/>
+        <!-- One customer / vendor directory for every app: Modern Contacts -->
+        <menuitem id="menu_contacts_customers" name="Customers" action="customer_modern.action_customers" sequence="1"/>
+        <menuitem id="menu_contacts_vendors" name="Vendors" action="customer_modern.action_vendors" sequence="2"/>
     </menuitem>
 
     <menuitem id="menu_products" name="Products" parent="account.menu_finance" sequence="-50"
               groups="account.group_account_readonly,account.group_account_invoice">
-        <menuitem id="menu_products_sale" name="For Sale" action="account.product_product_action_sellable" sequence="1"/>
-        <menuitem id="menu_products_purchase" name="For Purchase" action="account.product_product_action_purchasable"
+        <!-- The two directory pages of inventory_modern (same page, filtered) -->
+        <menuitem id="menu_products_sale" name="For Sale" action="inventory_modern.action_product_directory_sale" sequence="1"/>
+        <menuitem id="menu_products_purchase" name="For Purchase" action="inventory_modern.action_product_directory_purchase"
                   sequence="2"/>
     </menuitem>
+
+    <!-- Odoo's own "Customers ▸ Customers" and "Vendors ▸ Vendors" menus open the same pages -->
+    <record id="account.menu_account_customer" model="ir.ui.menu">
+        <field name="action" ref="customer_modern.action_customers"/>
+    </record>
+    <record id="account.menu_account_supplier" model="ir.ui.menu">
+        <field name="action" ref="customer_modern.action_vendors"/>
+    </record>
 </odoo>

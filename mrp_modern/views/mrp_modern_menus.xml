@@ -28,7 +28,8 @@
         <field name="group_ids" eval="[(4, ref('mrp.group_mrp_user'))]"/>
         <field name="action" eval="False"/>
     </record>
-    <menuitem id="menu_product_list" name="Products" parent="menu_products" action="action_products" sequence="1"/>
+    <!-- One product directory for every app: inventory_modern.action_product_directory -->
+    <menuitem id="menu_product_list" name="Products" parent="menu_products" action="inventory_modern.action_product_directory" sequence="1"/>
     <menuitem id="menu_boms" name="Bills of Materials" parent="menu_products" action="action_boms" sequence="2"/>
 
     <!-- Top bar (like CRM Reporting / Sales Team): not listed in the sidebar. -->

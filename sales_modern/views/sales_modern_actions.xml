@@ -15,11 +15,6 @@
         <field name="tag">sales_modern.to_invoice</field>
         <field name="path">sales-modern-to-invoice</field>
     </record>
-    <record id="action_customers" model="ir.actions.client">
-        <field name="name">Customers</field>
-        <field name="tag">sales_modern.customers</field>
-        <field name="path">sales-modern-customers</field>
-    </record>
     <record id="action_products" model="ir.actions.client">
         <field name="name">Products</field>
         <field name="tag">sales_modern.products</field>

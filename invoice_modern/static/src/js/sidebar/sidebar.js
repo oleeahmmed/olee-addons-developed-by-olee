@@ -34,6 +34,12 @@ const REPLACED = new Set([
     // Odoo's Review group repeats Journal Items and Audit Trail: already in "More"
     "account.account_audit_menu",
 ]);
+// A pinned / recent shortcut of a replaced entry opens the same page of the one
+// product directory (inventory_modern.action_product_directory_*).
+const REPLACEMENTS = {
+    "account.product_product_menu_sellable": "invoice_modern.menu_products_sale",
+    "account.product_product_menu_purchasable": "invoice_modern.menu_products_purchase",
+};
 
 /** Font Awesome icon per menu xmlid (Odoo ships FA 4.7). Other addons may add entries. */
 export const menuIcons = registry.category("invoice_modern.menu_icons");
@@ -94,6 +100,7 @@ registry.category("modern_theme.sidebar_apps").add(APP_XMLID, {
     // Odoo's Accounting group now holds the pages moved over from Modern Accounting
     ownPrefixes: ["invoice_modern.", "account.menu_finance_entries"],
     replaced: REPLACED,
+    replacements: REPLACEMENTS,
     secondary: SECONDARY,
     icons: menuIcons,
 });

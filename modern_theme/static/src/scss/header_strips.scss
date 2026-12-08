@@ -43,7 +43,11 @@ $cs-modern: 'html[data-mt-theme].mt-app-modern .o_web_client:not(#mt-cs)';
     border-top: 0 !important;
     border-radius: 0 0 0.75rem 0.75rem !important;
     background: var(--mt-card) !important;
+    // the board paints its own (square) background over the rounded bottom corners:
+    // clip it to the curve. clip, not hidden, so this is no scroll box (sticky works)
+    overflow: clip !important;
 }
+#{$cs-modern} .o_view_controller.o_kanban_view > .o_content > .o_kanban_renderer { background: transparent !important; }
 
 // Phones: list_shadcn.scss drops the table card to 0.5rem side margins, so the
 // header must follow or the section edges no longer line up.

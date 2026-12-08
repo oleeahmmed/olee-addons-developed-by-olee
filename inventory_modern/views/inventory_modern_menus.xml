@@ -11,12 +11,18 @@
     <menuitem id="menu_operations" name="Operations" parent="stock.menu_stock_root" sequence="-90" groups="stock.group_stock_user"/>
     <menuitem id="menu_receipts" name="Receipts" parent="menu_operations" action="action_receipts" sequence="1"/>
     <menuitem id="menu_deliveries" name="Deliveries" parent="menu_operations" action="action_deliveries" sequence="2"/>
-    <!-- internal transfers only make sense with several locations (same group as Odoo's menu) -->
-    <menuitem id="menu_internal" name="Internal" parent="menu_operations" action="action_internal" sequence="3"
+    <!-- Always shown: moving stock between floors / stores is an everyday job. Without
+         Storage Locations the page explains how to turn it on instead of staying hidden.
+         ("-" drops the multi-locations group older versions put on this menu.) -->
+    <menuitem id="menu_internal" name="Internal Transfers" parent="menu_operations" action="action_internal" sequence="3"
+              groups="-stock.group_stock_multi_locations,stock.group_stock_user"/>
+    <!-- The places stock can be in (floors, stores, lines): Odoo's own Locations list -->
+    <menuitem id="menu_locations" name="Locations" parent="menu_operations" action="stock.action_location_form" sequence="4"
               groups="stock.group_stock_multi_locations"/>
 
     <menuitem id="menu_products" name="Products" parent="stock.menu_stock_root" sequence="-80" groups="stock.group_stock_user"/>
-    <menuitem id="menu_product_list" name="Products" parent="menu_products" action="action_products" sequence="1"/>
+    <!-- One product directory for every app: inventory_modern.action_product_directory -->
+    <menuitem id="menu_product_list" name="Products" parent="menu_products" action="inventory_modern.action_product_directory" sequence="1"/>
     <menuitem id="menu_stock" name="Stock on Hand" parent="menu_products" action="action_stock" sequence="2"/>
     <menuitem id="menu_moves" name="Moves History" parent="menu_products" action="action_moves" sequence="3"/>
 </odoo>

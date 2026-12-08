@@ -15,7 +15,7 @@ team (crm_modern_team_id) so empty campaigns remember who owns uploaded leads.
     'category': 'Sales/CRM',
     'author': 'Your Name',
     'license': 'LGPL-3',
-    'depends': ['modern_theme', 'crm', 'utm', 'mail', 'sales_team'],
+    'depends': ['modern_theme', 'crm', 'utm', 'mail', 'sales_team', 'customer_modern'],
     'data': [
         'security/crm_modern_security.xml',
         'views/report_layout.xml',

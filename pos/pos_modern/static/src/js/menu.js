@@ -132,7 +132,8 @@ export class PosMenu extends Component {
             billRef: "", // TrxID of the chosen method (bKash, card…)
             restRef: "", // TrxID of the method paying the rest
             confirm: null, // payment waiting for the cashier's OK: { print }
-            askConfirm: readPref(CONFIRM_KEY, "1") !== "0",
+            askConfirm: true, // every bill is reviewed and confirmed before it is saved
+            tenders: {}, // billing layout: { [method id]: { amount, ref } } typed in the tender table
         });
         this.orderUuid = newUuid();
         this.quoteTimer = null;
@@ -352,6 +353,96 @@ export class PosMenu extends Component {
         }
         return "";
     }
+    // ------------------------------------------------------------------ tender table (billing layout)
+    // Like a supermarket till: one row per card / mobile / bank / due method with its amount
+    // and reference, then "Cash receive" for the rest; the change is worked out from the cash.
+    get tenderMode() {
+        return this.state.layout === "bill" && !this.isRefund;
+    }
+    get cashMethod() {
+        return this.methods.find((m) => m.is_cash);
+    }
+    /** Every method but cash (cash is the "Cash receive" line under the table). */
+    get tenderRows() {
+        return this.methods.filter((m) => !m.is_cash);
+    }
+    tenderOf(m) {
+        return this.state.tenders[m.id] || { amount: "", ref: "" };
+    }
+    tenderAmount(m) {
+        return Number(this.tenderOf(m).amount) || 0;
+    }
+    setTender(m, field, value) {
+        this.state.tenders = { ...this.state.tenders, [m.id]: { ...this.tenderOf(m), [field]: value } };
+        this.state.error = "";
+    }
+    /** Tap a method's name: the rest of the bill goes on it. */
+    fillTender(m) {
+        const others = round2(this.tenderOthers - this.tenderAmount(m));
+        const rest = Math.max(0, round2(this.payable - others));
+        this.setTender(m, "amount", rest ? String(rest) : "");
+        this.state.received = "";
+        setTimeout(() => document.querySelector(`.o_ps .ps-tt-row[data-method="${m.id}"] .ps-tt-amount`)?.select?.(), 30);
+    }
+    get tenderOthers() {
+        return round2(this.tenderRows.reduce((s, m) => s + this.tenderAmount(m), 0));
+    }
+    /** What is left for cash once the other rows are counted. */
+    get cashNeed() {
+        return this.cashMethod ? Math.max(0, round2(this.payable - this.tenderOthers)) : 0;
+    }
+    /** Cash handed over: what was typed, else exactly what is left. */
+    get cashReceived() {
+        if (!this.cashMethod) {
+            return 0;
+        }
+        return this.billReceivedSet ? this.billReceived : this.cashNeed;
+    }
+    get tenderChange() {
+        return Math.max(0, round2(this.cashReceived - this.cashNeed));
+    }
+    get tenderShort() {
+        return Math.max(0, round2(this.payable - this.tenderOthers - this.cashReceived));
+    }
+    get tenderDue() {
+        return this.dueMethod ? this.tenderAmount(this.dueMethod) : 0;
+    }
+    /** Why the tender table cannot be saved as typed ("" when it can). */
+    get tenderProblem() {
+        if (this.tenderOthers > this.payable + 0.004) {
+            return _t("Card / mobile amounts (%s) are more than the bill.", this.money(this.tenderOthers));
+        }
+        if (this.tenderShort > 0.004) {
+            return _t("%s still unpaid: type it in a row or in Cash receive.", this.money(this.tenderShort));
+        }
+        if (this.tenderDue > 0.004 && !this.state.partner) {
+            return _t("Choose the customer to keep %s as due.", this.money(this.tenderDue));
+        }
+        return "";
+    }
+    tenderPayments() {
+        const payments = [];
+        for (const m of this.tenderRows) {
+            const amount = this.tenderAmount(m);
+            if (amount > 0.004) {
+                payments.push({ ...this.tender(m, amount), ref: m.kind === "later" ? "" : this.tenderOf(m).ref || "" });
+            }
+        }
+        if (this.cashMethod && this.cashReceived > 0.004) {
+            payments.push({ ...this.tender(this.cashMethod, this.cashReceived), ref: "" });
+        }
+        return payments;
+    }
+    /** Review step: the change and the due, whichever layout took the payment. */
+    get confirmChange() {
+        return this.tenderMode ? this.tenderChange : this.billChange;
+    }
+    get confirmDue() {
+        if (this.tenderMode) {
+            return this.tenderDue;
+        }
+        return this.billDue && this.billRestIsDue ? this.billDue : 0;
+    }
     setReceived(value) {
         this.state.received = value === "" || value === null ? "" : String(value);
     }
@@ -386,6 +477,9 @@ export class PosMenu extends Component {
     }
     /** The tenders of the one-page payment: what was received + the rest (due or a 2nd method). */
     billPayments() {
+        if (this.tenderMode) {
+            return this.tenderPayments();
+        }
         const payments = [];
         const m = this.billMethod;
         const now = round2(this.billPaidNow);
@@ -407,7 +501,11 @@ export class PosMenu extends Component {
         if (!this.billMethod.id || !this.cartLines.length || this.state.confirm) {
             return;
         }
-        if (this.billDueProblem) {
+        if (this.tenderMode && this.tenderProblem) {
+            this.state.error = this.tenderProblem;
+            return;
+        }
+        if (!this.tenderMode && this.billDueProblem) {
             // the hint above the button says what is missing
             if (this.dueMethod && !this.state.partner && this.billRestIsDue) {
                 this.focusCustomer();
@@ -422,12 +520,9 @@ export class PosMenu extends Component {
             return;
         }
         this.state.error = "";
-        if (this.state.askConfirm) {
-            this.state.confirm = { print };
-            document.activeElement?.blur?.();
-            return;
-        }
-        await this.saveBill(print);
+        // always the review step: the bill is saved (and printed) only once it is confirmed
+        this.state.confirm = { print };
+        document.activeElement?.blur?.();
     }
     async saveBill(print) {
         if (this.saving) {
@@ -455,9 +550,10 @@ export class PosMenu extends Component {
         this.state.payments = [];
         this.focusReceived();
     }
-    toggleAskConfirm(value = !this.state.askConfirm) {
-        this.state.askConfirm = value;
-        storePref(CONFIRM_KEY, value ? "1" : "0");
+    /** Kept for shop addons: every bill is confirmed now, the review step cannot be turned off. */
+    toggleAskConfirm() {
+        this.state.askConfirm = true;
+        storePref(CONFIRM_KEY, "1");
     }
     /** Confirm screen: the tenders with their method. */
     get confirmRows() {
@@ -566,6 +662,30 @@ export class PosMenu extends Component {
         const exact = all.filter((p) => p.barcode === q || (p.code || "").toLowerCase() === q);
         const rest = all.filter((p) => !exact.includes(p) && this.matches(p, q));
         return [...exact, ...rest].slice(0, 8);
+    }
+    /** Scan box suggestions: the typed text split so the match can be highlighted. */
+    hlParts(text) {
+        const t = String(text || "");
+        const q = this.state.billQuery.trim();
+        const i = q ? t.toLowerCase().indexOf(q.toLowerCase()) : -1;
+        if (i < 0) {
+            return [{ t, on: false }];
+        }
+        return [
+            { t: t.slice(0, i), on: false },
+            { t: t.slice(i, i + q.length), on: true },
+            { t: t.slice(i + q.length), on: false },
+        ].filter((part) => part.t);
+    }
+    /** Billing design "Exit": an open bill is held first, then the shops page opens. */
+    async exitCounter() {
+        if (this.state.busy) {
+            return;
+        }
+        if (this.state.cart.length) {
+            await this.holdBill();
+        }
+        return this.action.doAction("pos_modern.action_shops");
     }
     billAdd(p) {
         if (p) {
@@ -806,6 +926,7 @@ export class PosMenu extends Component {
             pin: "",
             mode: "cart",
             payments: [],
+            tenders: {},
             editKey: false,
             extra: {},
         });
@@ -1206,10 +1327,19 @@ export class PosMenu extends Component {
         }
         this.state.error = "";
     }
-    /** Payment screen: save and print (F9), or save only. */
+    /** Payment screen (shop addons): the same review step, then save and print (F9), or save only. */
     payNow(print = true) {
-        this.state.printNext = print;
-        return this.validate();
+        if (this.state.busy || !this.cartLines.length) {
+            return;
+        }
+        const error = this.checkTenders();
+        if (error) {
+            this.state.error = error;
+            return;
+        }
+        this.state.error = "";
+        this.state.confirm = { print };
+        document.activeElement?.blur?.();
     }
     setTenderAmount(p, value) {
         p.amount = value;
@@ -1321,7 +1451,8 @@ export class PosMenu extends Component {
             this.state.data.held_count = Math.max(0, (this.state.data.held_count || 1) - 1);
         }
         this.notification.add(_t("Order %s paid", result.name), { type: "success" });
-        if ((this.features.auto_print || this.state.printNext) && result.receipt) {
+        // the cashier chose in the review step: "Confirm & print" prints, "Confirm" does not
+        if (this.state.printNext && result.receipt) {
             this.printReceipt(result.receipt);
         }
         this.state.printNext = false;
@@ -1332,7 +1463,7 @@ export class PosMenu extends Component {
     }
     /** After a sale: back to cash, nothing typed. */
     resetPayment() {
-        Object.assign(this.state, { received: "", billRef: "", restRef: "", restMethodId: false, billMethodId: false, mode: "cart", payments: [] });
+        Object.assign(this.state, { received: "", billRef: "", restRef: "", restMethodId: false, billMethodId: false, mode: "cart", payments: [], tenders: {} });
     }
     orderOffline(payload) {
         const receipt = this.localReceipt(payload);
@@ -1341,7 +1472,7 @@ export class PosMenu extends Component {
         this.state.done = { name: receipt.ref, total: receipt.total, change: receipt.change, offline: true, receipt };
         this.lastReceipt = receipt;
         this.notification.add(_t("No connection: the order is kept and will be sent automatically."), { type: "warning" });
-        if (this.features.auto_print || this.state.printNext) {
+        if (this.state.printNext) {
             this.printReceipt(receipt);
         }
         this.state.printNext = false;
@@ -1497,7 +1628,7 @@ export class PosMenu extends Component {
             ["F6", _t("Customer")],
             ["F7", _t("Held bills (drafts)")],
             ["F8", _t("Bill discount")],
-            ["F9", _t("Pay & print (then Enter to confirm)")],
+            ["F9", _t("Review & pay (Enter confirms and prints)")],
             ["F10", _t("Reprint last receipt")],
             ["Alt+N", _t("New bill")],
             ["Alt+M / Alt+B", _t("Menu / Billing design")],
