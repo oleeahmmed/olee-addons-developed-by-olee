@@ -73,10 +73,12 @@ export function printHtml(html, width = "80") {
 }
 
 export function printReceipt(data, extra = {}) {
+    // Settings ▸ Receipt ▸ "Normal bill": a full A4 invoice-style bill instead of the thermal receipt
+    const template = data.normal_bill ? "pos_modern.NormalBill" : "pos_modern.Receipt";
     printTemplate(
-        "pos_modern.Receipt",
+        template,
         { r: data, money: receiptMoney(data.currency_id, data), num: receiptNum(data), ...extra },
-        data.width
+        data.normal_bill ? "a4" : data.width
     );
 }
 

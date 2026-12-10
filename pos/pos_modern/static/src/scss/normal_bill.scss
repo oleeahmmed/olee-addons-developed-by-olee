@@ -1,0 +1,65 @@
+// Modern POS: "Normal bill" = the A4 invoice-style bill (pos_modern.NormalBill).
+// Printed from the browser into #ps-print-root, so plain colours only (no theme variables).
+$nb-ink: #111827;
+$nb-accent: #1f3a5f;
+$nb-line: #cfd6df;
+$nb-soft: #f3f5f8;
+$nb-mute: #5b6472;
+
+.ps-nb {
+    width: 100%; box-sizing: border-box; color: $nb-ink; background: #fff;
+    font: 400 12px/1.4 "Noto Sans Bengali", "Hind Siliguri", "Inter", "Helvetica Neue", Arial, sans-serif;
+    border: 1px solid $nb-ink;
+    * { box-sizing: border-box; }
+    .ps-nb-label { font-size: 10px; font-weight: 700; color: $nb-accent; margin-bottom: 2px; }
+    .ps-nb-kv { display: flex; justify-content: space-between; gap: 12px; padding: 1px 0; span:first-child { color: $nb-mute; } }
+
+    .ps-nb-head { display: flex; justify-content: space-between; gap: 16px; padding: 14px 16px 12px; border-bottom: 2px solid $nb-accent; }
+    .ps-nb-brand { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+    .ps-nb-logo { max-width: 64px; max-height: 64px; object-fit: contain; }
+    .ps-nb-company { font-size: 20px; font-weight: 700; color: $nb-accent; line-height: 1.2; }
+    .ps-nb-sub { font-size: 11px; color: $nb-mute; white-space: pre-line; }
+    .ps-nb-doc { text-align: right; flex: none; }
+    .ps-nb-title { font-size: 24px; font-weight: 700; color: $nb-accent; }
+    .ps-nb-ref { margin-top: 4px; display: inline-flex; flex-direction: column; align-items: flex-end; padding: 3px 10px; border: 1px solid $nb-ink;
+        span { font-size: 9px; color: $nb-mute; } strong { font-size: 15px; } }
+
+    .ps-nb-parties { display: flex; border-bottom: 1px solid $nb-line; }
+    .ps-nb-box { flex: 1; padding: 10px 16px; &:first-child { border-right: 1px solid $nb-line; } }
+    .ps-nb-name { font-size: 14px; font-weight: 700; }
+
+    .ps-nb-lines {
+        width: 100%; border-collapse: collapse;
+        th { background: $nb-accent; color: #fff; font-size: 10.5px; font-weight: 600; text-align: left; padding: 6px 8px; }
+        td { padding: 6px 8px; vertical-align: top; border-bottom: 1px solid $nb-line; }
+        tbody tr:nth-child(even) td { background: $nb-soft; }
+        tr { page-break-inside: avoid; }
+        .ps-nb-sl { width: 34px; text-align: center; }
+        .ps-nb-num { text-align: right; white-space: nowrap; }
+        th.ps-nb-num { text-align: right; }
+        .ps-nb-item { font-weight: 600; }
+        .ps-nb-note { font-size: 10.5px; color: $nb-mute; }
+        .ps-nb-uom { font-size: 10.5px; color: $nb-mute; }
+    }
+
+    .ps-nb-tail { display: flex; gap: 16px; padding: 10px 16px; border-top: 1px solid $nb-ink; page-break-inside: avoid; }
+    .ps-nb-left { flex: 1; min-width: 0; }
+    .ps-nb-words { padding: 5px 8px; background: $nb-soft; font-style: italic; span { font-style: normal; font-weight: 700; color: $nb-accent; margin-right: 6px; } }
+    .ps-nb-pay, .ps-nb-due { margin-top: 8px; max-width: 70mm; }
+    .ps-nb-due { padding-top: 4px; border-top: 1px dashed $nb-mute; strong { color: #b91c1c; } }
+    .ps-nb-text { margin-top: 8px; white-space: pre-line; }
+    .ps-nb-totals { width: 72mm; flex: none; }
+    .ps-nb-grand { display: flex; justify-content: space-between; margin-top: 6px; padding: 7px 10px; background: $nb-accent; color: #fff; font-size: 15px; font-weight: 700; }
+
+    .ps-nb-sign { display: flex; justify-content: space-between; gap: 40px; padding: 34px 16px 8px; page-break-inside: avoid;
+        > div { flex: 1; max-width: 62mm; text-align: center; border-top: 1px solid $nb-ink; padding-top: 4px; font-weight: 600; display: flex; flex-direction: column;
+            small { font-weight: 400; font-size: 10px; color: $nb-mute; } } }
+    .ps-nb-foot { padding: 8px 16px 12px; text-align: center; font-size: 10.5px; color: $nb-mute; white-space: pre-line; border-top: 1px solid $nb-line; }
+    .ps-nb-offline { margin-top: 4px; font-weight: 700; color: $nb-ink; }
+    &.is-refund .ps-nb-title, &.is-refund .ps-nb-grand { color: #b91c1c; }
+    &.is-refund .ps-nb-grand { background: #fff; border: 2px solid #b91c1c; }
+}
+
+@media print {
+    .ps-nb { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

@@ -21,7 +21,7 @@ class TestDeliverySlip(TransactionCase):
             })],
         })
         values = picking._mr_values()
-        self.assertEqual(values['title'], 'Delivery Slip')
+        self.assertEqual(values['title'], 'Delivery Challan')
         self.assertEqual(values['qty2_label'], 'Delivered')
         self.assertEqual([row['title'] for row in values['lines']], ['MR Box'])
         self.assertFalse(values['show_prices'])

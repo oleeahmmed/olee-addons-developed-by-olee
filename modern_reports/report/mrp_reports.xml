@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Bill of Materials sheet: the BoM as a printable form (components per batch and per unit). -->
+    <record id="action_report_bom_sheet" model="ir.actions.report">
+        <field name="name">Bill of Materials Sheet</field>
+        <field name="model">mrp.bom</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">modern_reports.report_bom_sheet</field>
+        <field name="report_file">modern_reports.report_bom_sheet</field>
+        <field name="print_report_name">'BOM - %s' % (object.code or object.display_name)</field>
+        <field name="binding_model_id" ref="mrp.model_mrp_bom"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="paperformat_modern"/>
+    </record>
+
+    <template id="report_bom_sheet">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="modern_reports.document">
+                    <t t-set="mr" t-value="o.with_context(lang=o.env.lang)._mr_values()"/>
+                </t>
+            </t>
+        </t>
+    </template>
+
+</odoo>

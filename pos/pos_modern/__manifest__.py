@@ -34,8 +34,8 @@ pos_pharmacy, pos_restaurant_bd, pos_retail_bd.
         'views/pos_modern_actions.xml',
         'views/pos_modern_menus.xml',
     ],
-    # No stylesheet here: every POS style is in Modern Theme
-    # (modern_theme/static/src/scss/apps/pos.scss), shared with the shop addons.
+    # Counter styles are in Modern Theme (modern_theme/static/src/scss/apps/pos.scss); only the
+    # A4 "Normal bill" print has its own small stylesheet here.
     'assets': {
         'web.assets_backend': [
             'pos_modern/static/src/js/app_context.js',
@@ -53,6 +53,8 @@ pos_pharmacy, pos_restaurant_bd, pos_retail_bd.
             'pos_modern/static/src/xml/counter.xml',
             'pos_modern/static/src/xml/appbar.xml',
             'pos_modern/static/src/xml/menu.xml',
+            'pos_modern/static/src/xml/normal_bill.xml',
+            'pos_modern/static/src/scss/normal_bill.scss',
         ],
     },
     'installable': True,

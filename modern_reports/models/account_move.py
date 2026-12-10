@@ -55,12 +55,15 @@ class AccountMove(models.Model):
             else:
                 title, extra = self._mr_split_name(group['name'])
                 if hide_details:
-                    qty = self._mr_qty(1.0, self.env.ref('uom.product_uom_unit', raise_if_not_found=False))
+                    uom = self.env.ref('uom.product_uom_unit', raise_if_not_found=False)
+                    qty = self._mr_qty(1.0, uom)
                 else:
-                    qty = self._mr_qty(group.get('quantity', 0.0), group.get('line_uom'))
+                    uom = group.get('line_uom')
+                    qty = self._mr_qty(group.get('quantity', 0.0), uom)
                 rows.append({
                     'type': 'product', 'title': title, 'extra': extra, 'indent': 0 if hide_details else 1,
-                    'qty': qty,
+                    'qty': qty, 'qty_value': 1.0 if hide_details else group.get('quantity', 0.0),
+                    'uom': uom.name if uom else '', 'code': '',
                     'price': '' if hide_prices else self._mr_number(group['price_subtotal']),
                     'discount': 0.0, 'discount_str': '',
                     'taxes': ', '.join(group.get('taxes') or []),
@@ -177,8 +180,9 @@ class AccountMove(models.Model):
         self._mr_payment_values(values, with_payments)
         values['notes'] += self._mr_text_lines(self.fiscal_position_id.note, self.taxes_legal_notes)
         values['terms'] = self._mr_text_lines(self.narration)
-        values['signatures'] = (_('Prepared By'), _('Authorised Signatory')) if vendor else (
-            _('Customer Signature'), _('Authorised Signatory'))
+        values['signatures'] = (_('Prepared By'), _('Checked By'), _('Authorised Signatory'),
+                                _('Vendor Signature') if vendor else _('Customer Signature'))
+        values['signature_index'] = 3
         values['footer_note'] = _('This is a computer-generated document.') if vendor else (
             _('This is a computer-generated invoice.'))
         return self._mr_finish(values)

@@ -4,7 +4,7 @@ from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
 HEX_COLOR_RE = re.compile(r'^#(?:[0-9a-fA-F]{3}){1,2}$')
-DEFAULT_ACCENT = '#714B67'
+DEFAULT_ACCENT = '#1F3A5F'
 
 # Fonts of Odoo's document layout (res.company.font) -> CSS class of the matching
 # `MR <font>` family declared in modern_reports.scss.
@@ -45,7 +45,7 @@ class ResCompany(models.Model):
 
     mr_color_source = fields.Selection(
         [('document', 'Odoo document layout'), ('theme', 'Modern Theme'), ('custom', 'Custom colour')],
-        string='Document Colours', default='document', required=True,
+        string='Document Colours', default='custom', required=True,
         help='Odoo document layout: the primary / secondary colours of Settings > Document Layout.\n'
              'Modern Theme: the brand colour of the Modern Theme app (when installed).\n'
              'Custom colour: the accent colour below.',
@@ -67,7 +67,7 @@ class ResCompany(models.Model):
     # ---- design options ---------------------------------------------------
     mr_table_style = fields.Selection(
         [('rows', 'Row lines'), ('grid', 'All borders'), ('striped', 'Striped rows'), ('minimal', 'Minimal')],
-        string='Item Table Borders', default='rows', required=True,
+        string='Item Table Borders', default='grid', required=True,
         help='Row lines: a line under every row.\n'
              'All borders: every cell boxed.\n'
              'Striped rows: alternate rows tinted, no lines.\n'
@@ -75,11 +75,11 @@ class ResCompany(models.Model):
     )
     mr_table_header = fields.Selection(
         [('tint', 'Soft tint'), ('solid', 'Solid colour'), ('plain', 'Plain, underlined')],
-        string='Item Table Header', default='tint', required=True,
+        string='Item Table Header', default='solid', required=True,
     )
     mr_title_style = fields.Selection(
         [('band', 'Solid band'), ('soft', 'Soft band'), ('plain', 'Plain title')],
-        string='Document Title', default='band', required=True,
+        string='Document Title', default='plain', required=True,
     )
     mr_density = fields.Selection(
         [('compact', 'Compact'), ('normal', 'Normal'), ('comfortable', 'Comfortable')],
@@ -99,7 +99,7 @@ class ResCompany(models.Model):
     def _check_mr_accent_color(self):
         for company in self:
             if company.mr_accent_color and not _valid(company.mr_accent_color):
-                raise ValidationError(self.env._('The document accent colour must look like #714B67.'))
+                raise ValidationError(self.env._('The document accent colour must look like #1F3A5F.'))
 
     def _mr_theme_color(self):
         """Brand colour of the Modern Theme app, if it is installed."""

@@ -6,3 +6,6 @@ from . import document_mixin
 from . import account_move
 from . import sale_order
 from . import purchase_order
+from . import stock_picking
+from . import mrp_production
+from . import mrp_bom

@@ -32,7 +32,8 @@
                         <page string="Receipt" name="pm_tab_receipt">
                             <div class="ps-set-cards">
                                 <group string="Receipt" name="pm_receipt">
-                                    <field name="pm_receipt_width"/>
+                                    <field name="pm_normal_bill"/>
+                                    <field name="pm_receipt_width" invisible="pm_normal_bill"/>
                                     <field name="pm_auto_print"/>
                                     <field name="pm_label_size"/>
                                     <field name="receipt_header" placeholder="Shop name, address, BIN, hotline…"/>

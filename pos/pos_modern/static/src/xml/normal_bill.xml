@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- ============================================================ Normal bill (A4, invoice style)
+         Same context as pos_modern.Receipt: r = pos.order._pos_modern_receipt_data(), money(), num().
+         Shop addons can still extend it through the ps-nb-hook-* placeholders. -->
+    <t t-name="pos_modern.NormalBill">
+        <div class="ps-nb" t-att-class="{ 'is-refund': r.refund }">
+            <div class="ps-nb-head">
+                <div class="ps-nb-brand">
+                    <img t-if="r.company and r.company.logo" class="ps-nb-logo" t-attf-src="/web/binary/company_logo?company={{ r.company.id }}" alt=""/>
+                    <div>
+                        <div class="ps-nb-company" t-esc="r.company ? r.company.name : ''"/>
+                        <div class="ps-nb-sub" t-if="r.company and r.company.address" t-esc="r.company.address"/>
+                        <div class="ps-nb-sub" t-if="r.company and (r.company.phone or r.company.email)">
+                            <t t-if="r.company.phone">Phone: <t t-esc="r.company.phone"/></t>
+                            <t t-if="r.company.phone and r.company.email"> · </t>
+                            <t t-if="r.company.email" t-esc="r.company.email"/>
+                        </div>
+                        <div class="ps-nb-sub" t-if="r.company and r.company.vat">BIN / VAT: <t t-esc="r.company.vat"/></div>
+                        <div class="ps-nb-sub" t-if="r.header" t-esc="r.header"/>
+                        <div class="ps-nb-hook-company"/>
+                    </div>
+                </div>
+                <div class="ps-nb-doc">
+                    <div class="ps-nb-title">
+                        <t t-if="r.extra and r.extra.title" t-esc="r.extra.title"/>
+                        <t t-elif="r.exchange">Exchange Bill</t>
+                        <t t-elif="r.refund">Refund Note</t>
+                        <t t-else="">Bill</t>
+                    </div>
+                    <div class="ps-nb-ref"><span>Bill No.</span><strong t-esc="r.ref"/></div>
+                </div>
+            </div>
+
+            <div class="ps-nb-parties">
+                <div class="ps-nb-box">
+                    <div class="ps-nb-label">Billed to</div>
+                    <t t-if="r.customer">
+                        <div class="ps-nb-name" t-esc="r.customer.name"/>
+                        <div t-if="r.customer.address" t-esc="r.customer.address"/>
+                        <div t-if="r.customer.phone">Mobile: <t t-esc="r.customer.phone"/></div>
+                        <div t-if="r.customer.vat">BIN / VAT: <t t-esc="r.customer.vat"/></div>
+                    </t>
+                    <div t-else="" class="ps-nb-name">Walk-in customer</div>
+                </div>
+                <div class="ps-nb-box">
+                    <div class="ps-nb-kv"><span>Date</span><strong t-esc="r.date"/></div>
+                    <div class="ps-nb-kv"><span>Shop</span><strong t-esc="r.shop"/></div>
+                    <div class="ps-nb-kv"><span>Cashier</span><strong t-esc="r.cashier"/></div>
+                    <div class="ps-nb-kv" t-if="r.table"><span>Table</span><strong t-esc="r.table"/></div>
+                    <div class="ps-nb-hook-meta"/>
+                </div>
+            </div>
+
+            <table class="ps-nb-lines">
+                <thead>
+                    <tr>
+                        <th class="ps-nb-sl">SL</th>
+                        <th>Description</th>
+                        <th class="ps-nb-num">Qty</th>
+                        <th class="ps-nb-num">Unit price</th>
+                        <th class="ps-nb-num">Disc.</th>
+                        <th class="ps-nb-num">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <t t-foreach="r.lines" t-as="l" t-key="l_index">
+                        <tr>
+                            <td class="ps-nb-sl" t-esc="l_index + 1"/>
+                            <td>
+                                <div class="ps-nb-item"><t t-esc="l.name_print or l.name"/></div>
+                                <div t-if="l.code" class="ps-nb-note">Code: <t t-esc="l.code"/></div>
+                                <div t-if="l.name_bn" class="ps-nb-note" t-esc="l.name_bn"/>
+                                <div t-if="l.lots and l.lots.length" class="ps-nb-note">Serial / Lot: <t t-esc="l.lots.join(', ')"/></div>
+                                <div t-if="l.note" class="ps-nb-note" t-esc="l.note"/>
+                                <div class="ps-nb-hook-line"/>
+                            </td>
+                            <td class="ps-nb-num"><t t-esc="num(l.qty)"/> <span t-if="l.uom" class="ps-nb-uom" t-esc="l.uom"/></td>
+                            <td class="ps-nb-num" t-esc="money(l.price_display !== undefined ? l.price_display : l.price_unit)"/>
+                            <td class="ps-nb-num"><t t-if="l.discount"><t t-esc="num(l.discount)"/>%</t></td>
+                            <td class="ps-nb-num" t-esc="money(l.total_display !== undefined ? l.total_display : l.total)"/>
+                        </tr>
+                    </t>
+                </tbody>
+            </table>
+
+            <div class="ps-nb-tail">
+                <div class="ps-nb-left">
+                    <div t-if="r.amount_words" class="ps-nb-words"><span>In words</span><t t-esc="r.amount_words"/></div>
+                    <div t-if="r.payments and r.payments.length" class="ps-nb-pay">
+                        <div class="ps-nb-label">Payment</div>
+                        <div t-foreach="r.payments" t-as="p" t-key="p_index" class="ps-nb-kv">
+                            <span><t t-esc="p.name"/><t t-if="p.ref"> · <t t-esc="p.ref"/></t></span>
+                            <strong t-esc="money(p.amount)"/>
+                        </div>
+                        <div t-if="r.change" class="ps-nb-kv"><span>Change</span><strong t-esc="money(r.change)"/></div>
+                    </div>
+                    <div t-if="r.on_account" class="ps-nb-due">
+                        <div class="ps-nb-kv"><span>Due on this bill</span><strong t-esc="money(r.on_account, true)"/></div>
+                        <div t-if="r.due_total" class="ps-nb-kv"><span>Total due now</span><strong t-esc="money(r.due_total, true)"/></div>
+                    </div>
+                    <div t-if="r.note" class="ps-nb-text" t-esc="r.note"/>
+                    <div class="ps-nb-hook-pay"/>
+                </div>
+                <div class="ps-nb-totals">
+                    <div class="ps-nb-kv"><span>Subtotal</span><span t-esc="money(r.untaxed)"/></div>
+                    <div class="ps-nb-kv" t-if="r.discount"><span>Discount</span><span>−<t t-esc="money(r.discount)"/></span></div>
+                    <t t-if="r.taxes and r.taxes.length">
+                        <div class="ps-nb-kv" t-foreach="r.taxes" t-as="tx" t-key="tx_index"><span t-esc="tx.name"/><span t-esc="money(tx.amount)"/></div>
+                    </t>
+                    <div class="ps-nb-kv" t-elif="r.tax"><span>Tax</span><span t-esc="money(r.tax)"/></div>
+                    <div class="ps-nb-hook-totals"/>
+                    <div class="ps-nb-grand"><span>Total</span><span t-esc="money(r.total, true)"/></div>
+                </div>
+            </div>
+
+            <div class="ps-nb-sign">
+                <div><span>Received By</span></div>
+                <div><span>Authorised Signatory</span><small t-if="r.company" t-esc="'For ' + r.company.name"/></div>
+            </div>
+            <div class="ps-nb-foot">
+                <t t-if="r.footer" t-esc="r.footer"/>
+                <t t-else="">Thank you for your business. Goods once sold are subject to the shop's return policy.</t>
+                <div class="ps-nb-hook-foot"/>
+                <div t-if="r.offline" class="ps-nb-offline">Saved offline — will be synced</div>
+            </div>
+        </div>
+    </t>
+</templates>

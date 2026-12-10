@@ -16,15 +16,28 @@ class StockPicking(models.Model):
         elif code == 'internal':
             title = _('Internal Transfer')
         else:
-            title = _('Delivery Slip')
+            title = _('Delivery Challan')
         if self.state == 'cancel':
             return _('Cancelled %s', title)
         return title
 
     # ---- lines ------------------------------------------------------------
 
-    def _mr_uom_qty(self, quantity, uom):
-        return self._mr_qty(quantity or 0.0, uom) if quantity is not None else ''
+    def _mr_stock_row(self, product, qty, qty2, uom, extra=''):
+        code = product.default_code or ''
+        name = product.with_context(display_default_code=False).display_name
+        return {
+            'type': 'product',
+            'code': code,
+            'title': name,
+            'extra': (extra or '').replace('\n', ' '),
+            'indent': 0,
+            'qty': '' if qty is None else self._mr_qty(qty),
+            'qty2': '' if qty2 is None else self._mr_qty(qty2),
+            'qty_value': qty2 if qty2 is not None else (qty or 0.0),
+            'uom': uom.name if uom else '',
+            'price': '', 'discount': 0.0, 'discount_str': '', 'taxes': '', 'amount': '',
+        }
 
     def _mr_move_rows(self):
         """Not done yet: one row per move, ordered and (reserved / picked) quantities."""
@@ -32,15 +45,8 @@ class StockPicking(models.Model):
         for move in self.move_ids.filtered('product_uom_qty'):
             description = move._get_report_description_picking() if (
                 move.description_picking and move.description_picking.strip() != move.product_id.name.strip()) else ''
-            rows.append({
-                'type': 'product',
-                'title': move.product_id.display_name,
-                'extra': (description or '').replace('\n', ' '),
-                'indent': 0,
-                'qty': self._mr_uom_qty(move.product_uom_qty, move.product_uom),
-                'qty2': self._mr_uom_qty(move.quantity, move.product_uom),
-                'price': '', 'discount': 0.0, 'discount_str': '', 'taxes': '', 'amount': '',
-            })
+            rows.append(self._mr_stock_row(
+                move.product_id, move.product_uom_qty, move.quantity, move.product_uom, description))
         return rows
 
     def _mr_move_line_rows(self, move_lines, with_lots):
@@ -49,26 +55,15 @@ class StockPicking(models.Model):
         rows = []
         if with_lots and move_lines.lot_id:
             for line in move_lines:
-                rows.append({
-                    'type': 'product',
-                    'title': line.product_id.display_name,
-                    'extra': _('Lot/Serial: %s', line.lot_id.name) if line.lot_id else '',
-                    'indent': 0,
-                    'qty': '',
-                    'qty2': self._mr_uom_qty(line.quantity, line.product_uom_id),
-                    'price': '', 'discount': 0.0, 'discount_str': '', 'taxes': '', 'amount': '',
-                })
+                rows.append(self._mr_stock_row(
+                    line.product_id, None, line.quantity, line.product_uom_id,
+                    _('Lot/Serial: %s', line.lot_id.name) if line.lot_id else ''))
             return rows
         for values in move_lines._get_aggregated_product_quantities().values():
-            rows.append({
-                'type': 'product',
-                'title': values['name'],
-                'extra': (values.get('description') or '').replace('\n', ' '),
-                'indent': 0,
-                'qty': self._mr_uom_qty(values.get('qty_ordered'), values['product_uom']),
-                'qty2': self._mr_uom_qty(values.get('quantity'), values['product_uom']),
-                'price': '', 'discount': 0.0, 'discount_str': '', 'taxes': '', 'amount': '',
-            })
+            product = values.get('product') or move_lines[:1].product_id
+            rows.append(self._mr_stock_row(
+                product, values.get('qty_ordered'), values.get('quantity'), values['product_uom'],
+                values.get('description') or ''))
         return rows
 
     def _mr_line_rows(self):
@@ -99,8 +94,10 @@ class StockPicking(models.Model):
         values = self._mr_base_values()
         values['title'] = self._mr_title()
         done = self.state == 'done'
+        values['barcode'] = self._mr_barcode(self.name)
+        sale = self.sale_id if 'sale_id' in self._fields else False
         values['info_rows'] = self._mr_rows(
-            (_('Reference'), self.name),
+            (_('Challan No.') if code == 'outgoing' else _('Reference'), self.name),
             (_('Date Done') if done else _('Scheduled Date'),
              self._mr_date((self.date_done if done else self.scheduled_date) or False)),
             (_('Source'), self.origin),
@@ -116,14 +113,17 @@ class StockPicking(models.Model):
         carrier = self.carrier_id.name if 'carrier_id' in self._fields and self.carrier_id else ''
         tracking = self.carrier_tracking_ref if 'carrier_tracking_ref' in self._fields else ''
         values['side_rows'] = self._mr_rows(
-            (_('Operation'), self.picking_type_id.name),
+            (_('Buyer PO / Ref.'), sale.client_order_ref if sale else ''),
+            (_('Operation'), self.picking_type_id.name if code != 'outgoing' else ''),
             (_('Warehouse'), self.picking_type_id.warehouse_id.name),
             (_('From'), self.location_id.display_name if code != 'outgoing' else ''),
-            (_('To'), self.location_dest_id.display_name if code != 'incoming' else ''),
+            (_('To'), self.location_dest_id.display_name if code == 'internal' else ''),
             (_('Responsible'), self.user_id.name),
             (_('Carrier'), carrier),
             (_('Tracking'), tracking),
         )
+        if code == 'outgoing':
+            values['fill_ins'] = [_('Vehicle No.'), _('Driver'), _('No. of Cartons')]
         values['show_prices'] = False
         values['qty_label'] = _('Ordered')
         values['qty2_label'] = {'outgoing': _('Delivered'), 'incoming': _('Received')}.get(code, _('Done'))
@@ -136,8 +136,12 @@ class StockPicking(models.Model):
                 'date': self._mr_date(self.date_done.date()) if self.date_done else '',
             }
         if code == 'incoming':
-            values['signatures'] = (_('Delivered By'), _('Received By'))
+            values['signatures'] = (_('Prepared By'), _('Checked By'), _('Delivered By'), _('Received By'))
+        elif code == 'outgoing':
+            values['signatures'] = (_('Prepared By'), _('Store In-charge'), _('Driver / Carrier'), _('Received By'))
         else:
-            values['signatures'] = (_('Received By'), _('Delivered By'))
-        values['footer_note'] = _('This is a computer-generated document.')
+            values['signatures'] = (_('Prepared By'), _('Checked By'), _('Delivered By'), _('Received By'))
+        values['signature_index'] = 3
+        values['footer_note'] = _('Please check the goods before signing. Any shortage must be reported on receipt.') \
+            if code == 'outgoing' else _('This is a computer-generated document.')
         return self._mr_finish(values)

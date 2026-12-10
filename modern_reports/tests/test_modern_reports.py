@@ -50,7 +50,7 @@ class TestModernReports(TransactionCase):
         values = move._mr_values()
         self.assertEqual([row['type'] for row in values['lines']], ['section', 'product', 'note'])
         self.assertIn('100.00', str(values['lines'][0]['amount']))
-        self.assertEqual(values['page'], {'width': 190.0, 'height': 274.0})
+        self.assertEqual((values['page']['width'], values['page']['height']), (190.0, 274.0))
         html = self.env['ir.actions.report']._render_qweb_html('account.account_invoices', move.ids)[0]
         self.assertIn(b'data-mr-fill="1"', html)
         self.assertIn(b'o_mr_tail', html)

@@ -1510,6 +1510,7 @@ export class PosMenu extends Component {
             header: d.receipt_header,
             footer: d.receipt_footer,
             width: this.features.receipt_width,
+            normal_bill: !!this.features.normal_bill,
             currency_id: d.currency_id,
             lines,
             taxes: [],

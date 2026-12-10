@@ -15,7 +15,7 @@
     'use strict';
 
     var SAFETY = 8;      // px kept free above the page bottom (rounding of the page break engine)
-    var ROW = 26;        // height of one empty row, px
+    var ROW = 24;        // height of one empty row, px
     var MM = 96 / 25.4;  // CSS px per mm: the paper format disables smart shrinking
     var MAX_ROWS = 500;
 
@@ -53,6 +53,9 @@
     }
 
     function fillPdf(article) {
+        if (article.getAttribute('data-mr-fill') !== '1') {
+            return;
+        }
         var parts = itemTable(article);
         if (!parts.tbody || !parts.tail) {
             return;

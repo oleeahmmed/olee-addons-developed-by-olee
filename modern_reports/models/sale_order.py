@@ -38,7 +38,7 @@ class SaleOrder(models.Model):
                 for group in line._get_grouped_section_summary(display_taxes):
                     rows.append({
                         'type': 'product', 'title': line.name or '', 'extra': '', 'indent': 0,
-                        'qty': self._mr_qty(1.0, uom_unit),
+                        'qty': self._mr_qty(1.0, uom_unit), 'qty_value': 1.0, 'uom': uom_unit.name if uom_unit else '', 'code': '',
                         'price': self._mr_number(group['price_subtotal']) if show_total else '',
                         'discount': 0.0, 'discount_str': '',
                         'taxes': ', '.join(group['tax_labels']),
@@ -84,8 +84,8 @@ class SaleOrder(models.Model):
             self.partner_invoice_id or self.partner_id, _('Customer'), shipping=self.partner_shipping_id,
         )
         values['side_rows'] = self._mr_rows(
+            (_('Buyer PO / Ref.'), self.client_order_ref),
             (_('Customer Code'), self.partner_id.ref),
-            (_('Reference'), self.client_order_ref),
             (_('Salesperson'), self.user_id.name),
             (_('Payment Terms'), self.payment_term_id.name),
             (_('Incoterm'), incoterm),
@@ -105,6 +105,9 @@ class SaleOrder(models.Model):
                 'name': self.signed_by or '',
                 'date': self._mr_date(self.signed_on),
             }
-        values['signatures'] = (_('Customer Signature'), _('Authorised Signatory'))
+        values['signatures'] = (
+            _('Prepared By'), _('Approved By'), _('Authorised Signatory'),
+            _('Buyer Acceptance') if quotation or proforma else _('Customer Signature'))
+        values['signature_index'] = 3
         values['footer_note'] = _('This is a computer-generated document.')
         return self._mr_finish(values)

@@ -1,3 +1,5 @@
+import re
+
 from markupsafe import Markup, escape
 
 from odoo import models
@@ -28,12 +30,37 @@ class ModernReportsDocument(models.AbstractModel):
 
     # ---- hooks ------------------------------------------------------------
 
+    def _mr_company(self):
+        return self.company_id or self.env.company
+
     def _mr_report_xmlid(self):
         """Print action whose paper format the document is printed on."""
         return False
 
     def _mr_values(self, **options):
         raise NotImplementedError
+
+    # ---- barcode ----------------------------------------------------------
+
+    def _mr_barcode(self, value, height=30):
+        """Code 128 as inline SVG: no image library needed, scannable from the printed page."""
+        if not value:
+            return ''
+        try:
+            from reportlab.graphics import renderSVG  # noqa: PLC0415
+            from reportlab.graphics.barcode import createBarcodeDrawing  # noqa: PLC0415
+            drawing = createBarcodeDrawing(
+                'Code128', value=str(value), barHeight=height, barWidth=1.1, humanReadable=False,
+                quiet=False)
+            svg = renderSVG.drawToString(drawing)
+        except Exception:  # noqa: BLE001 - a barcode is never worth a failed print
+            return ''
+        svg = svg[svg.index('<svg'):]
+        width = re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', svg)
+        if width:
+            svg = re.sub(r'\swidth="[^"]*"', ' width="%s"' % round(float(width.group(1))), svg, count=1)
+            svg = re.sub(r'\sheight="[^"]*"', ' height="%s"' % round(float(width.group(2))), svg, count=1)
+        return Markup(svg)
 
     # ---- formatting -------------------------------------------------------
 
@@ -76,18 +103,18 @@ class ModernReportsDocument(models.AbstractModel):
     # ---- company / parties ------------------------------------------------
 
     def _mr_vat_label(self, partner):
-        country = partner.country_id or self.company_id.account_fiscal_country_id
+        country = partner.country_id or self._mr_company().account_fiscal_country_id
         return country.vat_label or self.env._('Tax ID')
 
     def _mr_address(self, partner):
         city = '-'.join(part for part in (partner.city, partner.zip) if part)
         parts = [partner.street, partner.street2, city, partner.state_id.name]
-        if partner.country_id and partner.country_id != self.company_id.country_id:
+        if partner.country_id and partner.country_id != self._mr_company().country_id:
             parts.append(partner.country_id.name)
         return ', '.join(part for part in parts if part)
 
     def _mr_company_values(self, forced_vat=False):
-        company = self.company_id
+        company = self._mr_company()
         partner = company.partner_id
         words = [w for w in (company.name or '').replace('.', ' ').split() if w[:1].isalnum()]
         monogram = ''.join(w[0] for w in words[:2]).upper() or '?'
@@ -127,10 +154,11 @@ class ModernReportsDocument(models.AbstractModel):
         return 'price_total' if self.company_price_include == 'tax_included' else 'price_subtotal'
 
     def _mr_qty(self, quantity, uom=None):
-        text = self._mr_number(quantity, 'Product Unit')
-        if uom and self.env.user.has_group('uom.group_uom'):
-            text = '%s %s' % (text, uom.name)
-        return text
+        """Pieces print as 12,000, a fraction keeps its decimals (2.50)."""
+        quantity = quantity or 0.0
+        if float(quantity).is_integer():
+            return formatLang(self.env, quantity, digits=0)
+        return self._mr_number(quantity, 'Product Unit')
 
     @staticmethod
     def _mr_split_name(name):
@@ -141,16 +169,22 @@ class ModernReportsDocument(models.AbstractModel):
 
     def _mr_product_row(self, line, quantity, hide_prices=False, hide_amount=False, indent=0):
         title, extra = self._mr_split_name(line.name or line.product_id.display_name)
+        code = line.product_id.default_code or ''
+        if code and title.startswith('[%s]' % code):
+            title = title[len(code) + 2:].strip()
         price_unit, discount = line.price_unit, line.discount
         if discount < 0:
             # Odoo prints surcharges as a higher unit price, not as a negative discount
             price_unit, discount = price_unit * (1 - discount / 100.0), 0.0
         return {
             'type': 'product',
+            'code': code,
             'title': title,
             'extra': extra,
             'indent': indent,
-            'qty': self._mr_qty(quantity, line.product_uom_id),
+            'qty': self._mr_qty(quantity),
+            'qty_value': quantity,
+            'uom': line.product_uom_id.name or '',
             'price': '' if hide_prices else self._mr_number(price_unit),
             'discount': 0.0 if hide_prices else discount,
             'discount_str': '' if hide_prices or not discount else self._mr_number(discount, 'Discount'),
@@ -195,7 +229,7 @@ class ModernReportsDocument(models.AbstractModel):
         values['totals'] = self._mr_tax_rows(totals, self.currency_id)
         values['total'] = self._mr_money(totals.get('total_amount_currency', self.amount_total))
         if totals.get('display_in_company_currency'):
-            company_currency = self.company_id.currency_id
+            company_currency = self._mr_company().currency_id
             values['company_totals'] = {
                 'title': self.env._('Taxes in %s', company_currency.name),
                 'rows': self._mr_tax_rows(totals, company_currency, suffix=''),
@@ -216,7 +250,7 @@ class ModernReportsDocument(models.AbstractModel):
     # ---- payment methods --------------------------------------------------
 
     def _mr_payment_methods(self, bank_account=None):
-        company = self.company_id
+        company = self._mr_company()
         methods = company.mr_payment_method_ids.filtered('active')
         if methods:
             return [{
@@ -240,7 +274,7 @@ class ModernReportsDocument(models.AbstractModel):
     def _mr_page_values(self):
         """Printable area in mm, used by the page-filling script."""
         report = self._mr_report_xmlid() and self.env.ref(self._mr_report_xmlid(), raise_if_not_found=False)
-        paper = report.get_paperformat() if report else self.company_id.paperformat_id
+        paper = report.get_paperformat() if report else self._mr_company().paperformat_id
         if not paper or not paper.disable_shrinking:
             # with smart shrinking the CSS px -> paper scale is unknown: no page filling
             return {'width': 0, 'height': 0, 'margin_top': 0, 'margin_bottom': 0, 'margin_left': 0, 'margin_right': 0}
@@ -264,7 +298,7 @@ class ModernReportsDocument(models.AbstractModel):
     # ---- assembly ---------------------------------------------------------
 
     def _mr_base_values(self):
-        company = self.company_id
+        company = self._mr_company()
         return {
             'doc': self,
             'style': company._mr_style(),
@@ -288,6 +322,15 @@ class ModernReportsDocument(models.AbstractModel):
             'notes': [],
             'terms': [],
             'customer_signature': None,
+            'signature_index': 0,
+            'barcode': '',
+            'fill_ins': [],
+            'fill': True,
+            'side_rows': [],
+            'info_rows': [],
+            'blank_cols': [],
+            'extra_tables': [],
+            'qty_total': '',
             'footer_text': self._mr_plain(company.report_footer).replace('\n', ' · '),
         }
 
@@ -305,15 +348,36 @@ class ModernReportsDocument(models.AbstractModel):
                 number += 1
                 row['number'] = number
         products = [row for row in rows if row['type'] == 'product']
+        values['show_codes'] = any(row.get('code') for row in products)
+        values['show_unit'] = any(row.get('uom') for row in products)
         values['show_discount'] = values['show_prices'] and any(row['discount'] for row in products)
         values['show_taxes'] = values['show_prices'] and any(row['taxes'] for row in products)
         values['columns'] = (
-            values['show_numbers'] + 2 + bool(values['qty2_label'])
+            values['show_numbers'] + values['show_codes'] + values['show_unit'] + 2 + bool(values['qty2_label'])
+            + len(values['blank_cols'])
             + (2 if values['show_prices'] else 0) + values['show_discount'] + values['show_taxes']
         )
-        # cells a section / note row spans after the optional "#" cell
+        # cells before the quantity columns, and what a section / note row spans after them
+        values['lead_span'] = 1 + values['show_codes']
         values['section_span'] = values['columns'] - values['show_numbers'] - (1 if values['show_prices'] else 0)
         values['note_span'] = values['columns'] - values['show_numbers']
+        # total quantity, when every row counts in the same unit
+        units = {row.get('uom') for row in products}
+        if products and len(units) == 1 and None not in units and not values['qty_total'] \
+                and not values.get('no_qty_total'):
+            total = sum(row.get('qty_value') or 0.0 for row in products)
+            unit = units.pop()
+            if total:
+                values['qty_total'] = ' '.join(filter(None, [self._mr_qty(total), unit]))
+        # number box + date rows next to the party; order terms as a strip of boxes, four to a row
+        values['doc_rows'] = values['info_rows'][1:]
+        def chunks(cells):
+            return [cells[index:index + 4] + [(False, '', False)] * (4 - len(cells[index:index + 4]))
+                    for index in range(0, len(cells), 4)]
+        values['meta_rows'] = (
+            chunks([(label, value, False) for label, value in values['side_rows']])
+            + chunks([(label, '', True) for label in values['fill_ins']])
+        )
         stripe = style['stripe_style']
         for row in products:
             row['style'] = stripe if stripe and row['number'] % 2 == 0 else None

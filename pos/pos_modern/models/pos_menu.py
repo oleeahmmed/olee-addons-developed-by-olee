@@ -54,6 +54,11 @@ class PosConfig(models.Model):
     pm_receipt_width = fields.Selection(
         [('58', '58 mm'), ('80', '80 mm'), ('a4', 'A4 / Letter')], string="Receipt paper",
         default='80', help="Width of the thermal receipt printed from the counter.")
+    pm_normal_bill = fields.Boolean(
+        string="Normal bill (A4 invoice style)",
+        help="Print every bill as a professional A4 invoice (company header, customer, item table, "
+             "totals, amount in words, signatures) instead of the thermal receipt. For computer, "
+             "electronics and wholesale shops that give a full bill.")
     pm_auto_print = fields.Boolean(string="Print the receipt after payment", default=True)
     pm_show_stock = fields.Boolean(string="Show stock on product cards", default=True)
     pm_low_stock = fields.Float(string="Low stock under", default=5.0,
@@ -81,7 +86,8 @@ class PosConfig(models.Model):
         """Flags and settings sent to the counter. Shop addons add their own keys."""
         self.ensure_one()
         return {
-            'receipt_width': self.pm_receipt_width or '80',
+            'receipt_width': 'a4' if self.pm_normal_bill else (self.pm_receipt_width or '80'),
+            'normal_bill': bool(self.pm_normal_bill),
             'auto_print': self.pm_auto_print,
             'show_stock': self.pm_show_stock,
             'low_stock': self.pm_low_stock,

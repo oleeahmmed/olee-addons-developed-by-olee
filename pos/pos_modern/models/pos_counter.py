@@ -151,6 +151,14 @@ class PosOrder(models.Model):
             })
         return rows
 
+    def _pos_modern_amount_words(self):
+        """Total of the bill in words (Normal bill). Empty when the language has no converter."""
+        self.ensure_one()
+        try:
+            return self.currency_id.amount_to_text(abs(self.amount_total))
+        except Exception:  # noqa: BLE001 - never block a bill for the words line
+            return ''
+
     def _pos_modern_receipt_taxes(self):
         """Tax amounts of the order, per tax (VAT 15 %, VAT 7.5 %, SD…)."""
         self.ensure_one()
@@ -209,7 +217,9 @@ class PosOrder(models.Model):
             'company': config._pos_modern_company_info(),
             'header': config.receipt_header or '',
             'footer': config.receipt_footer or '',
-            'width': config.pm_receipt_width or '80',
+            'width': 'a4' if config.pm_normal_bill else (config.pm_receipt_width or '80'),
+            'normal_bill': bool(config.pm_normal_bill),
+            'amount_words': self._pos_modern_amount_words() if config.pm_normal_bill else '',
             'currency_id': currency.id,
             'lines': lines,
             'taxes': self._pos_modern_receipt_taxes(),

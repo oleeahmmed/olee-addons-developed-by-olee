@@ -82,6 +82,8 @@ class PurchaseOrder(models.Model):
             values['schedule'] = self._mr_text_lines(self.payment_term_id.note)
         values['notes'] = self._mr_text_lines(self.fiscal_position_id.note)
         values['terms'] = self._mr_text_lines(self.note)
-        values['signatures'] = (_('Vendor Acknowledgement'), _('Authorised Signatory'))
+        values['signatures'] = (
+            _('Prepared By'), _('Checked By'), _('Authorised Signatory'), _('Vendor Acknowledgement'))
+        values['signature_index'] = 3
         values['footer_note'] = _('This is a computer-generated document.')
         return self._mr_finish(values)
