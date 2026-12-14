@@ -186,7 +186,7 @@
     <!-- ============================================================ receipt (58 / 80 mm)
          Context: r = pos.order._pos_modern_receipt_data(), money(value, symbol=false), num(value). -->
     <t t-name="pos_modern.Receipt">
-        <div t-attf-class="ps-receipt ps-receipt--{{ r.width or '80' }}" t-att-class="{ 'is-refund': r.refund }">
+        <div t-attf-class="ps-receipt ps-receipt--{{ paper or r.width or '80' }}" t-att-class="{ 'is-refund': r.refund, 'is-gift': gift }">
             <div class="ps-r-head">
                 <img t-if="r.company and r.company.logo" class="ps-r-logo" t-attf-src="/web/binary/company_logo?company={{ r.company.id }}" alt=""/>
                 <div class="ps-r-company" t-esc="r.company ? r.company.name : ''"/>
@@ -199,6 +199,7 @@
                 <t t-if="r.extra and r.extra.title" t-esc="r.extra.title"/>
                 <t t-elif="r.exchange">EXCHANGE</t>
                 <t t-elif="r.refund">REFUND</t>
+                <t t-elif="gift">GIFT RECEIPT</t>
                 <t t-else="">RECEIPT</t>
             </div>
             <div class="ps-r-meta">
@@ -257,6 +258,8 @@
                 <div t-if="r.footer" class="ps-r-text" t-esc="r.footer"/>
                 <div t-else="">Thank you, come again!</div>
                 <div class="ps-r-hook-foot"/>
+                <img t-if="barcode" class="ps-r-barcode" t-att-src="barcode" alt=""/>
+                <div t-if="barcode" class="ps-r-sub" t-esc="r.ref"/>
                 <div t-if="r.offline" class="ps-r-offline">Saved offline — will be synced</div>
             </div>
         </div>

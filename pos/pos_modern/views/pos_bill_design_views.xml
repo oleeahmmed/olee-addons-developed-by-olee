@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Point of Sale settings ▸ Bills & Receipts: the Modern POS bill design of the shop
+         (the same fields as Counter settings ▸ Receipt). -->
+    <record id="res_config_settings_view_form_bill_design" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.pos_modern.bill_design</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="point_of_sale.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@id='pos_bills_and_receipts_section']" position="inside">
+                <setting id="pm_bill_design" string="Bill design (Modern POS counter)"
+                         help="Standard: the compact thermal receipt. Invoice bill: a full invoice with company, customer, tax summary, paid / due status, terms and signatures — for any shop.">
+                    <field name="pos_pm_receipt_design" widget="radio"/>
+                    <div class="content-group mt16">
+                        <div class="row">
+                            <label for="pos_pm_receipt_width" string="Thermal paper" class="col-lg-4 o_light_label"/>
+                            <field name="pos_pm_receipt_width"/>
+                        </div>
+                        <div class="row" invisible="pos_pm_receipt_design != 'invoice'">
+                            <label for="pos_pm_invoice_paper" string="Invoice paper" class="col-lg-4 o_light_label"/>
+                            <field name="pos_pm_invoice_paper"/>
+                        </div>
+                        <div class="row" invisible="pos_pm_receipt_design != 'invoice'">
+                            <label for="pos_pm_invoice_title" string="Title" class="col-lg-4 o_light_label"/>
+                            <field name="pos_pm_invoice_title" placeholder="Tax Invoice / Invoice / Cash Memo"/>
+                        </div>
+                        <div class="row" invisible="pos_pm_receipt_design != 'invoice'">
+                            <label for="pos_pm_invoice_terms" string="Terms" class="col-lg-4 o_light_label"/>
+                            <field name="pos_pm_invoice_terms" placeholder="Warranty, return policy, bank details…"/>
+                        </div>
+                        <div invisible="pos_pm_receipt_design != 'invoice'">
+                            <field name="pos_pm_invoice_signature" class="oe_inline"/>
+                            <label for="pos_pm_invoice_signature" string="Signature lines" class="o_light_label"/>
+                        </div>
+                        <div>
+                            <field name="pos_pm_receipt_barcode" class="oe_inline"/>
+                            <label for="pos_pm_receipt_barcode" string="Bill number barcode (for returns)" class="o_light_label"/>
+                        </div>
+                    </div>
+                </setting>
+                <setting id="pm_auto_invoice" string="Customer invoice from the counter"
+                         help="Bills with a customer also create Odoo's customer invoice (accounting, statement, follow-up); its number prints on the invoice bill.">
+                    <field name="pos_pm_auto_invoice"/>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Order form: preview / print the counter's bill (either design) -->
+    <record id="view_pos_pos_form_bill_design" model="ir.ui.view">
+        <field name="name">pos.order.form.pos_modern.bill_design</field>
+        <field name="model">pos.order</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_pos_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='refund']" position="after">
+                <button name="action_pos_modern_print_bill" string="Print bill" type="object" icon="fa-print"
+                        invisible="state == 'draft'"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

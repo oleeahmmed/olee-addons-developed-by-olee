@@ -163,4 +163,10 @@
             </t>
         </div>
     </t>
+    <!-- Invoice bill design: queue token -->
+    <t t-inherit="pos_modern.NormalBill" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('ps-nb-hook-meta')]" position="inside">
+            <div class="ps-nb-kv" t-if="r.extra and r.extra.token"><span>Token</span><strong t-esc="num(r.extra.token)"/></div>
+        </xpath>
+    </t>
 </templates>

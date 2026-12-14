@@ -1,17 +1,24 @@
-// Modern POS: "Normal bill" = the A4 invoice-style bill (pos_modern.NormalBill).
-// Printed from the browser into #ps-print-root, so plain colours only (no theme variables).
+// Modern POS: the "Invoice bill" design (pos_modern.NormalBill) on A4, A5 or the 80 mm roll,
+// the bill preview dialog, and the gift / barcode options of the standard receipt.
+// Bills are printed from the browser into #ps-print-root, so plain colours only (no theme
+// variables) inside the bill.
 $nb-ink: #111827;
 $nb-accent: #1f3a5f;
 $nb-line: #cfd6df;
 $nb-soft: #f3f5f8;
 $nb-mute: #5b6472;
+$nb-red: #b91c1c;
+$nb-green: #15803d;
+$nb-amber: #b45309;
+
+@page ps-receipt-a5 { size: A5; margin: 8mm; }
 
 .ps-nb {
     width: 100%; box-sizing: border-box; color: $nb-ink; background: #fff;
     font: 400 12px/1.4 "Noto Sans Bengali", "Hind Siliguri", "Inter", "Helvetica Neue", Arial, sans-serif;
     border: 1px solid $nb-ink;
     * { box-sizing: border-box; }
-    .ps-nb-label { font-size: 10px; font-weight: 700; color: $nb-accent; margin-bottom: 2px; }
+    .ps-nb-label { font-size: 10px; font-weight: 700; color: $nb-accent; margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.04em; }
     .ps-nb-kv { display: flex; justify-content: space-between; gap: 12px; padding: 1px 0; span:first-child { color: $nb-mute; } }
 
     .ps-nb-head { display: flex; justify-content: space-between; gap: 16px; padding: 14px 16px 12px; border-bottom: 2px solid $nb-accent; }
@@ -19,47 +26,133 @@ $nb-mute: #5b6472;
     .ps-nb-logo { max-width: 64px; max-height: 64px; object-fit: contain; }
     .ps-nb-company { font-size: 20px; font-weight: 700; color: $nb-accent; line-height: 1.2; }
     .ps-nb-sub { font-size: 11px; color: $nb-mute; white-space: pre-line; }
-    .ps-nb-doc { text-align: right; flex: none; }
-    .ps-nb-title { font-size: 24px; font-weight: 700; color: $nb-accent; }
-    .ps-nb-ref { margin-top: 4px; display: inline-flex; flex-direction: column; align-items: flex-end; padding: 3px 10px; border: 1px solid $nb-ink;
+    .ps-nb-doc { text-align: right; flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+    .ps-nb-title { font-size: 24px; font-weight: 700; color: $nb-accent; text-transform: uppercase; letter-spacing: 0.02em; }
+    .ps-nb-ref { display: inline-flex; flex-direction: column; align-items: flex-end; padding: 3px 10px; border: 1px solid $nb-ink;
         span { font-size: 9px; color: $nb-mute; } strong { font-size: 15px; } }
+    .ps-nb-docmeta { font-size: 11px; > div { display: flex; gap: 8px; justify-content: flex-end; } span { color: $nb-mute; } }
+    .ps-nb-stamp { padding: 2px 10px; border: 2px solid currentColor; border-radius: 4px; font-size: 12px; font-weight: 800;
+        text-transform: uppercase; letter-spacing: 0.12em; color: $nb-green;
+        &.is-partial { color: $nb-amber; } &.is-due { color: $nb-red; } }
 
     .ps-nb-parties { display: flex; border-bottom: 1px solid $nb-line; }
     .ps-nb-box { flex: 1; padding: 10px 16px; &:first-child { border-right: 1px solid $nb-line; } }
     .ps-nb-name { font-size: 14px; font-weight: 700; }
 
-    .ps-nb-lines {
+    .ps-nb-lines, .ps-nb-taxes {
         width: 100%; border-collapse: collapse;
         th { background: $nb-accent; color: #fff; font-size: 10.5px; font-weight: 600; text-align: left; padding: 6px 8px; }
         td { padding: 6px 8px; vertical-align: top; border-bottom: 1px solid $nb-line; }
-        tbody tr:nth-child(even) td { background: $nb-soft; }
         tr { page-break-inside: avoid; }
-        .ps-nb-sl { width: 34px; text-align: center; }
         .ps-nb-num { text-align: right; white-space: nowrap; }
         th.ps-nb-num { text-align: right; }
+    }
+    .ps-nb-lines {
+        tbody tr:nth-child(even) td { background: $nb-soft; }
+        .ps-nb-sl { width: 34px; text-align: center; }
         .ps-nb-item { font-weight: 600; }
         .ps-nb-note { font-size: 10.5px; color: $nb-mute; }
         .ps-nb-uom { font-size: 10.5px; color: $nb-mute; }
+        .ps-nb-disc-inline { display: none; }
     }
 
     .ps-nb-tail { display: flex; gap: 16px; padding: 10px 16px; border-top: 1px solid $nb-ink; page-break-inside: avoid; }
     .ps-nb-left { flex: 1; min-width: 0; }
+    .ps-nb-count { font-size: 11px; color: $nb-mute; margin-bottom: 6px; }
     .ps-nb-words { padding: 5px 8px; background: $nb-soft; font-style: italic; span { font-style: normal; font-weight: 700; color: $nb-accent; margin-right: 6px; } }
-    .ps-nb-pay, .ps-nb-due { margin-top: 8px; max-width: 70mm; }
-    .ps-nb-due { padding-top: 4px; border-top: 1px dashed $nb-mute; strong { color: #b91c1c; } }
+    .ps-nb-pay, .ps-nb-due { margin-top: 8px; max-width: 80mm; }
+    .ps-nb-due { padding-top: 4px; border-top: 1px dashed $nb-mute; strong { color: $nb-red; } }
     .ps-nb-text { margin-top: 8px; white-space: pre-line; }
     .ps-nb-totals { width: 72mm; flex: none; }
-    .ps-nb-grand { display: flex; justify-content: space-between; margin-top: 6px; padding: 7px 10px; background: $nb-accent; color: #fff; font-size: 15px; font-weight: 700; }
+    .ps-nb-grand { display: flex; justify-content: space-between; margin: 6px 0 4px; padding: 7px 10px; background: $nb-accent; color: #fff; font-size: 15px; font-weight: 700; }
+    .ps-nb-balance { font-weight: 700; span { color: $nb-red !important; } }
+
+    .ps-nb-taxes { margin: 0 16px 8px; width: calc(100% - 32px); font-size: 11px; page-break-inside: avoid;
+        th { background: $nb-soft; color: $nb-ink; border-bottom: 1px solid $nb-ink; } }
+    .ps-nb-terms { margin: 0 16px 6px; padding: 6px 8px; border: 1px dashed $nb-line; font-size: 10.5px; white-space: pre-line; page-break-inside: avoid; }
 
     .ps-nb-sign { display: flex; justify-content: space-between; gap: 40px; padding: 34px 16px 8px; page-break-inside: avoid;
         > div { flex: 1; max-width: 62mm; text-align: center; border-top: 1px solid $nb-ink; padding-top: 4px; font-weight: 600; display: flex; flex-direction: column;
             small { font-weight: 400; font-size: 10px; color: $nb-mute; } } }
     .ps-nb-foot { padding: 8px 16px 12px; text-align: center; font-size: 10.5px; color: $nb-mute; white-space: pre-line; border-top: 1px solid $nb-line; }
+    .ps-nb-barcode { display: block; height: 12mm; max-width: 70mm; margin: 0 auto 4px; }
     .ps-nb-offline { margin-top: 4px; font-weight: 700; color: $nb-ink; }
-    &.is-refund .ps-nb-title, &.is-refund .ps-nb-grand { color: #b91c1c; }
-    &.is-refund .ps-nb-grand { background: #fff; border: 2px solid #b91c1c; }
+    &.is-refund .ps-nb-title, &.is-refund .ps-nb-grand { color: $nb-red; }
+    &.is-refund .ps-nb-grand { background: #fff; border: 2px solid $nb-red; }
+
+    // ---- A5 (half page): same layout, smaller type
+    &.ps-nb--a5 {
+        font-size: 10px;
+        .ps-nb-head { padding: 10px 12px 8px; }
+        .ps-nb-company { font-size: 16px; }
+        .ps-nb-title { font-size: 17px; }
+        .ps-nb-logo { max-width: 46px; max-height: 46px; }
+        .ps-nb-box { padding: 7px 12px; }
+        .ps-nb-lines th, .ps-nb-lines td { padding: 4px 5px; }
+        .ps-nb-tail { padding: 8px 12px; }
+        .ps-nb-totals { width: 58mm; }
+        .ps-nb-grand { font-size: 13px; }
+        .ps-nb-sign { padding-top: 24px; }
+    }
+
+    // ---- 80 mm roll: the invoice, stacked for a thermal printer (black only)
+    &.ps-nb--80 {
+        width: 72mm; margin: 0 auto; border: 0; font-size: 10.5px;
+        print-color-adjust: economy; -webkit-print-color-adjust: economy;
+        .ps-nb-head { flex-direction: column; align-items: center; text-align: center; padding: 0 0 6px; border-bottom: 1px dashed #000; gap: 6px; }
+        .ps-nb-brand { flex-direction: column; align-items: center; }
+        .ps-nb-logo { filter: grayscale(1); max-height: 40px; }
+        .ps-nb-company, .ps-nb-title { color: #000; font-size: 15px; }
+        .ps-nb-doc { align-items: center; text-align: center; }
+        .ps-nb-docmeta > div { justify-content: center; }
+        .ps-nb-stamp { color: #000 !important; font-size: 11px; }
+        .ps-nb-parties { flex-direction: column; border-bottom: 1px dashed #000; }
+        .ps-nb-box { padding: 4px 0; &:first-child { border-right: 0; border-bottom: 1px dashed #000; } }
+        .ps-nb-label { color: #000; }
+        .ps-nb-lines {
+            th { background: #fff; color: #000; border-bottom: 1px solid #000; padding: 3px 0 3px 2px; }
+            td { padding: 3px 0 3px 2px; border-bottom: 1px dotted #999; }
+            tbody tr:nth-child(even) td { background: #fff; }
+            .ps-nb-sl, .ps-nb-c-disc, .ps-nb-c-tax { display: none; }
+            .ps-nb-disc-inline { display: block; }
+        }
+        .ps-nb-tail { flex-direction: column-reverse; padding: 6px 0; border-top: 1px dashed #000; gap: 6px; }
+        .ps-nb-totals { width: 100%; }
+        .ps-nb-grand { background: #fff; color: #000; border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 0; font-size: 13px; }
+        .ps-nb-words { background: #fff; padding: 0; span { color: #000; } }
+        .ps-nb-taxes { margin: 0 0 6px; width: 100%; th { padding: 2px 0; } td { padding: 2px 0; } }
+        .ps-nb-terms { margin: 0 0 6px; padding: 4px 0; border-left: 0; border-right: 0; }
+        .ps-nb-sign { gap: 10px; padding: 26px 0 4px; > div { border-top-style: dashed; } }
+        .ps-nb-foot { padding: 6px 0 4mm; color: #000; }
+    }
+}
+
+// ---- standard receipt: gift receipt (no prices) and the bill number barcode (both opt-in)
+.ps-receipt {
+    .ps-r-barcode { display: block; width: 90%; height: 11mm; margin: 2mm auto 0.5mm; object-fit: fill; }
+    &.is-gift {
+        .ps-r-lines th:nth-child(n+3), .ps-r-lines td:nth-child(n+3), .ps-r-totals, .ps-r-pay, .ps-r-hook-pay { display: none; }
+    }
+}
+
+// ---- bill preview dialog (counter ▸ Preview, order ▸ Print bill)
+.ps-bp-dialog .modal-body { padding: 0; }
+.ps-bp {
+    .ps-bp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--mt-border, #e5e7eb); }
+    .ps-bp-seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 8px; background: var(--mt-muted, #f4f4f5); }
+    .ps-bp-seg-btn { border: 0; background: transparent; padding: 5px 14px; border-radius: 6px; font-weight: 500; color: var(--mt-muted-foreground, #52525b);
+        &.is-active { background: var(--mt-background, #fff); color: var(--mt-foreground, #09090b); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); } }
+    .ps-bp-gift { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+    .ps-bp-paper { margin-left: auto; color: var(--mt-muted-foreground, #52525b); }
+    .ps-bp-stage { background: #e5e7eb; padding: 20px; max-height: 70vh; overflow: auto; }
+    .ps-bp-paper-sheet { margin: 0 auto; background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18); padding: 4mm;
+        &.is-58 { width: 58mm; padding: 2mm 0; }
+        &.is-80 { width: 80mm; padding: 2mm 0; }
+        &.is-a5 { width: 148mm; padding: 8mm; }
+        &.is-a4 { width: 210mm; max-width: 100%; padding: 12mm; } }
 }
 
 @media print {
     .ps-nb { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body.ps-printing #ps-print-root.ps-print-a5 { page: ps-receipt-a5; }
 }

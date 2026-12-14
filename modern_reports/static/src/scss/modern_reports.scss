@@ -1,10 +1,16 @@
-// Modern Reports print design: ruled, boxed forms in the style of garment-industry documents.
+// Modern Reports print design: a clean, modern business document (accent bar, soft party cards,
+// hairline item table, accent total) that still carries the garment-industry fields.
 // Accent colours are inlined by the template (wkhtmltopdf's WebKit has no CSS variables).
-$mr-fg: #111827;
+$mr-fg: #0f172a;
+$mr-body: #1e293b;
 $mr-muted: #64748b;
-$mr-line: #d4d9e2;
-$mr-line-soft: #edf0f4;
-$mr-pad-x: 10px;
+$mr-faint: #94a3b8;
+$mr-line: #e2e8f0;
+$mr-line-strong: #cbd5e1;
+$mr-line-soft: #f1f5f9;
+$mr-card: #f8fafc;
+$mr-radius: 6px;
+$mr-pad-x: 14px;
 
 // Odoo's document layout fonts, with real medium / bold / italic faces where Odoo ships them
 // (Odoo itself only declares the regular face, so wkhtmltopdf would fake the bold).
@@ -40,13 +46,13 @@ $mr-font-faces: (
 
 
 .o_mr, .o_mr_footer {
-    color: $mr-fg;
+    color: $mr-body;
     -webkit-print-color-adjust: exact;
 }
 
 .o_mr {
-    font-size: 11px;
-    line-height: 1.38;
+    font-size: 10.5px;
+    line-height: 1.45;
     font-variant-numeric: tabular-nums;
 
     table {
@@ -74,223 +80,251 @@ $mr-font-faces: (
     }
     .o_mr_muted { color: $mr-muted; }
     .o_mr_fg { color: $mr-fg; }
-    .o_mr_strong { font-weight: 700; }
+    .o_mr_strong { font-weight: 700; color: $mr-fg; }
     .o_mr_medium { font-weight: 500; }
     .o_mr_italic { font-style: italic; }
-    .o_mr_small { font-size: 9px; font-weight: 400; }
+    .o_mr_small { font-size: 8.5px; font-weight: 400; }
     .o_mr_r { text-align: right; }
     .o_mr_l { text-align: left; }
     .o_mr_c { text-align: center; }
 
-    // field captions: small, sentence case, above the value
+    // field captions: small caps-style labels above the value
     .o_mr_caption {
-        font-size: 8.5px;
+        font-size: 7.5px;
         font-weight: 700;
         line-height: 1.2;
-        margin-bottom: 2px;
-        letter-spacing: 0.35px;
+        margin-bottom: 4px;
+        letter-spacing: 0.9px;
         text-transform: uppercase;
     }
 
     .o_mr_box {
-        border: 1px solid $mr-fg;
-        border-radius: 0;
+        border: none;
         overflow: visible;
     }
+    .o_mr_topbar { height: 5px; border-radius: 0 0 3px 3px; }
 
     // ---- header ---------------------------------------------------------------
     .o_mr_head > tbody > tr > td { vertical-align: top; }
-    .o_mr_head > tbody > tr > td:first-child { width: 58%; }
-    .o_mr_brand { padding: 13px 14px 11px; }
+    .o_mr_head > tbody > tr > td:first-child { width: 60%; }
+    .o_mr_brand { padding: 18px 0 16px $mr-pad-x; }
     .o_mr_brand_table td { vertical-align: middle; }
     .o_mr_logo {
-        width: 24mm;
-        padding-right: 12px;
-        img { max-width: 22mm; max-height: 18mm; }
+        width: 26mm;
+        padding-right: 14px;
+        img { max-width: 26mm; max-height: 20mm; }
     }
     .o_mr_monogram {
-        width: 54px;
-        height: 54px;
-        line-height: 54px;
-        border-radius: 50%;
-        color: #ffffff;
-        font-size: 20px;
+        width: 50px;
+        height: 50px;
+        line-height: 50px;
+        border-radius: 12px;
+        font-size: 18px;
         font-weight: 700;
+        letter-spacing: 0.5px;
         text-align: center;
     }
+    .o_mr_company { color: $mr-muted; font-size: 9.5px; line-height: 1.5; }
     .o_mr_company_name {
-        font-size: 19px;
+        font-size: 17px;
         font-weight: 700;
         line-height: 1.2;
-        margin-bottom: 2px;
-        letter-spacing: 0.15px;
+        margin-bottom: 3px;
+        letter-spacing: -0.1px;
+        color: $mr-fg;
     }
-    .o_mr_tagline { font-size: 10.5px; font-weight: 500; margin-bottom: 3px; }
-    .o_mr_company_vat { margin-top: 2px; font-weight: 500; }
+    .o_mr_tagline { font-size: 9.5px; font-weight: 500; margin-bottom: 2px; }
+    .o_mr_company_vat { margin-top: 1px; font-weight: 500; color: $mr-body; }
 
     .o_mr_titlecell {
-        width: 42%;
+        width: 40%;
         text-align: right;
-        padding: 14px 14px 12px 8px;
-        border-left: 1px solid $mr-line-soft;
+        padding: 18px $mr-pad-x 14px 8px;
     }
     .o_mr_band {
-        font-size: 21px;
+        font-size: 24px;
         font-weight: 700;
-        line-height: 1.15;
-        margin-bottom: 8px;
-        letter-spacing: 0.1px;
+        line-height: 1.1;
+        margin-bottom: 9px;
+        letter-spacing: 1.2px;
         text-transform: uppercase;
     }
     .o_mr_numbox {
         width: auto;
         margin-left: auto;
-        border: 1px solid $mr-fg;
-        td { padding: 5px 12px 6px; text-align: right; }
+        td { padding: 0; text-align: right; }
     }
-    .o_mr_numlabel { font-size: 8.5px; font-weight: 700; color: $mr-muted; line-height: 1.2; }
-    .o_mr_numvalue { font-size: 16px; font-weight: 700; line-height: 1.25; white-space: nowrap; }
+    .o_mr_numlabel { font-size: 7.5px; font-weight: 700; color: $mr-faint; line-height: 1.3; letter-spacing: 0.9px; text-transform: uppercase; }
+    .o_mr_numvalue { font-size: 15px; font-weight: 700; line-height: 1.3; white-space: nowrap; color: $mr-fg; }
     .o_mr_barcode {
-        margin-top: 6px;
+        margin-top: 7px;
         line-height: 0;
         svg { max-width: 56mm; height: 9mm; }
     }
-    .o_mr_rule { height: 4px; }
 
-    // ---- parties and order terms ------------------------------------------------------
-    .o_mr_partyrow > tbody > tr > td {
-        border-bottom: 1px solid $mr-line;
-        background-color: #fafafa;
+    // ---- parties: soft cards ------------------------------------------------------------
+    .o_mr_partyrow { margin-bottom: 12px; }
+    .o_mr_card {
+        padding: 10px 12px 10px;
+        background-color: $mr-card;
+        border: 1px solid $mr-line;
+        border-top: 2px solid $mr-line-strong;
+        border-radius: $mr-radius;
     }
-    .o_mr_pbox {
-        padding: 10px 14px 10px;
-        border-right: 1px solid $mr-line;
-        &:last-child { border-right: none; }
+    .o_mr_cardgap { width: 8px; background: none; border: none; }
+    .o_mr_pbox:first-child { width: 38%; }
+    .o_mr_pbox_ship { width: 30%; }
+    .o_mr_pbox_dates { width: 30%; }
+    .o_mr_partyrow_2 {
+        .o_mr_pbox:first-child { width: 58%; }
+        .o_mr_pbox_ship, .o_mr_pbox_dates { width: 41%; }
     }
-    .o_mr_pbox:first-child { width: 36%; }
-    .o_mr_pbox_ship { width: 32%; }
-    .o_mr_pbox_dates { width: 32%; padding-top: 7px; padding-bottom: 7px; }
+    .o_mr_partyrow_1 .o_mr_pbox:first-child { width: 100%; }
     .o_mr_party_name {
-        font-size: 13px;
+        font-size: 12.5px;
         font-weight: 700;
         line-height: 1.3;
-        margin-bottom: 1px;
+        margin-bottom: 2px;
+        color: $mr-fg;
     }
 
+    // ---- order terms: one rounded strip --------------------------------------------------
+    .o_mr_metawrap {
+        margin-bottom: 14px;
+        border: 1px solid $mr-line;
+        border-radius: $mr-radius;
+        overflow: hidden;
+    }
     .o_mr_meta td {
         width: 25%;
-        padding: 7px 14px 8px;
-        border-bottom: 1px solid $mr-fg;
+        padding: 8px 12px 8px;
+        border-bottom: 1px solid $mr-line;
         border-right: 1px solid $mr-line;
     }
     .o_mr_meta td:last-child { border-right: none; }
-    .o_mr_metavalue { font-weight: 500; min-height: 13px; }
-    .o_mr_blankline { height: 22px; }
+    .o_mr_meta tr.o_mr_meta_last td { border-bottom: none; }
+    .o_mr_metavalue { font-weight: 600; min-height: 13px; color: $mr-fg; }
+    .o_mr_blankline { height: 18px; border-bottom: 1px dotted $mr-line-strong; }
 
-    .o_mr_kv td { padding: 2px 0; vertical-align: baseline; }
+    .o_mr_kv td { padding: 1.5px 0; vertical-align: baseline; }
     .o_mr_kv td:first-child { padding-right: 10px; }
+    .o_mr_kv .o_mr_r { color: $mr-fg; }
 
     // ---- item table ---------------------------------------------------------------------
     .o_mr_items {
         th {
-            padding: 7px 8px;
-            font-size: 8.5px;
+            padding: 8px 8px;
+            font-size: 7.5px;
             font-weight: 700;
             text-align: left;
             line-height: 1.2;
-            letter-spacing: 0.25px;
+            letter-spacing: 0.8px;
             text-transform: uppercase;
             vertical-align: bottom;
         }
         th.o_mr_r { text-align: right; }
         th.o_mr_c { text-align: center; }
         td {
-            padding: 6px 8px;
+            padding: 7px 8px;
             border-bottom: 1px solid $mr-line;
             vertical-align: top;
         }
-        td:first-child, th:first-child { padding-left: 14px; }
-        td:last-child, th:last-child { padding-right: 14px; }
+        td:first-child, th:first-child { padding-left: $mr-pad-x; }
+        td:last-child, th:last-child { padding-right: $mr-pad-x; }
         .o_mr_no { width: 9mm; }
-        .o_mr_codecol { width: 25mm; white-space: nowrap; font-size: 10px; }
-        .o_mr_unitcol { width: 13mm; }
+        .o_mr_codecol { width: 24mm; white-space: nowrap; }
+        td.o_mr_codecol { font-size: 9.5px; color: $mr-muted; }
+        .o_mr_unitcol { width: 14mm; }
+        td.o_mr_unitcol { color: $mr-muted; }
         .o_mr_blankcol { width: 17mm; }
         .o_mr_qty { white-space: nowrap; }
-        .o_mr_extra { font-size: 9.5px; }
-        .o_mr_indent { padding-left: 22px; }
-        tr.o_mr_section td { font-weight: 700; padding-top: 6px; padding-bottom: 6px; }
+        .o_mr_desc .o_mr_medium { color: $mr-fg; font-weight: 600; }
+        .o_mr_extra { font-size: 9px; }
+        .o_mr_indent { padding-left: 24px; }
+        tr.o_mr_section td { font-weight: 700; padding-top: 7px; padding-bottom: 7px; color: $mr-fg; }
         tr.o_mr_subsection td { font-weight: 600; }
         tr.o_mr_note td { font-style: italic; color: $mr-muted; }
-        tr.o_mr_filler td { border-bottom-color: $mr-line-soft; }
-        tr:last-child td { border-bottom: 1px solid $mr-fg; }
+        tr.o_mr_filler td { border-bottom-color: transparent; }
+        tr:last-child td { border-bottom: 1px solid $mr-line-strong; }
     }
-    .o_mr_extra_title { padding: 10px 14px 5px; font-size: 9.5px; font-weight: 700; }
+    .o_mr_extra_title { padding: 14px $mr-pad-x 6px; font-size: 8px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; }
     .o_mr_extra_table { margin-bottom: 0; }
 
     // ---- tail ---------------------------------------------------------------------------
-    .o_mr_qtytotal td { padding: 6px 8px 6px; font-size: 11.5px; }
-    .o_mr_qtytotal td:last-child { padding-right: 14px; width: 40mm; }
-    .o_mr_qtytotal td:first-child { padding-left: 14px; }
-    .o_mr_qtytotal_label { width: auto; }
-    .o_mr_qtytotal { border-bottom: 1px solid $mr-line; }
-
-    .o_mr_words_strip {
-        padding: 7px 14px 8px;
-        border-bottom: 1px solid $mr-line;
-        .o_mr_caption { display: inline; margin-right: 8px; }
-        .o_mr_words_text { font-weight: 500; font-style: italic; }
+    .o_mr_summary {
+        margin-top: 10px;
+        border-radius: $mr-radius;
+        td { padding: 8px $mr-pad-x 9px; vertical-align: middle; }
+        .o_mr_caption { display: block; margin-bottom: 2px; }
     }
+    .o_mr_summary_words { width: 70%; }
+    .o_mr_summary_qty { width: 30%; text-align: right; }
+    .o_mr_words_text { font-weight: 500; font-style: italic; color: $mr-fg; }
+    .o_mr_summary_qtyvalue { font-size: 12px; }
 
-    .o_mr_bottom > tbody > tr > td { border-bottom: 1px solid $mr-line; }
-    .o_mr_bottom_left { padding: 11px 14px 10px; width: 56%; }
-    .o_mr_bottom_right { width: 44%; padding: 0; border-left: 1px solid $mr-line; }
-    .o_mr_block { margin-bottom: 8px; }
-    .o_mr_small_text { font-size: 10px; }
+    .o_mr_bottom { margin-top: 12px; }
+    .o_mr_bottom_left { padding: 2px 18px 6px $mr-pad-x; width: 55%; }
+    .o_mr_bottom_right { width: 45%; padding: 0; }
+    .o_mr_block { margin-bottom: 10px; }
+    .o_mr_small_text { font-size: 9.5px; }
     .o_mr_terms {
         margin: 2px 0 0;
         padding-left: 14px;
-        font-size: 10px;
-        li { margin-bottom: 1px; }
+        font-size: 9.5px;
+        color: $mr-body;
+        li { margin-bottom: 2px; }
     }
-    .o_mr_notes { font-size: 10px; color: $mr-muted; }
+    .o_mr_notes { font-size: 9.5px; color: $mr-muted; }
 
-    .o_mr_totals td { padding: 6px 14px; }
+    .o_mr_totals td { padding: 5px $mr-pad-x; border-bottom: 1px solid $mr-line-soft; }
     .o_mr_totals td:first-child { color: $mr-muted; }
     .o_mr_totals tr.o_mr_total td:first-child { color: inherit; }
-    .o_mr_total td { font-weight: 700; font-size: 12.5px; padding-top: 8px; padding-bottom: 8px; }
+    .o_mr_totals tr.o_mr_total td { border-bottom: none; }
+    .o_mr_total td {
+        font-weight: 700;
+        font-size: 11.5px;
+        padding-top: 10px;
+        padding-bottom: 10px;
+        letter-spacing: 0.3px;
+        vertical-align: middle;
+    }
+    .o_mr_total td:first-child { border-radius: $mr-radius 0 0 $mr-radius; text-transform: uppercase; font-size: 9.5px; letter-spacing: 1px; }
+    .o_mr_total td:last-child { border-radius: 0 $mr-radius $mr-radius 0; }
     .o_mr_total_amount { font-size: 15px; }
-    .o_mr_due td { padding-top: 6px; padding-bottom: 6px; font-weight: 700; }
-    .o_mr_due_amount { font-size: 13px; }
-    .o_mr_words { padding: 8px 14px; border-top: 1px solid $mr-line; }
-    .o_mr_mini td { padding: 2px 0; font-size: 10px; }
+    .o_mr_due td { padding-top: 7px; padding-bottom: 7px; font-weight: 700; border-bottom: none; }
+    .o_mr_due_amount { font-size: 12.5px; color: $mr-fg; }
+    .o_mr_words { padding: 8px $mr-pad-x; margin-top: 6px; border-top: 1px dashed $mr-line-strong; }
+    .o_mr_mini td { padding: 2px 0; font-size: 9.5px; border: none; }
 
     // payment methods
-    .o_mr_methods { margin-bottom: 5px; }
+    .o_mr_methods { margin-bottom: 6px; }
     .o_mr_method {
         width: 32%;
-        padding: 5px 7px;
+        padding: 6px 8px;
         border: 1px solid $mr-line;
+        border-radius: $mr-radius;
+        background-color: #ffffff;
     }
     .o_mr_method_gap { width: 2%; }
     .o_mr_method_empty { width: 32%; }
     .o_mr_method_head td { vertical-align: middle; }
-    .o_mr_method_icon { width: 16px; height: 16px; text-align: center; vertical-align: middle; svg { display: block; margin: 0 auto; } }
-    .o_mr_method_detail { font-size: 9px; color: $mr-muted; padding-top: 2px; }
-    .o_mr_method_value { font-size: 10px; font-weight: 700; word-break: break-all; }
-    .o_mr_payref { margin-bottom: 6px; border-left: 3px solid $mr-fg; td { padding: 3px 8px; } }
-    .o_mr_qr { margin-bottom: 6px; }
+    .o_mr_method_icon { width: 18px; height: 18px; border-radius: 4px; text-align: center; vertical-align: middle; svg { display: block; margin: 0 auto; } }
+    .o_mr_method_head .o_mr_strong { padding-left: 6px; }
+    .o_mr_method_detail { font-size: 8.5px; color: $mr-muted; padding-top: 3px; }
+    .o_mr_method_value { font-size: 9.5px; font-weight: 700; color: $mr-fg; word-break: break-all; }
+    .o_mr_payref { margin-bottom: 8px; border-left: 3px solid $mr-fg; td { padding: 4px 10px; } }
+    .o_mr_qr { margin-bottom: 8px; }
     .o_mr_qr_img img { width: 18mm; height: 18mm; }
-    .o_mr_qr_text { padding: 0 10px 0 6px; font-size: 9px; vertical-align: middle; }
+    .o_mr_qr_text { padding: 0 10px 0 6px; font-size: 8.5px; vertical-align: middle; }
     .o_mr_qr_fill { width: 100%; }
 
-    // signatures: four boxes, ruled line, label under it
-    .o_mr_sign { table-layout: fixed; }
-    .o_mr_signcell { padding: 0 14px 7px; text-align: center; border-right: 1px solid $mr-line; }
-    .o_mr_signcell:last-child { border-right: none; }
-    .o_mr_signbox { height: 16mm; text-align: center; padding-top: 4px; }
-    .o_mr_signature_img { max-height: 14mm; max-width: 40mm; }
-    .o_mr_sign_line { height: 1px; background-color: $mr-fg; margin-bottom: 3px; }
-    .o_mr_signlabel { font-weight: 700; font-size: 10px; }
+    // signatures: open lines, label under each
+    .o_mr_sign { table-layout: fixed; margin-top: 18px; }
+    .o_mr_signcell { padding: 0 $mr-pad-x 4px; text-align: center; }
+    .o_mr_signbox { height: 15mm; text-align: center; padding-top: 4px; }
+    .o_mr_signature_img { max-height: 13mm; max-width: 40mm; }
+    .o_mr_sign_line { height: 1px; margin-bottom: 5px; }
+    .o_mr_signlabel { font-weight: 700; font-size: 9px; color: $mr-fg; letter-spacing: 0.4px; text-transform: uppercase; }
 }
 
 // ---- design options (Settings > Modern Reports) ---------------------------------------
@@ -300,39 +334,47 @@ $mr-font-faces: (
 .o_mr.o_mr_tbl_grid .o_mr_items {
     th, td { border-right: 1px solid $mr-line; }
     th:last-child, td:last-child { border-right: none; }
+    tr.o_mr_filler td { border-bottom-color: $mr-line-soft; }
 }
+.o_mr.o_mr_tbl_grid .o_mr_items { border: 1px solid $mr-line; }
 .o_mr.o_mr_tbl_striped .o_mr_items td,
 .o_mr.o_mr_tbl_minimal .o_mr_items td { border-bottom: none; }
 .o_mr.o_mr_tbl_striped .o_mr_items tr:last-child td,
-.o_mr.o_mr_tbl_minimal .o_mr_items tr:last-child td { border-bottom: 1px solid $mr-fg; }
+.o_mr.o_mr_tbl_minimal .o_mr_items tr:last-child td { border-bottom: 1px solid $mr-line-strong; }
 
 // item table header
-.o_mr.o_mr_head_plain .o_mr_items th { padding-bottom: 6px; }
+.o_mr.o_mr_head_plain .o_mr_items th { padding-bottom: 7px; }
 .o_mr.o_mr_head_solid .o_mr_items th {
-    border-right: 1px solid rgba(255, 255, 255, 0.22);
+    border-right: 1px solid rgba(255, 255, 255, 0.18);
     border-bottom-color: transparent;
 }
 .o_mr.o_mr_head_solid .o_mr_items th:last-child { border-right: none; }
-.o_mr.o_mr_head_tint .o_mr_items th { border-top: 1px solid $mr-fg; border-bottom: 1px solid $mr-fg; }
+.o_mr.o_mr_head_tint .o_mr_items th { border-bottom: 1px solid $mr-line-strong; }
 
 // document title
-.o_mr.o_mr_title_soft .o_mr_band { padding: 3px 8px; display: inline-block; }
-.o_mr.o_mr_title_band .o_mr_band { padding: 3px 8px; display: inline-block; }
+.o_mr.o_mr_title_soft .o_mr_band,
+.o_mr.o_mr_title_band .o_mr_band { padding: 5px 12px; display: inline-block; border-radius: $mr-radius; font-size: 18px; }
 
 // row spacing
 .o_mr.o_mr_density_compact {
-    .o_mr_items td { padding-top: 3px; padding-bottom: 3px; }
+    .o_mr_items td { padding-top: 4px; padding-bottom: 4px; }
 }
 .o_mr.o_mr_density_comfortable {
-    .o_mr_items td { padding-top: 8px; padding-bottom: 8px; }
+    .o_mr_items td { padding-top: 9px; padding-bottom: 9px; }
 }
 .o_mr .o_mr_items tr.o_mr_filler td { padding-top: 0; padding-bottom: 0; }
 
 // text size
-.o_mr.o_mr_fs_small { font-size: 10px; .o_mr_items th { font-size: 8.5px; } }
-.o_mr.o_mr_fs_large { font-size: 12px; .o_mr_items th { font-size: 10px; } }
+.o_mr.o_mr_fs_small { font-size: 9.5px; .o_mr_items th { font-size: 7px; } }
+.o_mr.o_mr_fs_large { font-size: 11.5px; .o_mr_items th { font-size: 8.5px; } }
 
-.o_mr.o_mr_noframe .o_mr_box { border: none; border-top: 1px solid $mr-fg; border-bottom: 1px solid $mr-fg; }
+// page frame: a soft rounded border around the whole document
+.o_mr.o_mr_framed .o_mr_box {
+    border: 1px solid $mr-line-strong;
+    border-radius: 8px;
+    padding: 0 10px 10px;
+    .o_mr_topbar { margin: 0 -10px; border-radius: 7px 7px 0 0; }
+}
 
 .o_mr.o_mr_has_bg {
     background-size: contain;
@@ -344,12 +386,19 @@ $mr-font-faces: (
 .o_mr_spacer { height: 0; }
 
 .o_mr_footer {
-    text-align: center;
-    font-size: 8.5px;
+    font-size: 8px;
     color: $mr-muted;
-    line-height: 1.35;
-    .o_mr_footer_company { margin-bottom: 2px; color: $mr-fg; font-weight: 500; }
-    .o_mr_pageinfo { white-space: nowrap; }
+    line-height: 1.4;
+    .o_mr_footer_table {
+        width: 100%;
+        border-collapse: collapse;
+        border-top: 1px solid $mr-line;
+        td { padding-top: 5px; vertical-align: top; border: none; }
+    }
+    .o_mr_footer_left { text-align: left; }
+    .o_mr_footer_right { text-align: right; width: 35%; }
+    .o_mr_footer_company { margin-bottom: 1px; color: $mr-body; font-weight: 500; }
+    .o_mr_pageinfo { white-space: nowrap; font-weight: 500; }
 }
 
 // ---- web preview ----------------------------------------------------------------
@@ -358,8 +407,8 @@ $mr-font-faces: (
     margin: 24px auto;
     background-color: #ffffff;
     border: 1px solid $mr-line;
-    border-radius: 3px;
-    box-shadow: 0 16px 44px rgba(15, 23, 42, 0.12);
+    border-radius: 4px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 18px 48px rgba(15, 23, 42, 0.12);
     overflow: hidden;
 }
 .o_body_html .o_mr_pageinfo { display: none; }

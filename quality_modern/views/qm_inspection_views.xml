@@ -1,0 +1,309 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="qm_inspection_view_list" model="ir.ui.view">
+        <field name="name">qm.inspection.list</field>
+        <field name="model">qm.inspection</field>
+        <field name="arch" type="xml">
+            <list sample="1" decoration-muted="state == 'cancel'">
+                <field name="name"/>
+                <field name="date" widget="date"/>
+                <field name="inspection_type"/>
+                <field name="partner_id" optional="show"/>
+                <field name="style_ref" optional="show"/>
+                <field name="product_id" optional="hide"/>
+                <field name="buyer_po" optional="show"/>
+                <field name="line_id" optional="show"/>
+                <field name="lot_size" optional="show" sum="Total"/>
+                <field name="checked_qty" optional="show" sum="Total"/>
+                <field name="total_defects" optional="show" sum="Total"/>
+                <field name="dhu" optional="show" avg="Average"/>
+                <field name="inspector_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="state" widget="badge" decoration-info="state == 'progress'" decoration-muted="state in ('draft', 'cancel')"/>
+                <field name="result" widget="badge" decoration-success="result == 'pass'" decoration-danger="result == 'fail'"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="qm_inspection_view_kanban" model="ir.ui.view">
+        <field name="name">qm.inspection.kanban</field>
+        <field name="model">qm.inspection</field>
+        <field name="arch" type="xml">
+            <kanban sample="1" class="o_qm_kanban">
+                <field name="result"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field name="name" class="fw-bold"/>
+                            <field name="result" widget="label_selection"
+                                   options="{'classes': {'pending': 'default', 'pass': 'success', 'fail': 'danger'}}"/>
+                        </div>
+                        <field name="inspection_type" class="text-muted"/>
+                        <div><field name="partner_id"/> <field name="style_ref" class="text-muted"/></div>
+                        <div class="d-flex justify-content-between mt-1 small">
+                            <span>DHU <field name="dhu"/> · <field name="total_defects"/> defects</span>
+                            <field name="inspector_id" widget="many2one_avatar_user"/>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+    <record id="qm_inspection_view_form" model="ir.ui.view">
+        <field name="name">qm.inspection.form</field>
+        <field name="model">qm.inspection</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_start" type="object" string="Start Inspection" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_done" type="object" string="Close Inspection" class="btn-primary" invisible="state != 'progress'"/>
+                    <button name="action_create_alert" type="object" string="Raise Alert" invisible="result != 'fail'"/>
+                    <button name="action_reset" type="object" string="Reset to Draft" invisible="state not in ('done', 'cancel')"
+                            groups="quality_modern.group_quality_manager"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state not in ('draft', 'progress')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,progress,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_alerts" type="object" class="oe_stat_button" icon="fa-bell" invisible="not alert_count">
+                            <field name="alert_count" widget="statinfo" string="Alerts"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Passed" bg_color="text-bg-success" invisible="result != 'pass' or state != 'done'"/>
+                    <widget name="web_ribbon" title="Failed" bg_color="text-bg-danger" invisible="result != 'fail' or state != 'done'"/>
+                    <field name="use_aql" invisible="1"/>
+                    <div class="oe_title">
+                        <span class="text-muted"><field name="name" readonly="1"/></span>
+                        <h1><field name="inspection_type" readonly="state == 'done'"/></h1>
+                    </div>
+                    <group>
+                        <group string="Order">
+                            <field name="partner_id" readonly="state == 'done'"/>
+                            <field name="product_id" readonly="state == 'done'"/>
+                            <field name="style_ref" readonly="state == 'done'"/>
+                            <field name="buyer_po" readonly="state == 'done'"/>
+                            <field name="color" readonly="state == 'done'"/>
+                            <field name="sizes" readonly="state == 'done'"/>
+                        </group>
+                        <group string="Where">
+                            <field name="date" readonly="state == 'done'"/>
+                            <field name="inspector_id" widget="many2one_avatar_user" readonly="state == 'done'"/>
+                            <field name="team_id" readonly="state == 'done'"/>
+                            <field name="line_id" readonly="state == 'done'"/>
+                            <field name="production_id" readonly="state == 'done'"/>
+                            <field name="picking_id" readonly="state == 'done'"/>
+                            <field name="lot_id" groups="stock.group_production_lot" readonly="state == 'done'"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+
+                    <!-- Result board -->
+                    <div class="o_qm_board">
+                        <div class="o_qm_board_cell">
+                            <span>Result</span>
+                            <field name="result" widget="badge" decoration-success="result == 'pass'" decoration-danger="result == 'fail'"/>
+                        </div>
+                        <div class="o_qm_board_cell"><span>Pieces checked</span><field name="checked_qty" readonly="state == 'done'"/></div>
+                        <div class="o_qm_board_cell"><span>Defects</span><field name="total_defects"/></div>
+                        <div class="o_qm_board_cell"><span>DHU</span><field name="dhu"/></div>
+                        <div class="o_qm_board_cell"><span>Defective pieces</span><field name="defective_pieces" readonly="state == 'done'"/></div>
+                        <div class="o_qm_board_cell"><span>Defective %</span><field name="defect_rate"/></div>
+                    </div>
+
+                    <group invisible="not use_aql" string="AQL Sampling (ISO 2859-1, normal, single)">
+                        <group>
+                            <field name="lot_size" readonly="state == 'done'"/>
+                            <field name="level" readonly="state == 'done'"/>
+                            <label for="code_letter" string="Code Letter / Sample"/>
+                            <div class="o_row">
+                                <field name="code_letter"/> <span>·</span> <field name="sample_size"/> <span>pcs</span>
+                            </div>
+                        </group>
+                        <group>
+                            <table class="table table-sm o_qm_aql_table mb-0">
+                                <thead>
+                                    <tr><th>Severity</th><th>AQL</th><th class="text-end">Ac</th><th class="text-end">Re</th><th class="text-end">Found</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>Critical</td><td><field name="aql_critical" nolabel="1" readonly="state == 'done'"/></td>
+                                        <td class="text-end"><field name="critical_ac"/></td><td class="text-end"><field name="critical_re"/></td>
+                                        <td class="text-end fw-bold"><field name="critical_found"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Major</td><td><field name="aql_major" nolabel="1" readonly="state == 'done'"/></td>
+                                        <td class="text-end"><field name="major_ac"/></td><td class="text-end"><field name="major_re"/></td>
+                                        <td class="text-end fw-bold"><field name="major_found"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Minor</td><td><field name="aql_minor" nolabel="1" readonly="state == 'done'"/></td>
+                                        <td class="text-end"><field name="minor_ac"/></td><td class="text-end"><field name="minor_re"/></td>
+                                        <td class="text-end fw-bold"><field name="minor_found"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </group>
+                    </group>
+                    <group invisible="use_aql" string="DHU Target">
+                        <group>
+                            <field name="target_dhu" readonly="state == 'done'"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Defects" name="defects">
+                            <field name="defect_ids" readonly="state == 'done'">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="defect_id"/>
+                                    <field name="area" optional="show"/>
+                                    <field name="severity" widget="badge" decoration-danger="severity == 'critical'"
+                                           decoration-warning="severity == 'major'" decoration-info="severity == 'minor'"/>
+                                    <field name="qty" sum="Total"/>
+                                    <field name="size" optional="show"/>
+                                    <field name="location" optional="show"/>
+                                    <field name="note" optional="hide"/>
+                                    <field name="picture" widget="image" options="{'size': [40, 40]}" optional="show"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Measurements" name="measurements">
+                            <field name="measure_ids" readonly="state == 'done'">
+                                <list editable="bottom" decoration-danger="measured and not within_tolerance">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="pom"/>
+                                    <field name="size"/>
+                                    <field name="spec"/>
+                                    <field name="tol_minus"/>
+                                    <field name="tol_plus"/>
+                                    <field name="actual"/>
+                                    <field name="deviation"/>
+                                    <field name="measured" column_invisible="True"/>
+                                    <field name="within_tolerance" widget="boolean"/>
+                                </list>
+                            </field>
+                            <div class="text-muted small">Out of tolerance: <field name="measure_out" class="d-inline"/></div>
+                        </page>
+                        <page string="Cartons &amp; Packing" name="packing" invisible="inspection_type not in ('final', 'pre_final')">
+                            <group>
+                                <group>
+                                    <field name="carton_qty" readonly="state == 'done'"/>
+                                    <field name="cartons_to_open"/>
+                                    <field name="cartons_opened" readonly="state == 'done'"/>
+                                </group>
+                                <group>
+                                    <field name="check_shipping_mark" readonly="state == 'done'"/>
+                                    <field name="check_packing" readonly="state == 'done'"/>
+                                    <field name="check_labels" readonly="state == 'done'"/>
+                                    <field name="check_shade" readonly="state == 'done'"/>
+                                    <field name="check_barcode" readonly="state == 'done'"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Remarks" name="remarks">
+                            <field name="note" placeholder="Overall comments, buyer's instructions, photos in the chatter…"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="qm_inspection_view_search" model="ir.ui.view">
+        <field name="name">qm.inspection.search</field>
+        <field name="model">qm.inspection</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', '|', '|', ('name', 'ilike', self), ('style_ref', 'ilike', self), ('buyer_po', 'ilike', self), ('color', 'ilike', self)]"/>
+                <field name="partner_id"/>
+                <field name="product_id"/>
+                <field name="line_id"/>
+                <field name="inspector_id"/>
+                <filter name="inline" string="Inline" domain="[('inspection_type', '=', 'inline')]"/>
+                <filter name="endline" string="End-line" domain="[('inspection_type', '=', 'endline')]"/>
+                <filter name="final" string="Final" domain="[('inspection_type', 'in', ['pre_final', 'final'])]"/>
+                <filter name="incoming" string="Incoming" domain="[('inspection_type', '=', 'incoming')]"/>
+                <separator/>
+                <filter name="passed" string="Passed" domain="[('result', '=', 'pass')]"/>
+                <filter name="failed" string="Failed" domain="[('result', '=', 'fail')]"/>
+                <separator/>
+                <filter name="date" string="Date" date="date"/>
+                <filter name="group_type" string="Type" context="{'group_by': 'inspection_type'}"/>
+                <filter name="group_line" string="Line" context="{'group_by': 'line_id'}"/>
+                <filter name="group_buyer" string="Buyer" context="{'group_by': 'partner_id'}"/>
+                <filter name="group_result" string="Result" context="{'group_by': 'result'}"/>
+                <filter name="group_date" string="Day" context="{'group_by': 'date:day'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="qm_inspection_view_pivot" model="ir.ui.view">
+        <field name="name">qm.inspection.pivot</field>
+        <field name="model">qm.inspection</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="line_id" type="row"/>
+                <field name="date" interval="week" type="col"/>
+                <field name="checked_qty" type="measure"/>
+                <field name="total_defects" type="measure"/>
+                <field name="dhu" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="qm_inspection_view_graph" model="ir.ui.view">
+        <field name="name">qm.inspection.graph</field>
+        <field name="model">qm.inspection</field>
+        <field name="arch" type="xml">
+            <graph type="line">
+                <field name="date" interval="day"/>
+                <field name="dhu" type="measure"/>
+            </graph>
+        </field>
+    </record>
+    <record id="qm_inspection_defect_view_pivot" model="ir.ui.view">
+        <field name="name">qm.inspection.defect.pivot</field>
+        <field name="model">qm.inspection.defect</field>
+        <field name="arch" type="xml">
+            <pivot string="Defect Analysis">
+                <field name="defect_id" type="row"/>
+                <field name="severity" type="col"/>
+                <field name="qty" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="qm_inspection_defect_view_graph" model="ir.ui.view">
+        <field name="name">qm.inspection.defect.graph</field>
+        <field name="model">qm.inspection.defect</field>
+        <field name="arch" type="xml">
+            <graph string="Top Defects (Pareto)" type="bar" order="desc">
+                <field name="defect_id"/>
+                <field name="qty" type="measure"/>
+            </graph>
+        </field>
+    </record>
+    <record id="qm_inspection_defect_view_search" model="ir.ui.view">
+        <field name="name">qm.inspection.defect.search</field>
+        <field name="model">qm.inspection.defect</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="defect_id"/>
+                <field name="inspection_id"/>
+                <filter name="group_area" string="Area" context="{'group_by': 'area'}"/>
+                <filter name="group_severity" string="Severity" context="{'group_by': 'severity'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_qm_inspection_window" model="ir.actions.act_window">
+        <field name="name">Inspections</field>
+        <field name="res_model">qm.inspection</field>
+        <field name="view_mode">list,kanban,form,pivot,graph</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Start your first inspection</p>
+            <p>Final / pre-shipment and incoming inspections follow AQL (ISO 2859-1);
+               inline and end-line inspections follow the line's DHU.</p>
+        </field>
+    </record>
+    <record id="action_qm_defect_analysis" model="ir.actions.act_window">
+        <field name="name">Defect Analysis</field>
+        <field name="res_model">qm.inspection.defect</field>
+        <field name="view_mode">graph,pivot</field>
+    </record>
+</odoo>

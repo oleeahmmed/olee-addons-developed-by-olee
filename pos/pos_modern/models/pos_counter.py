@@ -109,6 +109,19 @@ class PosModernModifier(models.Model):
 class PosOrder(models.Model):
     _inherit = 'pos.order'
 
+    # Order page header: the part kept on the customer's account (Customer Account / baki)
+    pm_due_amount = fields.Monetary(
+        string="Due", currency_field='currency_id', compute='_compute_pm_due_amount',
+        help="Part of this bill kept on the customer's account (not paid at the counter).")
+    pm_line_count = fields.Integer(string="Items", compute='_compute_pm_due_amount')
+
+    @api.depends('payment_ids.amount', 'payment_ids.payment_method_id.type', 'lines')
+    def _compute_pm_due_amount(self):
+        for order in self:
+            order.pm_due_amount = sum(p.amount for p in order.payment_ids
+                                      if p.payment_method_id.type == 'pay_later' and not p.is_change)
+            order.pm_line_count = len(order.lines)
+
     def _pos_modern_order_result(self):
         self.ensure_one()
         return {
@@ -124,6 +137,17 @@ class PosOrder(models.Model):
         """Receipt of an order (reprint from the counter or the order list)."""
         self.ensure_one()
         return self._pos_modern_receipt_data()
+
+    def action_pos_modern_print_bill(self):
+        """Order form ▸ "Print bill": preview of the counter's bill (either design) and print."""
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'pos_modern.bill_preview',
+            'name': _('Bill %s', self.pos_reference or self.name),
+            'target': 'new',
+            'params': {'order_id': self.id},
+        }
 
     def _pos_modern_receipt_lines(self):
         self.ensure_one()
@@ -148,6 +172,7 @@ class PosOrder(models.Model):
                 'note': line.customer_note or '',
                 'lots': line.pack_lot_ids.mapped('lot_name'),
                 'tax_ids': line.tax_ids.ids,
+                'tax_label': ', '.join(line.tax_ids.mapped('tax_label')),
             })
         return rows
 
@@ -181,6 +206,13 @@ class PosOrder(models.Model):
                 entry['base'] += tax['base']
         return [dict(t, amount=currency.round(t['amount']), base=currency.round(t['base'])) for t in taxes.values()]
 
+    def _pos_modern_payment_status(self, on_account):
+        """'paid', 'partial' (part kept as due) or 'due' (nothing paid now): the invoice bill's stamp."""
+        self.ensure_one()
+        if self.amount_total <= 0 or not on_account:
+            return 'paid'
+        return 'due' if self.currency_id.compare_amounts(on_account, self.amount_total) >= 0 else 'partial'
+
     def _pos_modern_receipt_data(self):
         self.ensure_one()
         config = self.config_id
@@ -212,14 +244,26 @@ class PosOrder(models.Model):
                 'name': partner.name,
                 'phone': partner.phone or '',
                 'address': ', '.join(x for x in [partner.street, partner.city] if x),
+                'address_full': ', '.join(x for x in [
+                    partner.street, partner.street2, partner.city, partner.zip,
+                    partner.country_id.name if partner.country_id and partner.country_id != self.company_id.country_id else '',
+                ] if x),
+                'email': partner.email or '',
+                'ref': partner.ref or '',
+                'company': partner.parent_id.name if partner.parent_id else '',
                 'vat': partner.vat or '',
             } if partner else False,
             'company': config._pos_modern_company_info(),
             'header': config.receipt_header or '',
             'footer': config.receipt_footer or '',
-            'width': 'a4' if config.pm_normal_bill else (config.pm_receipt_width or '80'),
-            'normal_bill': bool(config.pm_normal_bill),
-            'amount_words': self._pos_modern_amount_words() if config.pm_normal_bill else '',
+            # bill design (Counter settings ▸ Receipt): 'standard' thermal receipt or 'invoice' bill
+            **config._pos_modern_receipt_settings(),
+            'normal_bill': config.pm_receipt_design == 'invoice',
+            'amount_words': self._pos_modern_amount_words(),
+            'invoice_number': self.account_move.name if self.account_move and self.account_move.name != '/' else '',
+            'item_count': len(lines),
+            'qty_total': sum(l['qty'] for l in lines),
+            'status': self._pos_modern_payment_status(on_account),
             'currency_id': currency.id,
             'lines': lines,
             'taxes': self._pos_modern_receipt_taxes(),

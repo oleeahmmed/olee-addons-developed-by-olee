@@ -31,9 +31,21 @@
                         </page>
                         <page string="Receipt" name="pm_tab_receipt">
                             <div class="ps-set-cards">
+                                <group string="Bill design" name="pm_bill_design">
+                                    <field name="pm_receipt_design" widget="radio"/>
+                                    <field name="pm_receipt_width" string="Thermal paper"/>
+                                    <field name="pm_invoice_paper" invisible="pm_receipt_design != 'invoice'"/>
+                                    <field name="pm_invoice_title" invisible="pm_receipt_design != 'invoice'" placeholder="Tax Invoice / Invoice / Cash Memo / Bill"/>
+                                    <field name="pm_invoice_signature" invisible="pm_receipt_design != 'invoice'"/>
+                                    <field name="pm_invoice_terms" invisible="pm_receipt_design != 'invoice'" placeholder="Warranty 1 year · Exchange within 7 days with this bill · Bank: …"/>
+                                    <field name="pm_receipt_barcode"/>
+                                    <field name="basic_receipt" string="Gift receipt (no prices)"/>
+                                    <field name="pm_auto_invoice"/>
+                                    <div colspan="2" class="text-muted small">
+                                        The cashier can preview a paid bill in either design and print it (Preview on the counter, Print bill on the order).
+                                    </div>
+                                </group>
                                 <group string="Receipt" name="pm_receipt">
-                                    <field name="pm_normal_bill"/>
-                                    <field name="pm_receipt_width" invisible="pm_normal_bill"/>
                                     <field name="pm_auto_print"/>
                                     <field name="pm_label_size"/>
                                     <field name="receipt_header" placeholder="Shop name, address, BIN, hotline…"/>

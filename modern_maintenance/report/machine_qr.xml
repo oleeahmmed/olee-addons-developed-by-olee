@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- QR stickers for machines: scan with a phone → Machine Desk opens that machine -->
+    <record id="report_machine_qr" model="ir.actions.report">
+        <field name="name">Machine QR sticker</field>
+        <field name="model">maintenance.equipment</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">modern_maintenance.machine_qr</field>
+        <field name="report_file">modern_maintenance.machine_qr</field>
+        <field name="print_report_name">'QR - %s' % object.name</field>
+        <field name="binding_model_id" ref="maintenance.model_maintenance_equipment"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="machine_qr">
+        <t t-call="web.html_container">
+            <div class="page">
+                <table style="width: 100%; border-collapse: separate; border-spacing: 8px;">
+                    <tr t-foreach="[docs[i:i + 3] for i in range(0, len(docs), 3)]" t-as="row">
+                        <td t-foreach="row" t-as="m" style="width: 33%; padding: 10px; border: 1px solid #d4d4d8; border-radius: 8px; text-align: center; vertical-align: top;">
+                            <img t-att-src="m._mx_qr_src()" style="width: 150px; height: 150px;"/>
+                            <div style="font-size: 18px; font-weight: bold; margin-top: 4px;" t-out="m.name or ''"/>
+                            <div style="font-size: 12px; color: #52525b;" t-out="m.mx_line or ''"/>
+                            <div style="font-size: 11px; color: #71717a;" t-out="(m.serial_no and ('S/N ' + m.serial_no)) or ''"/>
+                            <div style="font-size: 10px; color: #71717a; margin-top: 4px;">Scan to report a breakdown</div>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </t>
+    </template>
+</odoo>

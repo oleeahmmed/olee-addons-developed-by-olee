@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="qm_fabric_view_list" model="ir.ui.view">
+        <field name="name">qm.fabric.inspection.list</field>
+        <field name="model">qm.fabric.inspection</field>
+        <field name="arch" type="xml">
+            <list sample="1" decoration-muted="state == 'cancel'">
+                <field name="name"/>
+                <field name="date" widget="date"/>
+                <field name="partner_id"/>
+                <field name="product_id"/>
+                <field name="color" optional="show"/>
+                <field name="buyer_po" optional="show"/>
+                <field name="roll_count" sum="Total"/>
+                <field name="total_length" sum="Total"/>
+                <field name="points_per_100"/>
+                <field name="rejected_rolls" sum="Total"/>
+                <field name="state" widget="badge" decoration-info="state == 'progress'" decoration-muted="state in ('draft', 'cancel')"/>
+                <field name="result" widget="badge" decoration-success="result == 'pass'" decoration-danger="result == 'fail'"/>
+            </list>
+        </field>
+    </record>
+    <record id="qm_fabric_view_form" model="ir.ui.view">
+        <field name="name">qm.fabric.inspection.form</field>
+        <field name="model">qm.fabric.inspection</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_start" type="object" string="Start Inspection" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_done" type="object" string="Close Inspection" class="btn-primary" invisible="state != 'progress'"/>
+                    <button name="action_create_alert" type="object" string="Raise Alert" invisible="result != 'fail'"/>
+                    <button name="action_reset" type="object" string="Reset to Draft" invisible="state not in ('done', 'cancel')"
+                            groups="quality_modern.group_quality_manager"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state not in ('draft', 'progress')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,progress,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_alerts" type="object" class="oe_stat_button" icon="fa-bell" invisible="not alert_count">
+                            <field name="alert_count" widget="statinfo" string="Alerts"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Accepted" bg_color="text-bg-success" invisible="result != 'pass' or state != 'done'"/>
+                    <widget name="web_ribbon" title="Rejected" bg_color="text-bg-danger" invisible="result != 'fail' or state != 'done'"/>
+                    <div class="oe_title">
+                        <span class="text-muted">Fabric Inspection · 4-Point System</span>
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Fabric">
+                            <field name="partner_id" readonly="state == 'done'"/>
+                            <field name="product_id" readonly="state == 'done'"/>
+                            <field name="lot_id" groups="stock.group_production_lot" readonly="state == 'done'"/>
+                            <field name="color" readonly="state == 'done'"/>
+                            <field name="composition" readonly="state == 'done'"/>
+                            <field name="buyer_po" readonly="state == 'done'"/>
+                        </group>
+                        <group string="Standard">
+                            <field name="date" readonly="state == 'done'"/>
+                            <field name="inspector_id" widget="many2one_avatar_user" readonly="state == 'done'"/>
+                            <field name="picking_id" readonly="state == 'done'"/>
+                            <field name="width_spec" readonly="state == 'done'"/>
+                            <label for="gsm_spec" string="GSM (spec / actual)"/>
+                            <div class="o_row">
+                                <field name="gsm_spec" readonly="state == 'done'"/> <span>/</span> <field name="gsm_actual" readonly="state == 'done'"/>
+                            </div>
+                            <field name="acceptance_points" readonly="state == 'done'"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <div class="o_qm_board">
+                        <div class="o_qm_board_cell">
+                            <span>Result</span>
+                            <field name="result" widget="badge" decoration-success="result == 'pass'" decoration-danger="result == 'fail'"/>
+                        </div>
+                        <div class="o_qm_board_cell"><span>Rolls</span><field name="roll_count"/></div>
+                        <div class="o_qm_board_cell"><span>Inspected (yd)</span><field name="total_length"/></div>
+                        <div class="o_qm_board_cell"><span>Total points</span><field name="total_points"/></div>
+                        <div class="o_qm_board_cell"><span>Avg pts / 100 yd²</span><field name="points_per_100"/></div>
+                        <div class="o_qm_board_cell"><span>Rejected rolls</span><field name="rejected_rolls"/></div>
+                    </div>
+                    <notebook>
+                        <page string="Rolls" name="rolls">
+                            <field name="roll_ids" readonly="state == 'done'" context="{'default_width': width_spec}">
+                                <list editable="bottom" decoration-danger="result == 'fail'">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="roll_no"/>
+                                    <field name="shade" optional="show"/>
+                                    <field name="ticket_length" sum="Total"/>
+                                    <field name="actual_length" sum="Total"/>
+                                    <field name="length_diff" optional="show" sum="Total"/>
+                                    <field name="width"/>
+                                    <field name="points_1"/>
+                                    <field name="points_2"/>
+                                    <field name="points_3"/>
+                                    <field name="points_4"/>
+                                    <field name="total_points" sum="Total"/>
+                                    <field name="points_per_100"/>
+                                    <field name="result" widget="badge" decoration-success="result == 'pass'" decoration-danger="result == 'fail'"/>
+                                    <field name="remarks" optional="hide"/>
+                                </list>
+                            </field>
+                            <div class="text-muted small mt-2">
+                                Points per 100 yd² = total points × 3600 ÷ (yards inspected × cuttable width in inches).
+                                1 pt ≤ 3", 2 pts 3–6", 3 pts 6–9", 4 pts &gt; 9" or a hole.
+                            </div>
+                        </page>
+                        <page string="Remarks" name="remarks">
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="qm_fabric_view_search" model="ir.ui.view">
+        <field name="name">qm.fabric.inspection.search</field>
+        <field name="model">qm.fabric.inspection</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', '|', ('name', 'ilike', self), ('color', 'ilike', self), ('buyer_po', 'ilike', self)]"/>
+                <field name="partner_id"/>
+                <field name="product_id"/>
+                <filter name="passed" string="Accepted" domain="[('result', '=', 'pass')]"/>
+                <filter name="failed" string="Rejected" domain="[('result', '=', 'fail')]"/>
+                <separator/>
+                <filter name="date" string="Date" date="date"/>
+                <filter name="group_partner" string="Supplier" context="{'group_by': 'partner_id'}"/>
+                <filter name="group_result" string="Result" context="{'group_by': 'result'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="qm_fabric_view_pivot" model="ir.ui.view">
+        <field name="name">qm.fabric.inspection.pivot</field>
+        <field name="model">qm.fabric.inspection</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="partner_id" type="row"/>
+                <field name="result" type="col"/>
+                <field name="total_length" type="measure"/>
+                <field name="rejected_rolls" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="action_qm_fabric_window" model="ir.actions.act_window">
+        <field name="name">Fabric Inspections</field>
+        <field name="res_model">qm.fabric.inspection</field>
+        <field name="view_mode">list,form,pivot</field>
+    </record>
+</odoo>

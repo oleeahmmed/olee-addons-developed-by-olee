@@ -1,0 +1,661 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Floor QC of a garment factory: Traffic Light inline rounds (per operator), the hourly
+        end-line sheet (DHU, rework, rejects, FPY), the broken needle register and metal detection.
+    -->
+
+    <!-- ============================================================ Traffic Light (TLS) -->
+    <record id="qm_tls_round_view_list" model="ir.ui.view">
+        <field name="name">qm.tls.round.list</field>
+        <field name="model">qm.tls.round</field>
+        <field name="arch" type="xml">
+            <list sample="1" decoration-danger="line_color == 'red'" decoration-warning="line_color == 'yellow'">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="line_id"/>
+                <field name="round_no"/>
+                <field name="style_ref" optional="show"/>
+                <field name="buyer_po" optional="hide"/>
+                <field name="inspector_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="operator_count" sum="Total"/>
+                <field name="green_count" sum="Total"/>
+                <field name="yellow_count" sum="Total"/>
+                <field name="red_count" sum="Total"/>
+                <field name="repeat_red_count" optional="show" sum="Total"/>
+                <field name="dhu"/>
+                <field name="line_color" widget="badge" decoration-success="line_color == 'green'"
+                       decoration-warning="line_color == 'yellow'" decoration-danger="line_color == 'red'"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'" decoration-success="state == 'done'"/>
+            </list>
+        </field>
+    </record>
+    <record id="qm_tls_round_view_form" model="ir.ui.view">
+        <field name="name">qm.tls.round.form</field>
+        <field name="model">qm.tls.round</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_done" type="object" string="Close Round" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_next_round" type="object" string="Next Round" class="btn-primary" invisible="state != 'done'"
+                            help="Start the next round on this line with the same operators."/>
+                    <button name="action_create_alert" type="object" string="Raise Alert" invisible="not red_count"/>
+                    <button name="action_reset" type="object" string="Reopen" invisible="state != 'done'"
+                            groups="quality_modern.group_quality_manager"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_alerts" type="object" class="oe_stat_button" icon="fa-bell" invisible="not alert_count">
+                            <field name="alert_count" widget="statinfo" string="Alerts"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <span class="text-muted">Inline QC · Traffic Light System</span>
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="line_id" readonly="state == 'done'"/>
+                            <field name="date" readonly="state == 'done'"/>
+                        </group>
+                        <group>
+                            <field name="round_no" readonly="state == 'done'"/>
+                            <field name="inspector_id" widget="many2one_avatar_user" readonly="state == 'done'"/>
+                        </group>
+                    </group>
+                    <div class="o_qm_board">
+                        <div class="o_qm_board_cell">
+                            <span>Line status</span>
+                            <field name="line_color" widget="badge" decoration-success="line_color == 'green'"
+                                   decoration-warning="line_color == 'yellow'" decoration-danger="line_color == 'red'"/>
+                        </div>
+                        <div class="o_qm_board_cell"><span>Operators</span><field name="operator_count"/></div>
+                        <div class="o_qm_board_cell"><span>Green</span><field name="green_count"/></div>
+                        <div class="o_qm_board_cell"><span>Yellow</span><field name="yellow_count"/></div>
+                        <div class="o_qm_board_cell"><span>Red</span><field name="red_count"/></div>
+                        <div class="o_qm_board_cell"><span>Red again</span><field name="repeat_red_count"/></div>
+                        <div class="o_qm_board_cell"><span>DHU</span><field name="dhu"/></div>
+                    </div>
+                    <notebook>
+                        <page string="Operators" name="operators">
+                            <field name="check_ids" readonly="state == 'done'" context="{'default_checked_qty': sample_size}">
+                                <list editable="bottom" decoration-danger="color == 'red'" decoration-warning="color == 'yellow'">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="employee_id"/>
+                                    <field name="operation"/>
+                                    <field name="machine" optional="show"/>
+                                    <field name="checked_qty" sum="Total"/>
+                                    <field name="defect_qty" sum="Total"/>
+                                    <field name="defect_ids" widget="many2many_tags" optional="show"/>
+                                    <field name="color" widget="badge" decoration-success="color == 'green'"
+                                           decoration-warning="color == 'yellow'" decoration-danger="color == 'red'"/>
+                                    <field name="previous_color" widget="badge" optional="show" decoration-success="previous_color == 'green'"
+                                           decoration-warning="previous_color == 'yellow'" decoration-danger="previous_color == 'red'"/>
+                                    <field name="repeat_red" optional="show"/>
+                                    <field name="action_taken" optional="show"/>
+                                    <field name="note" optional="hide"/>
+                                </list>
+                            </field>
+                            <div class="text-muted small mt-2">
+                                Check the pieces of every operator: no defect is green, from the yellow limit yellow,
+                                from the red limit red. Red operators are checked again in the next round; red in two
+                                rounds in a row raises an alert when the round is closed.
+                            </div>
+                        </page>
+                        <page string="Order &amp; Rules" name="rules">
+                            <group>
+                                <group string="Order">
+                                    <field name="production_id" readonly="state == 'done'"/>
+                                    <field name="product_id" readonly="state == 'done'"/>
+                                    <field name="style_ref" readonly="state == 'done'"/>
+                                    <field name="buyer_po" readonly="state == 'done'"/>
+                                    <field name="company_id" groups="base.group_multi_company"/>
+                                </group>
+                                <group string="Rules">
+                                    <field name="sample_size" readonly="state == 'done'"/>
+                                    <field name="yellow_at" readonly="state == 'done'"/>
+                                    <field name="red_at" readonly="state == 'done'"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Remarks" name="remarks">
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="qm_tls_round_view_search" model="ir.ui.view">
+        <field name="name">qm.tls.round.search</field>
+        <field name="model">qm.tls.round</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', '|', ('name', 'ilike', self), ('style_ref', 'ilike', self), ('buyer_po', 'ilike', self)]"/>
+                <field name="line_id"/>
+                <field name="check_ids" string="Operator" filter_domain="[('check_ids.employee_id', 'ilike', self)]"/>
+                <filter name="today" string="Today" domain="[('date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="red" string="Red line" domain="[('line_color', '=', 'red')]"/>
+                <filter name="repeat" string="Red again" domain="[('repeat_red_count', '>', 0)]"/>
+                <separator/>
+                <filter name="date" string="Date" date="date"/>
+                <filter name="group_line" string="Line" context="{'group_by': 'line_id'}"/>
+                <filter name="group_date" string="Day" context="{'group_by': 'date:day'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="qm_tls_round_view_pivot" model="ir.ui.view">
+        <field name="name">qm.tls.round.pivot</field>
+        <field name="model">qm.tls.round</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="line_id" type="row"/>
+                <field name="date" interval="day" type="col"/>
+                <field name="red_count" type="measure"/>
+                <field name="total_defects" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="action_qm_tls_round_window" model="ir.actions.act_window">
+        <field name="name">Traffic Light Rounds</field>
+        <field name="res_model">qm.tls.round</field>
+        <field name="view_mode">list,form,pivot</field>
+    </record>
+
+    <!-- operator board: every operator's colour, latest rounds first -->
+    <record id="qm_tls_check_view_kanban" model="ir.ui.view">
+        <field name="name">qm.tls.check.kanban</field>
+        <field name="model">qm.tls.check</field>
+        <field name="arch" type="xml">
+            <kanban highlight_color="color_index" group_create="false" group_delete="false" group_edit="false"
+                    records_draggable="false" create="false" class="o_qm_tls_board">
+                <field name="color_index"/>
+                <field name="color"/>
+                <field name="repeat_red"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex align-items-start justify-content-between gap-2">
+                            <field name="employee_id" class="fw-bold"/>
+                            <field name="color" widget="badge" decoration-success="color == 'green'"
+                                   decoration-warning="color == 'yellow'" decoration-danger="color == 'red'"/>
+                        </div>
+                        <div class="text-muted small">
+                            <field name="operation"/> <span t-if="record.machine.raw_value"> · <field name="machine"/></span>
+                        </div>
+                        <div class="d-flex justify-content-between small mt-1">
+                            <span><field name="line_id"/> · R<field name="round_no"/></span>
+                            <span><field name="defect_qty"/> / <field name="checked_qty"/> pcs</span>
+                        </div>
+                        <div t-if="record.repeat_red.raw_value" class="text-danger small fw-bold mt-1">
+                            <i class="fa fa-exclamation-triangle" aria-hidden="true"/> Red again
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+    <record id="qm_tls_check_view_list" model="ir.ui.view">
+        <field name="name">qm.tls.check.list</field>
+        <field name="model">qm.tls.check</field>
+        <field name="arch" type="xml">
+            <list create="false" decoration-danger="color == 'red'" decoration-warning="color == 'yellow'">
+                <field name="date"/>
+                <field name="line_id"/>
+                <field name="round_no"/>
+                <field name="employee_id"/>
+                <field name="operation"/>
+                <field name="machine" optional="show"/>
+                <field name="checked_qty" sum="Total"/>
+                <field name="defect_qty" sum="Total"/>
+                <field name="color" widget="badge" decoration-success="color == 'green'"
+                       decoration-warning="color == 'yellow'" decoration-danger="color == 'red'"/>
+                <field name="repeat_red"/>
+                <field name="action_taken"/>
+            </list>
+        </field>
+    </record>
+    <record id="qm_tls_check_view_search" model="ir.ui.view">
+        <field name="name">qm.tls.check.search</field>
+        <field name="model">qm.tls.check</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="employee_id"/>
+                <field name="line_id"/>
+                <field name="operation"/>
+                <filter name="today" string="Today" domain="[('date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="red" string="Red" domain="[('color', '=', 'red')]"/>
+                <filter name="repeat" string="Red again" domain="[('repeat_red', '=', True)]"/>
+                <separator/>
+                <filter name="group_color" string="Colour" context="{'group_by': 'color'}"/>
+                <filter name="group_line" string="Line" context="{'group_by': 'line_id'}"/>
+                <filter name="group_employee" string="Operator" context="{'group_by': 'employee_id'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="qm_tls_check_view_pivot" model="ir.ui.view">
+        <field name="name">qm.tls.check.pivot</field>
+        <field name="model">qm.tls.check</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="employee_id" type="row"/>
+                <field name="color" type="col"/>
+                <field name="defect_qty" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="action_qm_tls_board" model="ir.actions.act_window">
+        <field name="name">Operator Board</field>
+        <field name="res_model">qm.tls.check</field>
+        <field name="view_mode">kanban,list,pivot</field>
+        <field name="context">{'search_default_today': 1, 'search_default_group_color': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No operator checked today</p>
+            <p>Operators appear here, by colour, as the inline inspector closes Traffic Light rounds.</p>
+        </field>
+    </record>
+
+    <!-- ============================================================ Hourly end-line -->
+    <record id="qm_endline_view_list" model="ir.ui.view">
+        <field name="name">qm.endline.sheet.list</field>
+        <field name="model">qm.endline.sheet</field>
+        <field name="arch" type="xml">
+            <list sample="1" decoration-danger="result == 'fail'">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="line_id"/>
+                <field name="style_ref" optional="show"/>
+                <field name="buyer_po" optional="hide"/>
+                <field name="checked_qty" sum="Total"/>
+                <field name="defective_qty" sum="Total"/>
+                <field name="defect_count" sum="Total"/>
+                <field name="reject_qty" sum="Total"/>
+                <field name="dhu"/>
+                <field name="target_dhu" optional="show"/>
+                <field name="fpy"/>
+                <field name="result" widget="badge" decoration-success="result == 'pass'" decoration-danger="result == 'fail'"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'" decoration-success="state == 'done'"/>
+            </list>
+        </field>
+    </record>
+    <record id="qm_endline_view_form" model="ir.ui.view">
+        <field name="name">qm.endline.sheet.form</field>
+        <field name="model">qm.endline.sheet</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_done" type="object" string="Close Day" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_add_hour" type="object" string="Add Hour / OT" invisible="state != 'draft'"/>
+                    <button name="action_create_alert" type="object" string="Raise Alert" invisible="result != 'fail'"/>
+                    <button name="action_reset" type="object" string="Reopen" invisible="state != 'done'"
+                            groups="quality_modern.group_quality_manager"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_alerts" type="object" class="oe_stat_button" icon="fa-bell" invisible="not alert_count">
+                            <field name="alert_count" widget="statinfo" string="Alerts"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Over target" bg_color="text-bg-danger" invisible="result != 'fail' or state != 'done'"/>
+                    <div class="oe_title">
+                        <span class="text-muted">End-line QC · Hourly</span>
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="line_id" readonly="state == 'done'"/>
+                            <field name="date" readonly="state == 'done'"/>
+                        </group>
+                        <group>
+                            <field name="inspector_id" widget="many2one_avatar_user" readonly="state == 'done'"/>
+                            <field name="target_dhu" readonly="state == 'done'"/>
+                        </group>
+                    </group>
+                    <div class="o_qm_board">
+                        <div class="o_qm_board_cell">
+                            <span>Result</span>
+                            <field name="result" widget="badge" decoration-success="result == 'pass'" decoration-danger="result == 'fail'"/>
+                        </div>
+                        <div class="o_qm_board_cell"><span>Checked</span><field name="checked_qty"/></div>
+                        <div class="o_qm_board_cell"><span>DHU</span><field name="dhu"/></div>
+                        <div class="o_qm_board_cell"><span>Defective %</span><field name="defect_rate"/></div>
+                        <div class="o_qm_board_cell"><span>FPY %</span><field name="fpy"/></div>
+                        <div class="o_qm_board_cell"><span>Rejects</span><field name="reject_qty"/></div>
+                        <div class="o_qm_board_cell"><span>In rework</span><field name="pending_rework_qty"/></div>
+                    </div>
+                    <notebook>
+                        <page string="Hours" name="hours">
+                            <field name="hour_ids" readonly="state == 'done'">
+                                <list editable="bottom" create="false" decoration-danger="over_target">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="hour"/>
+                                    <field name="checked_qty" sum="Total"/>
+                                    <field name="defective_qty" sum="Total"/>
+                                    <field name="defect_count" sum="Total"/>
+                                    <field name="rework_ok_qty" sum="Total"/>
+                                    <field name="reject_qty" sum="Total"/>
+                                    <field name="ok_qty" sum="Total" optional="show"/>
+                                    <field name="dhu"/>
+                                    <field name="fpy" optional="show"/>
+                                    <field name="over_target" column_invisible="True"/>
+                                    <field name="note" optional="hide"/>
+                                </list>
+                            </field>
+                            <div class="text-muted small mt-2">
+                                DHU = defects × 100 ÷ pieces checked · FPY = pieces good the first time × 100 ÷ pieces checked.
+                                Hours over the line's target DHU show in red.
+                            </div>
+                        </page>
+                        <page string="Defects by Type" name="defects">
+                            <field name="defect_ids" readonly="state == 'done'">
+                                <list editable="bottom">
+                                    <field name="hour"/>
+                                    <field name="defect_id"/>
+                                    <field name="area" optional="show"/>
+                                    <field name="qty" sum="Total"/>
+                                    <field name="employee_id" optional="show"/>
+                                    <field name="operation" optional="show"/>
+                                </list>
+                            </field>
+                            <div class="text-muted small mt-2">
+                                Optional: the defects by type (and operator) feed the Pareto of Defect Analysis.
+                            </div>
+                        </page>
+                        <page string="Order &amp; Remarks" name="remarks">
+                            <group>
+                                <group string="Order">
+                                    <field name="production_id" readonly="state == 'done'"/>
+                                    <field name="product_id" readonly="state == 'done'"/>
+                                    <field name="style_ref" readonly="state == 'done'"/>
+                                    <field name="buyer_po" readonly="state == 'done'"/>
+                                    <field name="color" readonly="state == 'done'"/>
+                                </group>
+                                <group string="Day">
+                                    <field name="working_hours" readonly="id"/>
+                                    <field name="company_id" groups="base.group_multi_company"/>
+                                </group>
+                            </group>
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="qm_endline_view_search" model="ir.ui.view">
+        <field name="name">qm.endline.sheet.search</field>
+        <field name="model">qm.endline.sheet</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', '|', ('name', 'ilike', self), ('style_ref', 'ilike', self), ('buyer_po', 'ilike', self)]"/>
+                <field name="line_id"/>
+                <filter name="today" string="Today" domain="[('date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="over" string="Over target" domain="[('result', '=', 'fail')]"/>
+                <separator/>
+                <filter name="date" string="Date" date="date"/>
+                <filter name="group_line" string="Line" context="{'group_by': 'line_id'}"/>
+                <filter name="group_date" string="Day" context="{'group_by': 'date:day'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="qm_endline_view_pivot" model="ir.ui.view">
+        <field name="name">qm.endline.sheet.pivot</field>
+        <field name="model">qm.endline.sheet</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="line_id" type="row"/>
+                <field name="date" interval="day" type="col"/>
+                <field name="checked_qty" type="measure"/>
+                <field name="defect_count" type="measure"/>
+                <field name="reject_qty" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="qm_endline_view_graph" model="ir.ui.view">
+        <field name="name">qm.endline.sheet.graph</field>
+        <field name="model">qm.endline.sheet</field>
+        <field name="arch" type="xml">
+            <graph type="line">
+                <field name="date" interval="day"/>
+                <field name="defect_count" type="measure"/>
+            </graph>
+        </field>
+    </record>
+    <record id="action_qm_endline_window" model="ir.actions.act_window">
+        <field name="name">Hourly End-line</field>
+        <field name="res_model">qm.endline.sheet</field>
+        <field name="view_mode">list,form,pivot,graph</field>
+    </record>
+
+    <!-- ============================================================ Broken needle register -->
+    <record id="qm_needle_view_list" model="ir.ui.view">
+        <field name="name">qm.needle.log.list</field>
+        <field name="model">qm.needle.log</field>
+        <field name="arch" type="xml">
+            <list sample="1" decoration-danger="parts_found == 'missing' and state == 'open'">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="line_id"/>
+                <field name="employee_id"/>
+                <field name="machine"/>
+                <field name="needle_type" optional="show"/>
+                <field name="style_ref" optional="show"/>
+                <field name="bundle_no" optional="hide"/>
+                <field name="parts_found" widget="badge" decoration-success="parts_found == 'all'" decoration-danger="parts_found == 'missing'"/>
+                <field name="garment_action" optional="show"/>
+                <field name="verified_by_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="state" widget="badge" decoration-warning="state == 'open'" decoration-success="state == 'closed'"/>
+            </list>
+        </field>
+    </record>
+    <record id="qm_needle_view_form" model="ir.ui.view">
+        <field name="name">qm.needle.log.form</field>
+        <field name="model">qm.needle.log</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_close" type="object" string="Verify &amp; Close" class="btn-primary" invisible="state != 'open'"/>
+                    <button name="action_reopen" type="object" string="Reopen" invisible="state != 'closed'"
+                            groups="quality_modern.group_quality_manager"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_alerts" type="object" class="oe_stat_button" icon="fa-bell" invisible="not alert_count">
+                            <field name="alert_count" widget="statinfo" string="Alerts"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Part missing" bg_color="text-bg-danger" invisible="parts_found != 'missing'"/>
+                    <div class="oe_title">
+                        <span class="text-muted">Needle Policy · Broken Needle Register</span>
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="employee_id" readonly="state == 'closed'"/>
+                            <field name="machine" readonly="state == 'closed'"/>
+                            <field name="line_id" readonly="state == 'closed'"/>
+                        </group>
+                        <group>
+                            <field name="parts_found" widget="radio" readonly="state == 'closed'"/>
+                            <field name="garment_action" readonly="state == 'closed'" invisible="parts_found != 'missing'"
+                                   required="parts_found == 'missing'"/>
+                            <field name="date" readonly="state == 'closed'"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-danger" role="alert" invisible="parts_found != 'missing'">
+                        A part of the needle is missing: hold the garment and the bundle, pass them through the
+                        metal detector (or destroy them) and record it before closing.
+                    </div>
+                    <notebook>
+                        <page string="Details" name="details">
+                            <group>
+                                <group string="Needle &amp; Garment">
+                                    <field name="needle_type" readonly="state == 'closed'"/>
+                                    <field name="pieces_found" readonly="state == 'closed'"/>
+                                    <field name="bundle_no" readonly="state == 'closed'"/>
+                                    <field name="production_id" readonly="state == 'closed'"/>
+                                    <field name="style_ref" readonly="state == 'closed'"/>
+                                    <field name="buyer_po" readonly="state == 'closed'"/>
+                                </group>
+                                <group string="Sign-off">
+                                    <field name="issued_by_id" widget="many2one_avatar_user" readonly="state == 'closed'"/>
+                                    <field name="verified_by_id" widget="many2one_avatar_user" readonly="state == 'closed'"/>
+                                    <field name="date_close" invisible="not date_close"/>
+                                    <field name="company_id" groups="base.group_multi_company"/>
+                                </group>
+                            </group>
+                            <field name="note" placeholder="Remarks (where the parts were found, who searched…)"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="qm_needle_view_search" model="ir.ui.view">
+        <field name="name">qm.needle.log.search</field>
+        <field name="model">qm.needle.log</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', '|', ('name', 'ilike', self), ('machine', 'ilike', self), ('bundle_no', 'ilike', self)]"/>
+                <field name="employee_id"/>
+                <field name="line_id"/>
+                <filter name="open" string="Open" domain="[('state', '=', 'open')]"/>
+                <filter name="missing" string="Part missing" domain="[('parts_found', '=', 'missing')]"/>
+                <separator/>
+                <filter name="date" string="Date" date="date"/>
+                <filter name="group_line" string="Line" context="{'group_by': 'line_id'}"/>
+                <filter name="group_employee" string="Operator" context="{'group_by': 'employee_id'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="qm_needle_view_pivot" model="ir.ui.view">
+        <field name="name">qm.needle.log.pivot</field>
+        <field name="model">qm.needle.log</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="line_id" type="row"/>
+                <field name="parts_found" type="col"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="action_qm_needle_window" model="ir.actions.act_window">
+        <field name="name">Broken Needle Register</field>
+        <field name="res_model">qm.needle.log</field>
+        <field name="view_mode">list,form,pivot</field>
+    </record>
+
+    <!-- ============================================================ Metal detection -->
+    <record id="qm_metal_view_list" model="ir.ui.view">
+        <field name="name">qm.metal.check.list</field>
+        <field name="model">qm.metal.check</field>
+        <field name="arch" type="xml">
+            <list sample="1" decoration-danger="result == 'fail'">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="detector"/>
+                <field name="line_id" optional="show"/>
+                <field name="style_ref" optional="show"/>
+                <field name="buyer_po" optional="hide"/>
+                <field name="calibration_ok"/>
+                <field name="checked_qty" sum="Total"/>
+                <field name="detected_qty" sum="Total"/>
+                <field name="result" widget="badge" decoration-success="result == 'pass'" decoration-danger="result == 'fail'"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'" decoration-success="state == 'done'"/>
+            </list>
+        </field>
+    </record>
+    <record id="qm_metal_view_form" model="ir.ui.view">
+        <field name="name">qm.metal.check.form</field>
+        <field name="model">qm.metal.check</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_done" type="object" string="Close Check" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_create_alert" type="object" string="Raise Alert" invisible="result != 'fail'"/>
+                    <button name="action_reset" type="object" string="Reopen" invisible="state != 'done'"
+                            groups="quality_modern.group_quality_manager"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_alerts" type="object" class="oe_stat_button" icon="fa-bell" invisible="not alert_count">
+                            <field name="alert_count" widget="statinfo" string="Alerts"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Failed" bg_color="text-bg-danger" invisible="result != 'fail'"/>
+                    <widget name="web_ribbon" title="Passed" bg_color="text-bg-success" invisible="result != 'pass' or state != 'done'"/>
+                    <div class="oe_title">
+                        <span class="text-muted">Metal Detection</span>
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="detector" readonly="state == 'done'"/>
+                            <field name="checked_qty" readonly="state == 'done'"/>
+                            <field name="detected_qty" readonly="state == 'done'"/>
+                            <field name="detected_action" readonly="state == 'done'" invisible="not detected_qty"/>
+                        </group>
+                        <group string="Test cards found">
+                            <field name="test_fe" readonly="state == 'done'"/>
+                            <field name="test_non_fe" readonly="state == 'done'"/>
+                            <field name="test_sus" readonly="state == 'done'"/>
+                            <field name="calibration_ok" invisible="1"/>
+                            <field name="result" widget="badge" decoration-success="result == 'pass'" decoration-danger="result == 'fail'"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-danger" role="alert" invisible="calibration_ok or not checked_qty">
+                        The detector did not find every test card: stop, adjust it, and pass again every garment
+                        since the last good calibration.
+                    </div>
+                    <notebook>
+                        <page string="Details" name="details">
+                            <group>
+                                <group string="Order">
+                                    <field name="production_id" readonly="state == 'done'"/>
+                                    <field name="product_id" readonly="state == 'done'"/>
+                                    <field name="style_ref" readonly="state == 'done'"/>
+                                    <field name="buyer_po" readonly="state == 'done'"/>
+                                    <field name="color" readonly="state == 'done'"/>
+                                </group>
+                                <group string="Check">
+                                    <field name="date" readonly="state == 'done'"/>
+                                    <field name="line_id" readonly="state == 'done'"/>
+                                    <field name="inspector_id" widget="many2one_avatar_user" readonly="state == 'done'"/>
+                                    <field name="test_card" readonly="state == 'done'"/>
+                                    <field name="company_id" groups="base.group_multi_company"/>
+                                </group>
+                            </group>
+                            <field name="note" placeholder="Remarks"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="qm_metal_view_search" model="ir.ui.view">
+        <field name="name">qm.metal.check.search</field>
+        <field name="model">qm.metal.check</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', '|', ('name', 'ilike', self), ('style_ref', 'ilike', self), ('buyer_po', 'ilike', self)]"/>
+                <field name="detector"/>
+                <filter name="failed" string="Failed" domain="[('result', '=', 'fail')]"/>
+                <filter name="detected" string="Metal detected" domain="[('detected_qty', '>', 0)]"/>
+                <separator/>
+                <filter name="date" string="Date" date="date"/>
+                <filter name="group_detector" string="Detector" context="{'group_by': 'detector'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_qm_metal_window" model="ir.actions.act_window">
+        <field name="name">Metal Detection</field>
+        <field name="res_model">qm.metal.check</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

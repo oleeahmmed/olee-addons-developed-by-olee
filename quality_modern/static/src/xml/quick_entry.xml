@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="quality_modern.QmPersonPicker">
+        <AutoComplete value="props.value || ''" sources="sources" placeholder="props.placeholder || 'Operator name or ID'"
+                      class="'qe-person'" autoSelect="true"/>
+    </t>
+
+    <!-- Quick Entry: the QA floor's khata on one screen (quick_entry.js) -->
+    <t t-name="quality_modern.QuickEntry">
+        <div class="o_qm qe" t-att-class="{ 'is-busy': state.busy }">
+            <header class="qe-head">
+                <div class="qe-title">
+                    <i class="fa fa-bolt" aria-hidden="true"/>
+                    <h1>Quick Entry</h1>
+                </div>
+                <label class="qe-line">
+                    <i class="fa fa-industry" aria-hidden="true"/>
+                    <select t-on-change="setLine" aria-label="Line">
+                        <option t-if="!state.lines.length" value="">No line yet</option>
+                        <t t-foreach="state.lines" t-as="l" t-key="l.id">
+                            <option t-att-value="l.id" t-att-selected="l.id === state.lineId">
+                                <t t-esc="l.name"/><t t-if="l.floor"> · <t t-esc="l.floor"/></t>
+                            </option>
+                        </t>
+                    </select>
+                </label>
+            </header>
+
+            <nav class="qe-tabs" role="tablist">
+                <button t-foreach="tabs" t-as="tab" t-key="tab.key" type="button" role="tab"
+                        t-attf-class="qe-tab {{ state.tab === tab.key ? 'is-on' : '' }}"
+                        t-att-aria-selected="state.tab === tab.key ? 'true' : 'false'"
+                        t-on-click="() => this.setTab(tab.key)">
+                    <i t-attf-class="fa {{ tab.icon }}" aria-hidden="true"/><span t-esc="tab.label"/>
+                </button>
+            </nav>
+
+            <div t-if="state.loading" class="qe-empty"><i class="fa fa-circle-o-notch fa-spin" aria-hidden="true"/></div>
+            <div t-elif="!state.lineId and state.tab !== 'metal'" class="qe-empty">
+                <i class="fa fa-industry" aria-hidden="true"/>
+                <strong>No line yet</strong>
+                <span>Add your sewing lines in Quality ▸ Configuration ▸ Lines &amp; Sections.</span>
+            </div>
+
+            <!-- ======================================================== end-line -->
+            <section t-elif="state.tab === 'endline' and state.sheet" class="qe-panel qe-el">
+                <t t-set="s" t-value="state.sheet"/>
+                <div class="qe-hours" role="tablist" aria-label="Hour">
+                    <button t-foreach="s.hours" t-as="h" t-key="h.id" type="button"
+                            t-attf-class="qe-hour {{ h.id === state.hourId ? 'is-on' : '' }} {{ h.over ? 'is-over' : '' }}"
+                            t-on-click="() => this.state.hourId = h.id">
+                        <span t-esc="h.label"/>
+                        <small t-if="h.checked" t-esc="h.checked"/>
+                    </button>
+                    <button type="button" class="qe-hour qe-hour--add" title="Add hour / OT" t-on-click="addHour">+</button>
+                </div>
+
+                <div class="qe-stats">
+                    <div><span>This hour</span><strong t-esc="hour ? hour.checked : 0"/><small>pcs</small></div>
+                    <div t-attf-class="{{ dhuTone(hour ? hour.dhu : 0) }}"><span>DHU</span><strong t-esc="hour ? hour.dhu : 0"/><small>target <t t-esc="s.target"/></small></div>
+                    <div><span>Today</span><strong t-esc="s.checked"/><small>pcs</small></div>
+                    <div t-attf-class="{{ dhuTone(s.dhu) }}"><span>Day DHU</span><strong t-esc="s.dhu"/><small>FPY <t t-esc="s.fpy"/>%</small></div>
+                </div>
+
+                <div class="qe-keys">
+                    <button type="button" class="qe-key qe-key--ok" t-on-click="() => this.tally('ok')">
+                        <i class="fa fa-check" aria-hidden="true"/><span>OK</span>
+                        <small t-esc="hour ? hour.checked - hour.defective : 0"/>
+                    </button>
+                    <button type="button" class="qe-key qe-key--rework" t-on-click="() => this.tally('rework_ok')">
+                        <i class="fa fa-repeat" aria-hidden="true"/><span>Rework OK</span>
+                        <small t-esc="hour ? hour.rework_ok : 0"/>
+                    </button>
+                    <button type="button" class="qe-key qe-key--reject" t-on-click="() => this.tally('reject')">
+                        <i class="fa fa-ban" aria-hidden="true"/><span>Reject</span>
+                        <small t-esc="hour ? hour.reject : 0"/>
+                    </button>
+                </div>
+
+                <div class="qe-sub">
+                    <span class="qe-sub-title">Defective piece — tap the defect</span>
+                    <label class="qe-switch">
+                        <input type="checkbox" t-model="state.multi"/>
+                        <span>Several on one piece</span>
+                    </label>
+                </div>
+                <div class="qe-defects">
+                    <button t-foreach="shownDefects" t-as="d" t-key="d.id" type="button"
+                            t-attf-class="qe-defect {{ state.picked.includes(d.id) ? 'is-picked' : '' }}"
+                            t-on-click="() => this.tapDefect(d)">
+                        <span t-esc="d.name"/>
+                    </button>
+                    <button t-if="state.defects.length > 12" type="button" class="qe-defect qe-defect--more"
+                            t-on-click="() => this.state.allDefects = !state.allDefects">
+                        <t t-if="state.allDefects">Fewer</t><t t-else="">All defects (<t t-esc="state.defects.length"/>)</t>
+                    </button>
+                </div>
+                <button t-if="state.multi" type="button" class="qe-save qe-save--danger" t-att-disabled="!state.picked.length"
+                        t-on-click="savePiece">
+                    <i class="fa fa-times" aria-hidden="true"/> Save defective piece (<t t-esc="state.picked.length"/> defects)
+                </button>
+
+                <footer class="qe-foot">
+                    <span class="qe-flash" t-esc="state.flash"/>
+                    <button type="button" class="qe-undo" t-att-disabled="!state.log.length" t-on-click="undo">
+                        <i class="fa fa-undo" aria-hidden="true"/> Undo
+                    </button>
+                    <button type="button" class="qe-link" t-on-click="() => this.open('qm.endline.sheet', s.id)">
+                        <t t-esc="s.name"/> <i class="fa fa-external-link" aria-hidden="true"/>
+                    </button>
+                </footer>
+            </section>
+
+            <!-- ======================================================== traffic light -->
+            <section t-elif="state.tab === 'tls' and state.tls" class="qe-panel qe-tls">
+                <t t-set="t" t-value="state.tls"/>
+                <div t-if="state.tlsResult" class="qe-result">
+                    <strong>Round <t t-esc="state.tlsResult.round_no"/> saved</strong>
+                    <span class="qe-dot qe-dot--green"/><t t-esc="state.tlsResult.green"/>
+                    <span class="qe-dot qe-dot--yellow"/><t t-esc="state.tlsResult.yellow"/>
+                    <span class="qe-dot qe-dot--red"/><t t-esc="state.tlsResult.red"/>
+                    <span t-if="state.tlsResult.alert" class="qe-result-alert">
+                        <i class="fa fa-exclamation-triangle" aria-hidden="true"/> Red again — alert <t t-esc="state.tlsResult.alert"/>
+                    </span>
+                </div>
+                <div class="qe-sub">
+                    <span class="qe-sub-title">Round <t t-esc="t.next_round"/> · check <t t-esc="t.sample_size"/> pcs of each operator</span>
+                    <span class="qe-count">
+                        <span class="qe-dot qe-dot--green"/><t t-esc="tlsCounts.green"/>
+                        <span class="qe-dot qe-dot--yellow"/><t t-esc="tlsCounts.yellow"/>
+                        <span class="qe-dot qe-dot--red"/><t t-esc="tlsCounts.red"/>
+                    </span>
+                </div>
+                <ul class="qe-ops">
+                    <li t-foreach="t.rows" t-as="row" t-key="row_index" t-attf-class="qe-op qe-op--{{ row.employee_id ? tlsColor(row) : 'none' }}">
+                        <div class="qe-op-who">
+                            <t t-if="row.employee_id">
+                                <strong t-esc="row.employee"/>
+                                <input class="qe-op-oper" type="text" t-model="row.operation" placeholder="Operation"/>
+                            </t>
+                            <QmPersonPicker t-else="" onSelect="(id, name) => this.pickOperator(row, id, name)"/>
+                        </div>
+                        <span t-if="row.last_color" t-attf-class="qe-dot qe-dot--{{ row.last_color }} qe-op-last" title="Last round"/>
+                        <div class="qe-step">
+                            <button type="button" t-on-click="() => this.step(row, -1)" aria-label="One defect less">−</button>
+                            <strong t-esc="row.defects"/>
+                            <button type="button" t-on-click="() => this.step(row, 1)" aria-label="One defect more">+</button>
+                        </div>
+                        <button type="button" class="qe-op-del" t-on-click="() => this.removeOperator(row_index)" aria-label="Remove">
+                            <i class="fa fa-times" aria-hidden="true"/>
+                        </button>
+                    </li>
+                </ul>
+                <button type="button" class="qe-add" t-on-click="addOperator"><i class="fa fa-plus" aria-hidden="true"/> Operator</button>
+                <button type="button" class="qe-save" t-att-disabled="!t.rows.some((r) => r.employee_id)" t-on-click="saveRound">
+                    <i class="fa fa-check" aria-hidden="true"/> Save round <t t-esc="t.next_round"/>
+                </button>
+                <div t-if="t.today.length" class="qe-today">
+                    <span>Today:</span>
+                    <button t-foreach="t.today" t-as="r" t-key="r.id" type="button" class="qe-chip" t-on-click="() => this.open('qm.tls.round', r.id)">
+                        R<t t-esc="r.round_no"/>
+                        <span class="qe-dot qe-dot--green"/><t t-esc="r.green"/>
+                        <span class="qe-dot qe-dot--yellow"/><t t-esc="r.yellow"/>
+                        <span class="qe-dot qe-dot--red"/><t t-esc="r.red"/>
+                    </button>
+                </div>
+            </section>
+
+            <!-- ======================================================== needle -->
+            <section t-elif="state.tab === 'needle'" class="qe-panel qe-form">
+                <t t-set="n" t-value="state.needle"/>
+                <label class="qe-field"><span>Operator</span>
+                    <QmPersonPicker value="n.employee" onSelect="(id, name) => this.pickOperator(n, id, name)"/>
+                </label>
+                <div class="qe-row2">
+                    <label class="qe-field"><span>Machine No.</span><input type="text" t-model="n.machine" placeholder="SNLS-12"/></label>
+                    <label class="qe-field"><span>Needle</span><input type="text" t-model="n.needle_type" placeholder="DBx1 #11"/></label>
+                </div>
+                <label class="qe-field"><span>Bundle / garment (optional)</span><input type="text" t-model="n.bundle_no"/></label>
+                <div class="qe-toggle2">
+                    <button type="button" t-attf-class="qe-tog {{ !n.missing ? 'is-on is-good' : '' }}" t-on-click="() => n.missing = false">
+                        <i class="fa fa-check" aria-hidden="true"/> All parts found
+                    </button>
+                    <button type="button" t-attf-class="qe-tog {{ n.missing ? 'is-on is-bad' : '' }}" t-on-click="() => n.missing = true">
+                        <i class="fa fa-exclamation-triangle" aria-hidden="true"/> Part missing
+                    </button>
+                </div>
+                <button type="button" class="qe-save" t-att-disabled="!needleReady" t-on-click="saveNeedle">
+                    <i class="fa fa-check" aria-hidden="true"/> Save
+                </button>
+                <t t-call="quality_modern.QuickSaved"/>
+            </section>
+
+            <!-- ======================================================== metal -->
+            <section t-elif="state.tab === 'metal'" class="qe-panel qe-form">
+                <t t-set="m" t-value="state.metal"/>
+                <div class="qe-row2">
+                    <label class="qe-field"><span>Detector</span><input type="text" t-model="m.detector" placeholder="MD-1"/></label>
+                    <label class="qe-field"><span>Style (optional)</span><input type="text" t-model="m.style_ref"/></label>
+                </div>
+                <span class="qe-sub-title">Test cards found by the detector</span>
+                <div class="qe-toggle3">
+                    <button type="button" t-attf-class="qe-tog {{ m.test_fe ? 'is-on is-good' : '' }}" t-on-click="() => m.test_fe = !m.test_fe">Fe</button>
+                    <button type="button" t-attf-class="qe-tog {{ m.test_non_fe ? 'is-on is-good' : '' }}" t-on-click="() => m.test_non_fe = !m.test_non_fe">Non-Fe</button>
+                    <button type="button" t-attf-class="qe-tog {{ m.test_sus ? 'is-on is-good' : '' }}" t-on-click="() => m.test_sus = !m.test_sus">Stainless</button>
+                </div>
+                <div class="qe-row2">
+                    <label class="qe-field"><span>Pcs passed</span><input type="number" inputmode="numeric" min="0" t-model="m.checked_qty"/></label>
+                    <label class="qe-field"><span>Pcs detected</span><input type="number" inputmode="numeric" min="0" t-model="m.detected_qty"/></label>
+                </div>
+                <button type="button" class="qe-save" t-att-disabled="!metalReady" t-on-click="saveMetal">
+                    <i class="fa fa-check" aria-hidden="true"/> Save
+                </button>
+                <t t-call="quality_modern.QuickSaved"/>
+            </section>
+        </div>
+    </t>
+
+    <t t-name="quality_modern.QuickSaved">
+        <ul t-if="state.saved.length" class="qe-saved">
+            <li t-foreach="state.saved.slice(0, 6)" t-as="row" t-key="row.model + row.id" t-attf-class="is-{{ row.tone }}">
+                <button type="button" t-on-click="() => this.open(row.model, row.id)">
+                    <strong t-esc="row.name"/><span t-esc="row.text"/><small t-esc="row.note"/>
+                </button>
+            </li>
+        </ul>
+    </t>
+</templates>

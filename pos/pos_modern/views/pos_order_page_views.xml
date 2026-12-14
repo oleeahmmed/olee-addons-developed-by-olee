@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Order details page: Odoo's own POS order form (point_of_sale.view_pos_pos_form), laid out
+        as a bill page. Only additions and classes: every field, button and tab of Odoo (and of
+        pos_restaurant, pos_hr, pos_sale… that extend the same form) stays where it works.
+
+          ┌ summary ────────────────────────────────────────────────────────────────┐
+          │ POS ORDER                                                  TOTAL        │
+          │ 260-1-000002   ● Paid  Invoiced                         $ 483.00        │
+          │ 11 Dec 07:30 · My Company · Administrator   1 item   Paid 300 · Due 183 │
+          │ ( R ) Rahim Traders                                                     │
+          └─────────────────────────────────────────────────────────────────────────┘
+          ┌ Details: order ref · origin · date · session · cashier · customer · … ──┐
+          ┌ Products · Payments · Extra Info · Customer Note (lines, totals card) ──┐
+        Styles: modern_theme/static/src/scss/apps/pos.scss (".pm-order").
+    -->
+    <record id="view_pos_pos_form_page" model="ir.ui.view">
+        <field name="name">pos.order.form.pos_modern.page</field>
+        <field name="model">pos.order</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_pos_form"/>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="attributes">
+                <attribute name="class" add="pm-order" separator=" "/>
+                <!-- the register's app bar (Menu · Tables · Kitchen · Orders, full screen) on top -->
+                <attribute name="js_class">pos_modern_order_form</attribute>
+            </xpath>
+
+            <xpath expr="//group[@name='order_fields']" position="before">
+                <div class="pm-oh" name="pm_order_summary">
+                    <div class="pm-oh-main">
+                        <div class="pm-oh-eyebrow">
+                            <i class="fa fa-shopping-bag" aria-hidden="true"/>
+                            <span invisible="amount_total &lt; 0">POS order</span>
+                            <span invisible="amount_total &gt;= 0">POS refund</span>
+                        </div>
+                        <div class="pm-oh-title">
+                            <field name="pos_reference" readonly="1" invisible="not pos_reference" class="pm-oh-ref"/>
+                            <field name="name" readonly="1" invisible="pos_reference" class="pm-oh-ref"/>
+                            <field name="state" widget="badge" readonly="1" class="pm-oh-state"
+                                   decoration-success="state in ('paid', 'done')"
+                                   decoration-info="state == 'draft'"
+                                   decoration-danger="state == 'cancel'"/>
+                            <span class="pm-oh-chip pm-oh-chip--invoice" invisible="not account_move">
+                                <i class="fa fa-file-text-o" aria-hidden="true"/> Invoiced
+                            </span>
+                            <span class="pm-oh-chip pm-oh-chip--due" invisible="pm_due_amount &lt;= 0">
+                                <i class="fa fa-clock-o" aria-hidden="true"/> On account
+                            </span>
+                        </div>
+                        <div class="pm-oh-meta">
+                            <span><i class="fa fa-calendar-o" aria-hidden="true"/> <field name="date_order" readonly="1" widget="datetime"/></span>
+                            <span><i class="fa fa-shopping-basket" aria-hidden="true"/> <field name="config_id" readonly="1" options="{'no_open': True}"/></span>
+                            <span><i class="fa fa-user-o" aria-hidden="true"/> <field name="user_id" readonly="1" options="{'no_open': True}"/></span>
+                            <span class="pm-oh-count"><i class="fa fa-list-ul" aria-hidden="true"/> <span>Items</span> <field name="pm_line_count"/></span>
+                        </div>
+                        <div class="pm-oh-customer" invisible="not partner_id">
+                            <field name="partner_id" widget="many2one_avatar" readonly="1"/>
+                        </div>
+                        <div class="pm-oh-customer pm-oh-customer--walkin" invisible="partner_id">
+                            <span class="pm-oh-walkin-icon"><i class="fa fa-user" aria-hidden="true"/></span>
+                            <span>Walk-in customer</span>
+                        </div>
+                    </div>
+                    <div class="pm-oh-money">
+                        <span class="pm-oh-money-label">Total</span>
+                        <field name="amount_total" widget="monetary" readonly="1" class="pm-oh-total"/>
+                        <div class="pm-oh-money-rows">
+                            <div>
+                                <span>Paid</span>
+                                <field name="amount_paid" widget="monetary" readonly="1"/>
+                            </div>
+                            <div class="pm-oh-due" invisible="pm_due_amount &lt;= 0">
+                                <span>On account</span>
+                                <field name="pm_due_amount" widget="monetary"/>
+                            </div>
+                            <div>
+                                <span>Tax</span>
+                                <field name="amount_tax" widget="monetary" readonly="1"/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="pm-order-section-title">Details</div>
+            </xpath>
+
+            <!-- the lines fit the page: lots and the untaxed amount on demand (column menu ⋮) -->
+            <xpath expr="//field[@name='lines']/list/field[@name='pack_lot_ids']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='lines']/list/field[@name='price_subtotal']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>

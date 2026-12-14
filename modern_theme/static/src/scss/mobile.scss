@@ -1,0 +1,138 @@
+// Phones (< 768px): the most used pages — quotations, orders, receipts, deliveries, RFQs,
+// purchase orders, invoices, bills, contacts — made for one hand and a narrow screen.
+// Loaded last and only under 768px, so the desktop design is untouched.
+
+$mt-phone: 767.98px;
+$m-apps: 'html[data-mt-theme] .o_web_client';
+$m-form: '#{$m-apps} > .o_action_manager > .o_form_view:not(.o_base_settings):not(.o_base_settings_view)';
+
+@media (max-width: $mt-phone) {
+
+    // ------------------------------------------------------------------ scrolling
+    // The theme keeps the desktop form in one fixed card (container overflow hidden); on a
+    // phone Odoo scrolls the whole form instead — without this nothing below the first
+    // screen can be reached.
+    #{$m-form} {
+        height: 100% !important;
+        min-height: 0;
+        > .o_form_view_container {
+            height: auto !important;
+            overflow: visible !important;
+        }
+        .o_content, .o_form_renderer {
+            height: auto !important;
+            min-height: 0;
+            overflow: visible !important;
+        }
+    }
+    #{$m-apps} > .o_action_manager > .o_form_view:not(.o_base_settings):not(.o_base_settings_view) {
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
+@media (max-width: $mt-phone) {
+    // ------------------------------------------------------------------ form sheet
+    // One card edge to edge, less padding: more room for fields on a 360px screen.
+    #{$m-form} .o_form_sheet_bg > .o_form_sheet {
+        padding: 0.875rem 0.75rem !important;
+    }
+    #{$m-form} .o_control_panel {
+        margin: 0.5rem 0.5rem 0 !important;
+        padding: 0.375rem 0.5rem !important;
+    }
+    #{$m-form} .o-mail-Form-chatter {
+        margin-left: 0.5rem !important;
+        margin-right: 0.5rem !important;
+    }
+    // chatter buttons wrap instead of running off the edge
+    #{$m-apps} .o-mail-Chatter-topbar {
+        flex-wrap: wrap;
+        row-gap: 0.25rem;
+        overflow: visible !important;
+    }
+    // status steps (Quotation · Sent · Sales Order) scroll sideways inside their bar
+    #{$m-form} .o_form_statusbar .o_statusbar_status {
+        max-width: 100%;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+}
+
+@media (max-width: $mt-phone) {
+    // ------------------------------------------------------------------ notebook tabs
+    // one row that scrolls sideways, never two stacked rows
+    #{$m-form} .o_notebook .o_notebook_headers {
+        overflow-x: auto;
+        scrollbar-width: none;
+        &::-webkit-scrollbar { display: none; }
+        .nav, .nav-tabs {
+            flex-wrap: nowrap !important;
+            width: max-content;
+            min-width: 100%;
+        }
+        .nav-item, .nav-link { white-space: nowrap; flex: 0 0 auto; }
+    }
+}
+
+@media (max-width: $mt-phone) {
+    // ------------------------------------------------------------------ form header
+    // New · gear · pager in ONE row (the pager used to take a second row of its own)
+    #{$m-form} .o_control_panel .o_control_panel_main {
+        flex-wrap: nowrap !important;
+        gap: 0.5rem !important;
+        > .o_control_panel_breadcrumbs { flex: 1 1 auto; min-width: 0; }
+        > .o_control_panel_navigation {
+            flex: 0 0 auto;
+            width: auto !important;
+            flex-wrap: nowrap !important;
+        }
+    }
+}
+
+@media (max-width: $mt-phone) {
+    // ------------------------------------------------------------------ contact header
+    // A 130px photo left only ~200px for name, email and phone: shrink it to 64px and
+    // let the name / email / phone rows use the rest of the width.
+    #{$m-form} .o_form_sheet .o_field_contact_image {
+        flex: 0 0 4rem;
+        width: 4rem;
+        img, .o_image_uploader_container {
+            max-width: 4rem !important;
+            max-height: 4rem !important;
+            width: 4rem !important;
+            height: 4rem !important;
+            object-fit: cover;
+            border-radius: 0.75rem;
+        }
+        + .flex-column {
+            min-width: 0;
+            .oe_title h1, .oe_title .o_field_char { font-size: 1.125rem; white-space: normal; }
+            > .d-flex { flex-wrap: nowrap; width: 100% !important; min-width: 0; }
+            .o_field_widget { min-width: 0; }
+        }
+    }
+}
+
+@media (max-width: $mt-phone) {
+    // ------------------------------------------------------------------ contact cards
+    // compact rows: small photo, no "View Profile" footer (the whole card opens the contact)
+    #{$m-apps} .o_kanban_view.o_cu_directory .o_kanban_renderer .o_kanban_record.cu-dcard:not(#cu-dc):not(#m) {
+        .cu-dcard-body { padding: 0.75rem 0.875rem; }
+        .cu-dcard-avatar {
+            flex-basis: 2.75rem; width: 2.75rem; height: 2.75rem;
+            img, .cu-dcard-img { width: 2.75rem !important; height: 2.75rem !important; }
+            .cu-dcard-kind { width: 1rem; height: 1rem; font-size: 0.5rem; right: -0.125rem; bottom: -0.125rem; }
+        }
+        .cu-dcard-head { gap: 0.75rem; }
+        .cu-dcard-actions {
+            margin: 0 !important;
+            padding: 0 !important;
+            border-top: 0 !important;
+            .cu-dcard-link { display: none; }
+            position: absolute;
+            right: 2.25rem;
+            top: 0.875rem;
+        }
+    }
+}

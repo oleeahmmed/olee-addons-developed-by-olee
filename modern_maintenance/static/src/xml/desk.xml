@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- Machine Desk (desk.js): the floor's Andon board — tap a machine to report or repair it -->
+    <t t-name="modern_maintenance.Desk">
+        <div class="o_mx mxd" t-att-class="{ 'is-busy': state.busy }">
+
+            <header class="mxd-head">
+                <div class="mxd-head-text">
+                    <h1>Machine Desk</h1>
+                    <p>Tap a machine to report a breakdown or close a repair.</p>
+                </div>
+                <button type="button" class="mxd-icon-btn" t-on-click="reload" title="Refresh" aria-label="Refresh">
+                    <i class="fa fa-refresh" t-att-class="{ 'fa-spin': state.busy }" aria-hidden="true"/>
+                </button>
+            </header>
+
+            <div class="mxd-stats">
+                <div t-foreach="stats" t-as="s" t-key="s.key" class="mxd-stat" t-att-class="s.tone ? 'is-' + s.tone : ''">
+                    <span class="mxd-stat-label" t-esc="s.label"/>
+                    <strong class="mxd-stat-value" t-esc="s.value"/>
+                    <span class="mxd-stat-note" t-esc="s.note"/>
+                </div>
+            </div>
+
+            <div class="mxd-layout">
+                <!-- the board -->
+                <section class="mxd-board">
+                    <div class="mxd-toolbar">
+                        <label class="mxd-search">
+                            <i class="fa fa-search" aria-hidden="true"/>
+                            <input type="search" placeholder="Find a machine — number, type or line" t-model="state.query" aria-label="Find a machine"/>
+                        </label>
+                        <select t-if="lines.length" class="mxd-select" t-on-change="setLine" aria-label="Line">
+                            <option value="" t-att-selected="!state.line">All lines</option>
+                            <option t-foreach="lines" t-as="l" t-key="l" t-att-value="l" t-att-selected="state.line === l" t-esc="l"/>
+                        </select>
+                    </div>
+                    <div class="mxd-legend">
+                        <span><i class="mxd-dot is-run"/>Running</span>
+                        <span><i class="mxd-dot is-down"/>Down</span>
+                        <span><i class="fa fa-calendar-o" aria-hidden="true"/>Preventive due</span>
+                    </div>
+
+                    <div t-if="!state.loading and !state.data.machines.length" class="mxd-empty mxd-empty--big">
+                        <i class="fa fa-cogs" aria-hidden="true"/>
+                        <strong>No machine yet</strong>
+                        <span>Add your machines with their number, type and line — they appear here as tiles.</span>
+                        <button type="button" class="mxd-btn mxd-btn--primary" t-on-click="newMachine">
+                            <i class="fa fa-plus" aria-hidden="true"/> Add a machine
+                        </button>
+                    </div>
+                    <div t-elif="state.data.machines.length and !groups.length" class="mxd-empty">
+                        <i class="fa fa-search" aria-hidden="true"/>
+                        <span>No machine matches.</span>
+                    </div>
+
+                    <div t-foreach="groups" t-as="g" t-key="g.key" class="mxd-line">
+                        <div class="mxd-line-head">
+                            <strong t-esc="g.line"/>
+                            <span class="mxd-line-count"><t t-esc="g.machines.length - g.down"/>/<t t-esc="g.machines.length"/> running</span>
+                            <span t-if="g.down" class="mxd-badge is-down"><t t-esc="g.down"/> down</span>
+                        </div>
+                        <div class="mxd-tiles">
+                            <button t-foreach="g.machines" t-as="m" t-key="m.id" type="button" class="mxd-tile"
+                                    t-att-class="{ 'is-down': m.down, 'is-long': m.down and downRow(m) and minutesSince(downRow(m).since) >= 60 }"
+                                    t-att-title="m.category" t-on-click="() => this.tapMachine(m)">
+                                <span class="mxd-tile-top">
+                                    <i class="mxd-dot" t-att-class="m.down ? 'is-down' : 'is-run'"/>
+                                    <i t-if="m.due" class="fa fa-calendar-o mxd-tile-due" title="Preventive due" aria-label="Preventive due"/>
+                                </span>
+                                <span class="mxd-tile-name" t-esc="m.name"/>
+                                <span class="mxd-tile-sub">
+                                    <t t-if="m.down and downRow(m)"><i class="fa fa-clock-o" aria-hidden="true"/> <t t-esc="since(downRow(m).since)"/></t>
+                                    <t t-else="" t-esc="m.category or 'Running'"/>
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- the queue -->
+                <aside class="mxd-side">
+                    <section class="mxd-card">
+                        <div class="mxd-card-head">
+                            <h2>Down now</h2>
+                            <span class="mxd-badge" t-att-class="{ 'is-down': state.data.down.length }" t-esc="state.data.down.length"/>
+                        </div>
+                        <div t-if="!state.data.down.length" class="mxd-empty">
+                            <i class="fa fa-check-circle text-success" aria-hidden="true"/>
+                            <span>Every machine is running.</span>
+                        </div>
+                        <button t-foreach="state.data.down" t-as="row" t-key="row.id" type="button" class="mxd-queue"
+                                t-att-class="{ 'is-long': minutesSince(row.since) >= 60 }" t-on-click="() => this.tapRow(row)">
+                            <span class="mxd-queue-main">
+                                <strong t-esc="row.machine"/>
+                                <small>
+                                    <t t-esc="row.problem or 'Breakdown'"/>
+                                    <t t-if="row.location"> · <t t-esc="row.location"/></t>
+                                </small>
+                                <small t-if="row.technician" class="mxd-queue-tech">
+                                    <i class="fa fa-wrench" aria-hidden="true"/> <t t-esc="row.technician"/>
+                                </small>
+                                <small t-else="" class="mxd-queue-wait">Waiting for a mechanic</small>
+                            </span>
+                            <span class="mxd-clock" t-esc="since(row.since)"/>
+                        </button>
+                    </section>
+
+                    <section class="mxd-card">
+                        <div class="mxd-card-head">
+                            <h2>Preventive due</h2>
+                            <span class="mxd-badge" t-esc="state.data.due.length"/>
+                        </div>
+                        <div t-if="!state.data.due.length" class="mxd-empty">
+                            <i class="fa fa-calendar-check-o" aria-hidden="true"/>
+                            <span>Nothing due today.</span>
+                        </div>
+                        <div t-foreach="state.data.due" t-as="row" t-key="row.id" class="mxd-plan" t-att-class="{ 'is-late': row.late }">
+                            <span class="mxd-queue-main" t-on-click="() => this.openRequest(row.id)">
+                                <strong t-esc="row.name"/>
+                                <small>
+                                    <t t-if="row.machine"><t t-esc="row.machine"/> · </t>
+                                    <t t-if="row.late">Late · </t><t t-esc="when(row.when)"/>
+                                </small>
+                            </span>
+                            <button type="button" class="mxd-btn mxd-btn--outline mxd-btn--sm" t-att-disabled="state.busy"
+                                    t-on-click="() => this.finish(row, row.name + ' done')">
+                                <i class="fa fa-check" aria-hidden="true"/> Done
+                            </button>
+                        </div>
+                    </section>
+
+                    <nav class="mxd-links">
+                        <button type="button" t-on-click="() => this.openPage('modern_maintenance.action_breakdowns')"><i class="fa fa-wrench" aria-hidden="true"/>Breakdowns</button>
+                        <button type="button" t-on-click="() => this.openPage('modern_maintenance.action_preventive')"><i class="fa fa-calendar" aria-hidden="true"/>Preventive</button>
+                        <button type="button" t-on-click="() => this.openPage('modern_maintenance.action_machines')"><i class="fa fa-cogs" aria-hidden="true"/>Machines</button>
+                        <button type="button" t-on-click="() => this.openPage('modern_maintenance.action_downtime')"><i class="fa fa-bar-chart" aria-hidden="true"/>Downtime</button>
+                    </nav>
+                </aside>
+            </div>
+
+            <!-- sheet: report a running machine, or repair a down one -->
+            <div t-if="state.sheet" class="mxd-overlay" t-on-click.self="closeSheet">
+                <div class="mxd-sheet" role="dialog" aria-modal="true">
+                    <div class="mxd-sheet-head">
+                        <div>
+                            <span class="mxd-badge" t-att-class="state.sheet.kind === 'down' ? 'is-down' : 'is-run'">
+                                <t t-if="state.sheet.kind === 'down'">Down · <t t-esc="since(state.sheet.row.since)"/></t>
+                                <t t-else="">Running</t>
+                            </span>
+                            <h2 t-esc="state.sheet.machine.name"/>
+                            <p>
+                                <t t-esc="state.sheet.machine.category or ''"/>
+                                <t t-if="state.sheet.machine.category and state.sheet.machine.line"> · </t>
+                                <t t-esc="state.sheet.machine.line or ''"/>
+                            </p>
+                        </div>
+                        <button type="button" class="mxd-icon-btn" t-on-click="closeSheet" title="Close" aria-label="Close">
+                            <i class="fa fa-times" aria-hidden="true"/>
+                        </button>
+                    </div>
+
+                    <t t-if="state.sheet.kind === 'report'">
+                        <div class="mxd-field-label">What is wrong?</div>
+                        <div class="mxd-chips">
+                            <button t-foreach="state.data.problems" t-as="p" t-key="p.id" type="button" class="mxd-chip"
+                                    t-att-class="{ 'is-on': state.problemId === p.id }" t-on-click="() => this.pickProblem(p.id)">
+                                <t t-esc="p.name"/>
+                            </button>
+                        </div>
+                        <input type="text" class="mxd-input" placeholder="Note for the mechanic (optional)" t-model="state.note"/>
+                        <button type="button" class="mxd-btn mxd-btn--danger mxd-btn--lg" t-att-disabled="state.busy" t-on-click="report">
+                            <i class="fa fa-hand-paper-o" aria-hidden="true"/> Machine stopped — call mechanic
+                        </button>
+                    </t>
+
+                    <t t-else="">
+                        <dl class="mxd-facts">
+                            <div><dt>Problem</dt><dd t-esc="state.sheet.row.problem or 'Not given'"/></div>
+                            <div><dt>Stopped</dt><dd t-esc="when(state.sheet.row.since)"/></div>
+                            <div><dt>Mechanic</dt><dd t-esc="state.sheet.row.technician or 'Nobody yet'"/></div>
+                        </dl>
+                        <div class="mxd-sheet-actions">
+                            <button t-if="!state.sheet.row.in_repair" type="button" class="mxd-btn mxd-btn--outline mxd-btn--lg"
+                                    t-att-disabled="state.busy" t-on-click="() => this.start(state.sheet.row)">
+                                <i class="fa fa-wrench" aria-hidden="true"/> Start repair
+                            </button>
+                            <button type="button" class="mxd-btn mxd-btn--success mxd-btn--lg" t-att-disabled="state.busy"
+                                    t-on-click="() => this.finish(state.sheet.row, state.sheet.machine.name + ' is running again')">
+                                <i class="fa fa-check" aria-hidden="true"/> Running again
+                            </button>
+                        </div>
+                        <button type="button" class="mxd-link-btn" t-on-click="() => this.openRequest(state.sheet.row.id)">
+                            Open the full request <i class="fa fa-angle-right" aria-hidden="true"/>
+                        </button>
+                    </t>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

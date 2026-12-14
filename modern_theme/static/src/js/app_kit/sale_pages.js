@@ -1,8 +1,6 @@
-import { onWillStart, useState } from "@odoo/owl";
-import { formatCurrency } from "@web/core/currency";
 import { serializeDate } from "@web/core/l10n/dates";
 import { _t } from "@web/core/l10n/translation";
-import { ListPage } from "./list_page";
+import { SummaryListPage } from "./summary_page";
 
 const { DateTime } = luxon;
 
@@ -20,82 +18,26 @@ const { DateTime } = luxon;
  */
 const ORDER_VIEWS = ["list", "kanban", "calendar", "pivot", "graph", "activity"];
 export const SHARED_VIEW_IDS = { model: "res.users", method: "modern_theme_shared_view_ids" };
-const STAT_FIELDS = ["state", "amount_total", "currency_id", "validity_date", "invoice_status", "date_order"];
+const STAT_FIELDS = ["validity_date", "invoice_status", "date_order"];
 
 /** Opened from a sales-team card: only that team's records, and new ones belong to it. */
 function teamId(ctx) {
     return Number(ctx.sales_modern_team_id || ctx.modern_team_id || 0);
 }
-function m2oId(value) {
-    return Array.isArray(value) ? value[0] : value?.id || value || false;
-}
 
-class SaleOrderPage extends ListPage {
-    static template = "modern_theme.SaleListPage";
+class SaleOrderPage extends SummaryListPage {
     static resModel = "sale.order";
     static types = ORDER_VIEWS;
     static viewIds = SHARED_VIEW_IDS;
-    static states = [];
-    /** Summary tiles: { key, label, icon, tone, domain(today), test(row, today) }. */
-    static tiles = [];
+    static statFields = STAT_FIELDS;
 
-    setup() {
-        super.setup();
-        this.summary = useState({ tile: "all", rows: null });
-        // before the first render: a state change while Odoo's view is still mounting
-        // would restart it
-        onWillStart(() => this.loadSummary());
-    }
-    get baseDomain() {
+    get scopeDomain() {
         const team = teamId(this.ctx);
-        return [["state", "in", this.constructor.states], ...(team ? [["team_id", "=", team]] : [])];
-    }
-    get tileSpec() {
-        return this.constructor.tiles.find((t) => t.key === this.summary.tile) || this.constructor.tiles[0];
-    }
-    get domain() {
-        const spec = this.tileSpec;
-        return [...this.baseDomain, ...(spec?.domain ? spec.domain(DateTime.now()) : [])];
+        return team ? [["team_id", "=", team]] : [];
     }
     get context() {
         const team = teamId(this.ctx);
         return team ? { default_team_id: team } : {};
-    }
-    async loadSummary() {
-        try {
-            this.summary.rows = await this.orm.searchRead(this.constructor.resModel, this.baseDomain, STAT_FIELDS, { limit: 5000 });
-        } catch {
-            this.summary.rows = [];
-        }
-    }
-    /** The tiles with their count and amount (in the currency most orders use). */
-    get tiles() {
-        const rows = this.summary.rows || [];
-        const now = DateTime.now();
-        const currencyCount = {};
-        for (const r of rows) {
-            const id = m2oId(r.currency_id);
-            currencyCount[id] = (currencyCount[id] || 0) + 1;
-        }
-        const currencyId = Number(Object.entries(currencyCount).sort((a, b) => b[1] - a[1])[0]?.[0]) || false;
-        return this.constructor.tiles.map((t) => {
-            const hit = rows.filter((r) => !t.test || t.test(r, now));
-            const sum = hit.filter((r) => m2oId(r.currency_id) === currencyId).reduce((s, r) => s + (r.amount_total || 0), 0);
-            return {
-                ...t,
-                count: this.summary.rows ? hit.length : "–",
-                amount: this.summary.rows && currencyId ? formatCurrency(sum, currencyId) : "",
-                active: t.key === this.summary.tile,
-            };
-        });
-    }
-    setTile(key) {
-        this.summary.tile = this.summary.tile === key && key !== "all" ? "all" : key;
-        this.state.version++;
-    }
-    refresh() {
-        super.refresh();
-        this.loadSummary();
     }
 }
 

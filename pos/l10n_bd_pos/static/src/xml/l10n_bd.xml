@@ -37,4 +37,25 @@
             <div t-if="r.extra.mushak_no" class="ps-r-sub">VAT included as per Mushak-6.3 · NBR</div>
         </xpath>
     </t>
+    <!-- Invoice bill design: BIN, Mushak number, SD, amount in Bangla words -->
+    <t t-inherit="pos_modern.NormalBill" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('ps-nb-hook-company')]" position="inside">
+            <div class="ps-nb-sub" t-if="r.company and r.company.bin">BIN: <t t-esc="r.company.bin"/></div>
+        </xpath>
+        <xpath expr="//div[hasclass('ps-nb-hook-customer')]" position="inside">
+            <div t-if="r.customer and r.customer.bin">Buyer BIN: <t t-esc="r.customer.bin"/></div>
+        </xpath>
+        <xpath expr="//div[hasclass('ps-nb-hook-meta')]" position="inside">
+            <div class="ps-nb-kv" t-if="r.extra.mushak_no"><span>Mushak no.</span><strong t-esc="r.extra.mushak_no"/></div>
+        </xpath>
+        <xpath expr="//div[hasclass('ps-nb-hook-totals')]" position="inside">
+            <div class="ps-nb-kv" t-if="r.extra.sd"><span>SD</span><span t-esc="money(r.extra.sd)"/></div>
+        </xpath>
+        <xpath expr="//div[hasclass('ps-nb-hook-pay')]" position="inside">
+            <div t-if="r.extra.words_bn" class="ps-nb-words"><span>কথায়</span><t t-esc="r.extra.words_bn"/></div>
+        </xpath>
+        <xpath expr="//div[hasclass('ps-nb-hook-foot')]" position="inside">
+            <div t-if="r.extra.mushak_no">VAT included as per Mushak-6.3 · NBR</div>
+        </xpath>
+    </t>
 </templates>

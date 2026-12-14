@@ -293,4 +293,16 @@
             </t>
         </Dialog>
     </t>
+    <!-- Invoice bill design: order type, delivery, waiter / rider -->
+    <t t-inherit="pos_modern.NormalBill" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('ps-nb-hook-meta')]" position="inside">
+            <div class="ps-nb-kv" t-if="r.extra.order_type"><span>Order</span><strong><t t-esc="r.extra.order_type"/><t t-if="r.extra.guests"> · <t t-esc="r.extra.guests"/> guests</t></strong></div>
+            <t t-if="r.extra.delivery">
+                <div class="ps-nb-kv"><span>Delivery</span><strong><t t-esc="r.extra.delivery.by"/><t t-if="r.extra.delivery.ref"> #<t t-esc="r.extra.delivery.ref"/></t></strong></div>
+                <div class="ps-nb-kv" t-if="r.extra.delivery.address"><span>Address</span><strong t-esc="r.extra.delivery.address"/></div>
+            </t>
+            <div class="ps-nb-kv" t-if="r.extra.waiter"><span>Waiter</span><strong t-esc="r.extra.waiter"/></div>
+            <div class="ps-nb-kv" t-if="r.extra.rider"><span>Rider</span><strong t-esc="r.extra.rider"/></div>
+        </xpath>
+    </t>
 </templates>

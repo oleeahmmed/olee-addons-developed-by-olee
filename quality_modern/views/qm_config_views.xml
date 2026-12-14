@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ===== Teams ===== -->
+    <record id="qm_team_view_list" model="ir.ui.view">
+        <field name="name">qm.team.list</field>
+        <field name="model">qm.team</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="leader_id" widget="many2one_avatar_user"/>
+                <field name="member_ids" widget="many2many_avatar_user"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+    <record id="qm_team_view_form" model="ir.ui.view">
+        <field name="name">qm.team.form</field>
+        <field name="model">qm.team</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" placeholder="e.g. Final Inspection"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="leader_id" widget="many2one_avatar_user"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group>
+                            <field name="member_ids" widget="many2many_avatar_user"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_qm_team" model="ir.actions.act_window">
+        <field name="name">Quality Teams</field>
+        <field name="res_model">qm.team</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- ===== Defect library ===== -->
+    <record id="qm_defect_view_list" model="ir.ui.view">
+        <field name="name">qm.defect.list</field>
+        <field name="model">qm.defect</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="area"/>
+                <field name="severity" widget="badge" decoration-danger="severity == 'critical'"
+                       decoration-warning="severity == 'major'" decoration-muted="severity == 'minor'"/>
+                <field name="description" optional="hide"/>
+                <field name="active" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+    <record id="qm_defect_view_search" model="ir.ui.view">
+        <field name="name">qm.defect.search</field>
+        <field name="model">qm.defect</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('code', 'ilike', self)]"/>
+                <filter name="critical" string="Critical" domain="[('severity', '=', 'critical')]"/>
+                <filter name="major" string="Major" domain="[('severity', '=', 'major')]"/>
+                <filter name="minor" string="Minor" domain="[('severity', '=', 'minor')]"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <filter name="group_area" string="Area" context="{'group_by': 'area'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_qm_defect" model="ir.actions.act_window">
+        <field name="name">Defect Library</field>
+        <field name="res_model">qm.defect</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_group_area': 1}</field>
+    </record>
+
+    <!-- ===== Lines / sections ===== -->
+    <record id="qm_line_view_list" model="ir.ui.view">
+        <field name="name">qm.line.list</field>
+        <field name="model">qm.line</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="line_type"/>
+                <field name="floor"/>
+                <field name="supervisor_id" widget="many2one_avatar_user"/>
+                <field name="workcenter_id" optional="hide"/>
+                <field name="target_dhu"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_qm_line" model="ir.actions.act_window">
+        <field name="name">Lines &amp; Sections</field>
+        <field name="res_model">qm.line</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add your sewing lines and sections</p>
+            <p>Inline and end-line inspections follow each line's DHU against its target.</p>
+        </field>
+    </record>
+
+    <!-- ===== Root causes, stages, tags ===== -->
+    <record id="qm_reason_view_list" model="ir.ui.view">
+        <field name="name">qm.reason.list</field>
+        <field name="model">qm.reason</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="category"/>
+                <field name="name"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_qm_reason" model="ir.actions.act_window">
+        <field name="name">Root Causes (6M)</field>
+        <field name="res_model">qm.reason</field>
+        <field name="view_mode">list</field>
+    </record>
+    <record id="qm_alert_stage_view_list" model="ir.ui.view">
+        <field name="name">qm.alert.stage.list</field>
+        <field name="model">qm.alert.stage</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="fold"/>
+                <field name="done"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_qm_alert_stage" model="ir.actions.act_window">
+        <field name="name">Alert Stages</field>
+        <field name="res_model">qm.alert.stage</field>
+        <field name="view_mode">list</field>
+    </record>
+    <record id="qm_alert_tag_view_list" model="ir.ui.view">
+        <field name="name">qm.alert.tag.list</field>
+        <field name="model">qm.alert.tag</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="name"/>
+                <field name="color" widget="color_picker"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_qm_alert_tag" model="ir.actions.act_window">
+        <field name="name">Alert Tags</field>
+        <field name="res_model">qm.alert.tag</field>
+        <field name="view_mode">list</field>
+    </record>
+</odoo>

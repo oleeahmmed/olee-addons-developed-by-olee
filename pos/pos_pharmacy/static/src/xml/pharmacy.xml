@@ -114,4 +114,17 @@
             </t>
         </div>
     </t>
+    <!-- Invoice bill design: generic name, prescription -->
+    <t t-inherit="pos_modern.NormalBill" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('ps-nb-hook-line')]" position="inside">
+            <div t-if="l.generic" class="ps-nb-note" t-esc="l.generic"/>
+        </xpath>
+        <xpath expr="//div[hasclass('ps-nb-hook-meta')]" position="inside">
+            <t t-if="r.extra.rx">
+                <div class="ps-nb-kv"><span>Doctor</span><strong t-esc="r.extra.rx.doctor"/></div>
+                <div class="ps-nb-kv"><span>Patient</span><strong><t t-esc="r.extra.rx.patient"/><t t-if="r.extra.rx.age"> (<t t-esc="r.extra.rx.age"/>)</t></strong></div>
+                <div class="ps-nb-kv" t-if="r.extra.rx.ref"><span>Rx no.</span><strong t-esc="r.extra.rx.ref"/></div>
+            </t>
+        </xpath>
+    </t>
 </templates>

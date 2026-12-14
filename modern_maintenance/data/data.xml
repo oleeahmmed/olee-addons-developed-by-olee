@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Created once; edit or archive them freely, upgrades keep your changes. -->
+    <data noupdate="1">
+        <!-- Common problems tapped on the Machine Desk -->
+        <record id="problem_thread" model="mx.problem"><field name="name">Thread breaking</field><field name="sequence">1</field></record>
+        <record id="problem_needle" model="mx.problem"><field name="name">Needle breaking</field><field name="sequence">2</field></record>
+        <record id="problem_skip" model="mx.problem"><field name="name">Skip stitch</field><field name="sequence">3</field></record>
+        <record id="problem_tension" model="mx.problem"><field name="name">Loose / tight stitch</field><field name="sequence">4</field></record>
+        <record id="problem_trimmer" model="mx.problem"><field name="name">Trimmer not cutting</field><field name="sequence">5</field></record>
+        <record id="problem_feed" model="mx.problem"><field name="name">Feed / fabric not moving</field><field name="sequence">6</field></record>
+        <record id="problem_oil" model="mx.problem"><field name="name">Oil leak / stain</field><field name="sequence">7</field></record>
+        <record id="problem_motor" model="mx.problem"><field name="name">Motor not running</field><field name="sequence">8</field></record>
+        <record id="problem_noise" model="mx.problem"><field name="name">Noise / vibration</field><field name="sequence">9</field></record>
+        <record id="problem_timing" model="mx.problem"><field name="name">Hook timing</field><field name="sequence">10</field></record>
+        <record id="problem_electric" model="mx.problem"><field name="name">Electrical / panel</field><field name="sequence">11</field></record>
+        <record id="problem_die" model="mx.problem"><field name="name">Die / punch problem (button, snap, rivet)</field><field name="sequence">12</field></record>
+        <record id="problem_heat" model="mx.problem"><field name="name">Not heating (iron, fusing, press)</field><field name="sequence">13</field></record>
+        <record id="problem_air" model="mx.problem"><field name="name">Air / steam pressure low</field><field name="sequence">14</field></record>
+        <record id="problem_other" model="mx.problem"><field name="name">Other</field><field name="sequence">99</field></record>
+
+        <!-- Machine categories of a garment and accessories factory -->
+        <record id="cat_lockstitch" model="maintenance.equipment.category"><field name="name">Single needle lockstitch</field><field name="technician_user_id" eval="False"/></record>
+        <record id="cat_overlock" model="maintenance.equipment.category"><field name="name">Overlock</field><field name="technician_user_id" eval="False"/></record>
+        <record id="cat_flatlock" model="maintenance.equipment.category"><field name="name">Flatlock / cover stitch</field><field name="technician_user_id" eval="False"/></record>
+        <record id="cat_multineedle" model="maintenance.equipment.category"><field name="name">Double / multi needle (Kansai)</field><field name="technician_user_id" eval="False"/></record>
+        <record id="cat_special" model="maintenance.equipment.category"><field name="name">Bartack / button hole / button attach</field><field name="technician_user_id" eval="False"/></record>
+        <record id="cat_press" model="maintenance.equipment.category"><field name="name">Snap / rivet / button press</field><field name="technician_user_id" eval="False"/></record>
+        <record id="cat_cutting" model="maintenance.equipment.category"><field name="name">Cutting</field><field name="technician_user_id" eval="False"/></record>
+        <record id="cat_fusing" model="maintenance.equipment.category"><field name="name">Fusing</field><field name="technician_user_id" eval="False"/></record>
+        <record id="cat_finishing" model="maintenance.equipment.category"><field name="name">Iron / finishing</field><field name="technician_user_id" eval="False"/></record>
+        <record id="cat_print" model="maintenance.equipment.category"><field name="name">Embroidery / printing</field><field name="technician_user_id" eval="False"/></record>
+        <record id="cat_detector" model="maintenance.equipment.category"><field name="name">Needle / metal detector</field><field name="technician_user_id" eval="False"/></record>
+        <record id="cat_utility" model="maintenance.equipment.category"><field name="name">Utility (boiler, compressor, generator)</field><field name="technician_user_id" eval="False"/></record>
+    </data>
+</odoo>

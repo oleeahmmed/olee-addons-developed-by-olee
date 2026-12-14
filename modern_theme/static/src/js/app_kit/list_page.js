@@ -116,7 +116,15 @@ export class ListPage extends Component {
         this.ctx = this.props.action?.context || {};
         const C = this.constructor;
         this.storageKey = C.viewKey || `${C.storagePrefix}.view.${C.prefix || C.resModel}`;
-        let view = readStoredView(this.storageKey, C.types[0]);
+        // Phones open card (kanban) views first and remember their own choice apart from desktop.
+        let first = C.types[0];
+        if (this.env.isSmall) {
+            this.storageKey += ".phone";
+            if (C.types.includes("kanban")) {
+                first = "kanban";
+            }
+        }
+        let view = readStoredView(this.storageKey, first);
         if (!C.types.includes(view)) {
             view = C.types[0];
         }

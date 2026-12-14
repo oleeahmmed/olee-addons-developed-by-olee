@@ -4,6 +4,7 @@ import { formatCurrency } from "@web/core/currency";
 import { _t } from "@web/core/l10n/translation";
 import { useService } from "@web/core/utils/hooks";
 import { printTemplate } from "./print";
+import { barcodeDataUrl } from "./code128";
 
 /**
  * Counter tools shared by every shop: quantity pad (kg, metre, yard…), modifiers,
@@ -282,10 +283,8 @@ export class PsLabelsDialog extends Component {
                     labels,
                     shop: this.props.shop,
                     money: (v) => formatCurrency(v || 0, this.props.currencyId),
-                    barcodeUrl: (code) => {
-                        const type = /^\d{13}$/.test(code) ? "EAN13" : "Code128";
-                        return `/report/barcode/?barcode_type=${type}&value=${encodeURIComponent(code)}&width=600&height=150&humanreadable=0&quiet=0`;
-                    },
+                    // drawn in the browser (EAN-13 / Code 128): no server image backend needed
+                    barcodeUrl: (code) => barcodeDataUrl(code),
                 },
                 `label-${this.props.size}`
             );

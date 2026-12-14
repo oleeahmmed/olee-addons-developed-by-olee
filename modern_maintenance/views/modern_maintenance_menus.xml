@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        No app of its own: everything lives inside Odoo's Maintenance app
+        (maintenance.menu_maintenance_title). The Machine Desk comes first, so opening
+        Maintenance from the home screen opens it. Odoo's own menus stay; the sidebar shows
+        them in the top bar. Visibility comes from Odoo's groups.
+    -->
+    <menuitem id="menu_desk" name="Machine Desk" parent="maintenance.menu_maintenance_title"
+              action="action_desk" sequence="-100" groups="base.group_user"/>
+
+    <menuitem id="menu_work" name="Work" parent="maintenance.menu_maintenance_title" sequence="-90" groups="base.group_user"/>
+    <menuitem id="menu_breakdowns" name="Breakdowns" parent="menu_work" action="action_breakdowns" sequence="1"/>
+    <menuitem id="menu_preventive" name="Preventive" parent="menu_work" action="action_preventive" sequence="2"/>
+    <menuitem id="menu_machines" name="Machines" parent="menu_work" action="action_machines" sequence="3"/>
+
+    <menuitem id="menu_downtime" name="Downtime Analysis" parent="maintenance.maintenance_reporting"
+              action="action_downtime" sequence="1"/>
+    <menuitem id="menu_problems" name="Machine Problems" parent="maintenance.menu_maintenance_configuration"
+              action="action_problems" sequence="5"/>
+</odoo>

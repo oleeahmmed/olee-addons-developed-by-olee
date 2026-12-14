@@ -25,7 +25,7 @@ line numbers, amount in words, payment cards, signature lines.
 
 Settings > Invoicing > Modern Reports.
     """,
-    'version': '19.0.3.1.1',
+    'version': '19.0.4.0.0',
     'category': 'Accounting/Accounting',
     'author': 'Olee',
     'license': 'LGPL-3',

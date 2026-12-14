@@ -76,6 +76,9 @@
                                 <DropdownItem onSelected="() => this.reprintLast()">
                                     <i class="fa fa-print" aria-hidden="true"/> Reprint last receipt <kbd>F10</kbd>
                                 </DropdownItem>
+                                <DropdownItem t-if="lastReceipt" onSelected="() => this.previewReceipt()">
+                                    <i class="fa fa-eye" aria-hidden="true"/> Preview last bill (standard / invoice)
+                                </DropdownItem>
                                 <DropdownItem onSelected="() => this.openHeld()">
                                     <i class="fa fa-pause-circle-o" aria-hidden="true"/> Held bills <kbd>F7</kbd>
                                 </DropdownItem>
@@ -232,6 +235,7 @@
                             <div class="ps-hook-done-extra"/>
                             <div class="ps-row ps-lastsale-actions">
                                 <button type="button" class="ps-btn" t-on-click="() => this.printReceipt()"><i class="fa fa-print" aria-hidden="true"/> Receipt <kbd>F10</kbd></button>
+                                <button type="button" class="ps-btn" t-on-click="() => this.previewReceipt()"><i class="fa fa-eye" aria-hidden="true"/> Preview</button>
                                 <button t-if="state.done.id" type="button" class="ps-btn" t-on-click="openOrder"><i class="fa fa-external-link" aria-hidden="true"/> View order</button>
                             </div>
                             <small>Scan or tap the next item to start a new bill.</small>
@@ -1111,4 +1115,4 @@
         </div>
     </t>
 
-</templates>
+</templates>

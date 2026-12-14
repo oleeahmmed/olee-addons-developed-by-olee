@@ -123,4 +123,11 @@
             </section>
         </div>
     </t>
+    <!-- Invoice bill design: loyalty points, baki -->
+    <t t-inherit="pos_modern.NormalBill" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('ps-nb-hook-pay')]" position="inside">
+            <div t-if="r.extra.points !== undefined" class="ps-nb-kv"><span>Points balance</span><strong t-esc="num(r.extra.points)"/></div>
+            <div t-if="r.extra.due !== undefined" class="ps-nb-kv"><span>Baki due</span><strong t-esc="money(r.extra.due)"/></div>
+        </xpath>
+    </t>
 </templates>

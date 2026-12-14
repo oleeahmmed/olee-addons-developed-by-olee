@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="quality_modern.Overview">
+        <div class="o_qm o_qm_page o_qm_page--native mt-sales-page qm-overview">
+            <div class="qm-container">
+                <header class="mt-sales-head">
+                    <div class="qm-head-row">
+                        <div class="mt-sales-title">
+                            <span class="mt-sales-icon"><i class="fa fa-shield" aria-hidden="true"/></span>
+                            <div>
+                                <h1>Quality</h1>
+                                <p>Hello <t t-esc="firstName"/> — what to check today, what is failing, and where defects come from (last 30 days).</p>
+                            </div>
+                        </div>
+                        <div t-if="state.canCreate" class="qm-head-actions">
+                            <button type="button" class="btn btn-secondary" t-on-click="() => this.newInspection('inline')">
+                                <i class="fa fa-random" aria-hidden="true"/> Inline check
+                            </button>
+                            <button type="button" class="btn btn-primary" t-on-click="() => this.newInspection('final')">
+                                <i class="fa fa-plus" aria-hidden="true"/> Final inspection
+                            </button>
+                        </div>
+                    </div>
+                    <div t-if="state.loading" class="qm-skeleton"/>
+                    <div t-else="" class="mt-sales-tiles">
+                        <t t-set="d" t-value="state.data"/>
+                        <button type="button" class="mt-sales-tile mt-sales-tile--warning" t-on-click="() => this.open('quality_modern.action_checks')">
+                            <span class="mt-sales-tile-label"><i class="fa fa-hourglass-half" aria-hidden="true"/>Checks to do</span>
+                            <strong t-esc="d.checksTodo"/>
+                            <small><t t-esc="d.checksFailed"/> failed (30 days)</small>
+                        </button>
+                        <button type="button" class="mt-sales-tile mt-sales-tile--danger" t-on-click="() => this.open('quality_modern.action_alerts')">
+                            <span class="mt-sales-tile-label"><i class="fa fa-bell" aria-hidden="true"/>Open alerts</span>
+                            <strong t-esc="d.alertsOpen"/>
+                            <small><t t-esc="d.alertsCritical"/> critical</small>
+                        </button>
+                        <button type="button" class="mt-sales-tile mt-sales-tile--success" t-on-click="() => this.open('quality_modern.action_inspections')">
+                            <span class="mt-sales-tile-label"><i class="fa fa-check-circle-o" aria-hidden="true"/>Pass rate</span>
+                            <strong><t t-if="d.passRate !== null"><t t-esc="d.passRate"/>%</t><t t-else="">–</t></strong>
+                            <small><t t-esc="d.inspectionCount"/> inspections closed</small>
+                        </button>
+                        <button type="button" class="mt-sales-tile mt-sales-tile--info" t-on-click="() => this.open('quality_modern.action_inspections')">
+                            <span class="mt-sales-tile-label"><i class="fa fa-line-chart" aria-hidden="true"/>DHU</span>
+                            <strong t-esc="d.dhu"/>
+                            <small><t t-esc="d.checked"/> pieces checked</small>
+                        </button>
+                        <button type="button" class="mt-sales-tile mt-sales-tile--muted" t-on-click="() => this.open('quality_modern.action_fabric')">
+                            <span class="mt-sales-tile-label"><i class="fa fa-th" aria-hidden="true"/>Fabric rolls rejected</span>
+                            <strong><t t-esc="d.rejectedRolls"/> / <t t-esc="d.rolls"/></strong>
+                            <small><t t-esc="d.fabricLength"/> yd inspected</small>
+                        </button>
+                    </div>
+                </header>
+
+                <div t-if="!state.loading" class="qm-grid">
+                    <t t-set="d" t-value="state.data"/>
+                    <section class="qm-card">
+                        <div class="qm-card-head">
+                            <div><h3>Top defects</h3><p>Pareto of the last 30 days</p></div>
+                            <button type="button" class="btn btn-link" t-on-click="() => this.open('quality_modern.action_qm_defect_analysis')">Analysis <i class="fa fa-angle-right"/></button>
+                        </div>
+                        <div t-if="!d.defects.length" class="qm-empty">No defect recorded yet.</div>
+                        <ul t-else="" class="qm-bars">
+                            <li t-foreach="d.defects" t-as="row" t-key="row.id or row_index">
+                                <span class="qm-bar-label" t-esc="row.name"/>
+                                <span class="qm-bar-track"><span class="qm-bar qm-bar--danger" t-attf-style="width: {{ row.width }}%"/></span>
+                                <strong t-esc="row.qty"/>
+                            </li>
+                        </ul>
+                    </section>
+                    <section class="qm-card">
+                        <div class="qm-card-head">
+                            <div><h3>DHU by line</h3><p>Defects per hundred units, last 30 days</p></div>
+                            <button type="button" class="btn btn-link" t-on-click="() => this.open('quality_modern.action_qm_line')">Lines <i class="fa fa-angle-right"/></button>
+                        </div>
+                        <div t-if="!d.lines.length" class="qm-empty">Close inline / end-line inspections with a line to follow DHU here.</div>
+                        <ul t-else="" class="qm-bars">
+                            <li t-foreach="d.lines" t-as="row" t-key="row.id">
+                                <span class="qm-bar-label" t-esc="row.name"/>
+                                <span class="qm-bar-track"><span class="qm-bar qm-bar--info" t-attf-style="width: {{ row.width }}%"/></span>
+                                <strong t-esc="row.dhuText"/>
+                            </li>
+                        </ul>
+                    </section>
+                    <section class="qm-card">
+                        <div class="qm-card-head">
+                            <div><h3>Latest inspections</h3><p>Newest first</p></div>
+                            <button type="button" class="btn btn-link" t-on-click="() => this.open('quality_modern.action_inspections')">All <i class="fa fa-angle-right"/></button>
+                        </div>
+                        <div t-if="!d.recent.length" class="qm-empty">No inspection yet.</div>
+                        <ul t-else="" class="qm-rows">
+                            <li t-foreach="d.recent" t-as="row" t-key="row.id" t-on-click="() => this.openRecord('qm.inspection', row.id)">
+                                <div>
+                                    <strong t-esc="row.name"/>
+                                    <span class="qm-muted"> · <t t-esc="typeLabel(row.inspection_type)"/><t t-if="row.partner_id"> · <t t-esc="row.partner_id[1]"/></t></span>
+                                </div>
+                                <span t-attf-class="qm-pill qm-pill--{{ row.result }}" t-esc="resultLabel(row.result)"/>
+                            </li>
+                        </ul>
+                    </section>
+                    <section class="qm-card">
+                        <div class="qm-card-head">
+                            <div><h3>Open alerts</h3><p>Problems still being solved</p></div>
+                            <button type="button" class="btn btn-link" t-on-click="() => this.open('quality_modern.action_alerts')">Board <i class="fa fa-angle-right"/></button>
+                        </div>
+                        <div t-if="!d.openAlerts.length" class="qm-empty">Nothing open. 🎉</div>
+                        <ul t-else="" class="qm-rows">
+                            <li t-foreach="d.openAlerts" t-as="row" t-key="row.id" t-on-click="() => this.openRecord('qm.alert', row.id)">
+                                <div>
+                                    <strong t-esc="row.title"/>
+                                    <span class="qm-muted"> · <t t-esc="row.stage_id and row.stage_id[1]"/></span>
+                                </div>
+                                <span t-attf-class="qm-pill qm-pill--{{ row.severity }}" t-esc="row.severity"/>
+                            </li>
+                        </ul>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

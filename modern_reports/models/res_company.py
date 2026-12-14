@@ -67,7 +67,7 @@ class ResCompany(models.Model):
     # ---- design options ---------------------------------------------------
     mr_table_style = fields.Selection(
         [('rows', 'Row lines'), ('grid', 'All borders'), ('striped', 'Striped rows'), ('minimal', 'Minimal')],
-        string='Item Table Borders', default='grid', required=True,
+        string='Item Table Borders', default='rows', required=True,
         help='Row lines: a line under every row.\n'
              'All borders: every cell boxed.\n'
              'Striped rows: alternate rows tinted, no lines.\n'
@@ -75,7 +75,7 @@ class ResCompany(models.Model):
     )
     mr_table_header = fields.Selection(
         [('tint', 'Soft tint'), ('solid', 'Solid colour'), ('plain', 'Plain, underlined')],
-        string='Item Table Header', default='solid', required=True,
+        string='Item Table Header', default='tint', required=True,
     )
     mr_title_style = fields.Selection(
         [('band', 'Solid band'), ('soft', 'Soft band'), ('plain', 'Plain title')],
@@ -89,7 +89,7 @@ class ResCompany(models.Model):
         [('small', 'Small'), ('normal', 'Normal'), ('large', 'Large')],
         string='Text Size', default='normal', required=True,
     )
-    mr_frame = fields.Boolean(string='Frame Around the Page', default=True)
+    mr_frame = fields.Boolean(string='Frame Around the Page', default=False)
     mr_show_line_numbers = fields.Boolean(string='Line Numbers', default=True)
     mr_show_amount_words = fields.Boolean(string='Amount in Words', default=True)
     mr_show_payment_methods = fields.Boolean(string='Payment Method Cards', default=True)
@@ -172,7 +172,7 @@ class ResCompany(models.Model):
             'o_mr_title_%s' % title,
             'o_mr_density_%s' % self.mr_density,
             'o_mr_fs_%s' % self.mr_font_size,
-            '' if self.mr_frame else 'o_mr_noframe',
+            'o_mr_framed' if self.mr_frame else '',
         ]).strip()
         return {
             'accent': accent,

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- POS order form (js_class pos_modern_order_form): the register's app bar above
+         Odoo's own form page. Other forms have no psOrderBar, so nothing changes there. -->
+    <t t-inherit="web.FormView" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('o_form_view_container')]" position="before">
+            <t t-if="psOrderBar" t-component="psOrderBar" configId="psConfigId"/>
+        </xpath>
+    </t>
+
+    <t t-name="pos_modern.OrderBar">
+        <div class="o_ps ps-order-bar" t-att-class="{ 'is-focus': focus.on }">
+            <PsAppBar current="'orders'" restaurant="state.restaurant"/>
+        </div>
+    </t>
+</templates>

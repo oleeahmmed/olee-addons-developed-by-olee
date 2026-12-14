@@ -2983,3 +2983,32 @@ $desk-side: unquote("clamp(24rem, 30vw, 30rem)");
     .ps-confirm-plain, .ps-confirm-back { border: 1px solid var(--mt-border); background: var(--mt-card); color: var(--mt-foreground); }
     .ps-confirm-plain:hover:not(:disabled), .ps-confirm-back:hover { background: var(--mt-muted); }
 }
+
+// ============================================================================ one order (register frame)
+// A POS order is Odoo's own form page with the register's app bar on top
+// (pos_modern.OrderFormView). Full screen lays the page over Odoo's sidebar and top bar.
+.o_form_view.pm-pos-frame {
+    display: flex !important;
+    flex-direction: column !important;
+    > .ps-order-bar { flex: 0 0 auto; }
+    > .o_form_view_container { flex: 1 1 auto; min-height: 0; width: 100%; }
+    > .ps-order-bar .ps-appbar { border-radius: 0; }
+}
+.o_form_view.pm-pos-frame.pm-pos-focus {
+    position: fixed !important;
+    inset: 0;
+    z-index: 100;
+    display: flex !important;
+    flex-direction: column;
+    height: auto !important;
+    background: var(--mt-background);
+    > .o_form_view_container { flex: 1 1 auto; min-height: 0; }
+}
+html:has(.o_form_view.pm-pos-focus) .o_action_manager { overflow: hidden; }
+// inside Odoo (not full screen) the sidebar already lists the screens: the bar keeps
+// only the full-screen switch
+.o_ps.ps-order-bar:not(.is-focus) .ps-appbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    height: 2.75rem;
+    .ps-appnav { display: none; }
+}

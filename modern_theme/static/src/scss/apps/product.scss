@@ -1045,13 +1045,13 @@ $pd-radius: 1rem;
             border: 0 !important;
             border-bottom: 1px solid $pd-line !important;
             background: transparent !important;
-            overflow-x: auto;
-            scrollbar-width: none;
-            &::-webkit-scrollbar { display: none; }
+            overflow-x: visible;
         }
+        // every tab visible: a second line instead of tabs scrolled out of sight
         > .o_notebook_headers > .nav-tabs {
             display: inline-flex !important;
-            flex-wrap: nowrap !important;
+            flex-wrap: wrap !important;
+            row-gap: 0.125rem !important;
             gap: 0.125rem !important;
             margin: 0 !important;
             padding: 0.25rem !important;
@@ -1120,10 +1120,10 @@ $pd-radius: 1rem;
     }
 }
 
-// wide form: identity panel left, rows right, one card
-@container pd-sheet (min-width: 50rem) {
+// wide form (also beside the chatter): identity panel left, rows right, one card
+@container pd-sheet (min-width: 40rem) {
     #{$pd-form} .o_form_sheet {
-        grid-template-columns: minmax(18rem, 21rem) minmax(0, 1fr);
+        grid-template-columns: minmax(15rem, 19rem) minmax(0, 1fr);
 
         > .pd-profile-hero {
             grid-column: 1;
@@ -1151,5 +1151,40 @@ $pd-radius: 1rem;
             .o_wrap_label { padding: 0.625rem 0 0 !important; }
             .mt-row > .o_wrap_label { border-bottom: 0 !important; }
         }
+    }
+}
+
+// image stage: a product without a photo gets a small "add photo" tile, not a big empty stage
+#{$pd-form} .o_form_sheet > .pd-profile-hero > .oe_avatar:has(img[src*="placeholder"]) {
+    > div {
+        border: 1.5px dashed var(--mt-border);
+        background: color-mix(in srgb, var(--mt-muted) 45%, var(--mt-card)) !important;
+    }
+    img { height: 7rem !important; padding: 2rem !important; opacity: 0.45; }
+}
+
+// medium (the product panel above the rows): a compact header — photo tile left,
+// name / meta right, where it is sold under them
+@container pd-sheet (min-width: 30rem) and (max-width: 39.99rem) {
+    #{$pd-form} .o_form_sheet > .pd-profile-hero {
+        display: grid !important;
+        grid-template-columns: 7.5rem minmax(0, 1fr);
+        column-gap: 1rem;
+        row-gap: 0.75rem;
+        align-items: center;
+
+        > .oe_avatar { grid-column: 1; grid-row: 1; }
+        > .oe_avatar img { height: 7.5rem !important; padding: 0.5rem !important; }
+        > .oe_avatar:has(img[src*="placeholder"]) img { padding: 1.75rem !important; }
+        > .oe_title { grid-column: 2; grid-row: 1; }
+        > :not(.oe_avatar):not(.oe_title) { grid-column: 1 / -1; }
+    }
+}
+
+// beside the chatter: a tab's field groups stack and use the whole width (one column),
+// instead of two half-width cards with an empty one beside them
+@container pd-sheet (max-width: 50rem) {
+    #{$pd-form} .o_notebook .tab-pane > .o_group:not(#pd-tg):not(#mt-ds) {
+        grid-template-columns: minmax(0, 1fr) !important;
     }
 }

@@ -9,6 +9,7 @@ import { APP_XMLID } from "./pages";
 import { PsCustomerPicker, PsDayEndDialog, PsHeldDialog, PsPinDialog } from "./counter/dialogs";
 import { flushQueue, isConnectionError, queueOrder, readQueue } from "./counter/offline";
 import { printReceipt, printTemplate } from "./counter/print";
+import { PsBillPreview } from "./counter/bill_preview";
 import { PsExpenseDialog, PsLabelsDialog, PsModifierDialog, PsQtyDialog, PsReturnDialog, PsStockToolDialog } from "./counter/tools";
 import { Dropdown } from "@web/core/dropdown/dropdown";
 import { DropdownItem } from "@web/core/dropdown/dropdown_item";
@@ -1509,6 +1510,7 @@ export class PosMenu extends Component {
             company: d.company,
             header: d.receipt_header,
             footer: d.receipt_footer,
+            ...(this.features.receipt || {}),
             width: this.features.receipt_width,
             normal_bill: !!this.features.normal_bill,
             currency_id: d.currency_id,
@@ -1537,6 +1539,12 @@ export class PosMenu extends Component {
     printReceipt(receipt = this.lastReceipt) {
         if (receipt) {
             printReceipt(receipt);
+        }
+    }
+    /** The last bill on screen, in the shop's design or the other one (Standard / Invoice). */
+    previewReceipt(receipt = this.lastReceipt) {
+        if (receipt) {
+            this.dialog.add(PsBillPreview, { receipt });
         }
     }
     /** Kitchen ticket: what to cook, no prices. */

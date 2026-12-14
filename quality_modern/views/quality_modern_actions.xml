@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Modern pages (modern_theme app kit): header + summary tiles over Odoo's own views -->
+    <record id="action_overview" model="ir.actions.client">
+        <field name="name">Quality Overview</field>
+        <field name="tag">quality_modern.overview</field>
+        <field name="path">quality</field>
+    </record>
+    <record id="action_inspections" model="ir.actions.client">
+        <field name="name">Inspections</field>
+        <field name="tag">quality_modern.inspections</field>
+        <field name="path">quality-inspections</field>
+    </record>
+    <record id="action_fabric" model="ir.actions.client">
+        <field name="name">Fabric Inspections</field>
+        <field name="tag">quality_modern.fabric</field>
+        <field name="path">quality-fabric</field>
+    </record>
+    <record id="action_checks" model="ir.actions.client">
+        <field name="name">Quality Checks</field>
+        <field name="tag">quality_modern.checks</field>
+        <field name="path">quality-checks</field>
+    </record>
+    <record id="action_alerts" model="ir.actions.client">
+        <field name="name">Quality Alerts</field>
+        <field name="tag">quality_modern.alerts</field>
+        <field name="path">quality-alerts</field>
+    </record>
+    <record id="action_points" model="ir.actions.client">
+        <field name="name">Control Points</field>
+        <field name="tag">quality_modern.points</field>
+        <field name="path">quality-control-points</field>
+    </record>
+    <record id="action_tls" model="ir.actions.client">
+        <field name="name">Traffic Light</field>
+        <field name="tag">quality_modern.tls</field>
+        <field name="path">quality-traffic-light</field>
+    </record>
+    <record id="action_endline" model="ir.actions.client">
+        <field name="name">Hourly End-line</field>
+        <field name="tag">quality_modern.endline</field>
+        <field name="path">quality-endline</field>
+    </record>
+    <record id="action_needle" model="ir.actions.client">
+        <field name="name">Needle Register</field>
+        <field name="tag">quality_modern.needle</field>
+        <field name="path">quality-needles</field>
+    </record>
+    <record id="action_metal" model="ir.actions.client">
+        <field name="name">Metal Detection</field>
+        <field name="tag">quality_modern.metal</field>
+        <field name="path">quality-metal-detection</field>
+    </record>
+    <record id="action_quick" model="ir.actions.client">
+        <field name="name">Quick Entry</field>
+        <field name="tag">quality_modern.quick</field>
+        <field name="path">quality-quick</field>
+    </record>
+</odoo>

@@ -66,6 +66,20 @@ drawerForms.add("my.model", { title: _t("…"), newTitle: _t("New …"), fields:
   `.ps-hook-*` / `.ps-r-hook-*` জায়গায় `t-inherit`।
 * সেটিংস: `pos_modern.pos_config_counter_form`-এর `<div name="pm_addons">`-এ inherit।
 
+## বিলের ডিজাইন (Bill design)
+
+Counter settings ▸ **Receipt** (অথবা Point of Sale Settings ▸ Bills & Receipts) এ **Bill design**:
+
+* **Standard receipt** — এখনকার থার্মাল রসিদ (৫৮/৮০মিমি), একদম আগের মতো।
+* **Invoice bill** — পূর্ণ ইনভয়েস: কোম্পানি হেডার, Bill to (কাস্টমার), SL/পণ্য/পরিমাণ/দাম/ছাড়/ট্যাক্স কলাম,
+  ট্যাক্স সামারি, কথায় টাকা, PAID / PARTLY PAID / DUE স্ট্যাম্প, শর্তাবলি, স্বাক্ষর। কাগজ: **A4, A5 বা ৮০মিমি**
+  (শুধু থার্মাল প্রিন্টার থাকলেও ইনভয়েস দেওয়া যায়)।
+* বিল নম্বরের বারকোড (Return/Exchange-এ স্ক্যান), গিফট রসিদ (দাম ছাড়া), কাস্টমার থাকলে Odoo-র
+  Customer Invoice (Accounting) — সব সেটিংস থেকে চালু/বন্ধ।
+* পেমেন্টের পর **Preview**: যেকোনো ডিজাইনে বিল দেখে প্রিন্ট (একটা বিলের জন্য অন্য ডিজাইনও)। অর্ডার ফর্মে **Print bill**।
+* শপ অ্যাডঅনের তথ্য (BIN/মূসক, প্রেসক্রিপশন, পয়েন্ট/বাকি, অর্ডার টাইপ/ওয়েটার, টোকেন) দুই ডিজাইনেই আসে —
+  `pos_modern.NormalBill`-এর `.ps-nb-hook-*` জায়গায় `t-inherit`।
+
 ## জেনে রাখুন
 
 * রিসিট ব্রাউজার থেকে প্রিন্ট হয়: থার্মাল প্রিন্টারকে ডিফল্ট প্রিন্টার করুন, ডায়ালগ ছাড়া

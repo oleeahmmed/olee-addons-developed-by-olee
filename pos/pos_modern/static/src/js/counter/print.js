@@ -1,6 +1,7 @@
 import { formatCurrency } from "@web/core/currency";
 import { registry } from "@web/core/registry";
 import { renderToString } from "@web/core/utils/render";
+import { code128DataUrl } from "./code128";
 
 /**
  * Thermal receipt printing from the browser (58 / 80 mm or A4).
@@ -72,14 +73,51 @@ export function printHtml(html, width = "80") {
     }, 60);
 }
 
-export function printReceipt(data, extra = {}) {
-    // Settings ▸ Receipt ▸ "Normal bill": a full A4 invoice-style bill instead of the thermal receipt
-    const template = data.normal_bill ? "pos_modern.NormalBill" : "pos_modern.Receipt";
-    printTemplate(
-        template,
-        { r: data, money: receiptMoney(data.currency_id, data), num: receiptNum(data), ...extra },
-        data.normal_bill ? "a4" : data.width
-    );
+/** Design of a bill: "standard" (thermal receipt) or "invoice" (full invoice bill). */
+export function receiptDesign(data, design = false) {
+    return design || data?.design || (data?.normal_bill ? "invoice" : "standard");
+}
+
+/** Paper of a bill in a design: 58 / 80 (thermal) or a4 / a5 / 80 for the invoice bill. */
+export function receiptPaper(data, design = false) {
+    if (receiptDesign(data, design) === "invoice") {
+        return data?.invoice_paper || "a4";
+    }
+    // an old receipt saved offline with the A4 normal bill carried "a4" as its width
+    return data?.normal_bill && !data?.invoice_paper ? "80" : data?.width || "80";
+}
+
+function receiptContext(data, { design = false, gift = false, ...extra } = {}) {
+    design = receiptDesign(data, design);
+    return {
+        template: design === "invoice" ? "pos_modern.NormalBill" : "pos_modern.Receipt",
+        paper: receiptPaper(data, design),
+        context: {
+            r: data,
+            money: receiptMoney(data.currency_id, data),
+            num: receiptNum(data),
+            paper: receiptPaper(data, design),
+            // bill number barcode (Counter settings ▸ Receipt ▸ Bill number barcode)
+            barcode: data.show_barcode && data.ref ? code128DataUrl(data.ref) : "",
+            gift: design === "standard" && !!gift,
+            ...extra,
+        },
+    };
+}
+
+/** The bill as HTML (preview on screen). */
+export function renderReceipt(data, options = {}) {
+    const { template, context } = receiptContext(data, options);
+    return renderToString(template, context);
+}
+
+/**
+ * Print a bill. options.design overrides the shop's design for this print ("standard" /
+ * "invoice"); options.gift prints the standard receipt without prices.
+ */
+export function printReceipt(data, options = {}) {
+    const { template, context, paper } = receiptContext(data, options);
+    printTemplate(template, context, paper);
 }
 
 export function printSessionReport(report) {

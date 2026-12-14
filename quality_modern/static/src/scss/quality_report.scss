@@ -1,0 +1,52 @@
+// Quality reports: printed by wkhtmltopdf (old WebKit): tables only, no CSS variables.
+$qm-fg: #0f172a;
+$qm-muted: #64748b;
+$qm-line: #e2e8f0;
+$qm-soft: #f8fafc;
+$qm-good: #15803d;
+$qm-bad: #b91c1c;
+
+.o_qm_report {
+    color: $qm-fg;
+    font-size: 11px;
+    table { width: 100%; border-collapse: collapse; }
+    .o_qm_muted { color: $qm-muted; }
+    .o_qm_eyebrow { font-size: 9px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: $qm-muted; }
+    h2 { margin: 2px 0 2px; font-size: 20px; font-weight: 700; }
+    .o_qm_head { margin-bottom: 12px; td { vertical-align: top; } }
+    .o_qm_result {
+        display: inline-block; padding: 6px 14px; border-radius: 6px; font-weight: 700; font-size: 13px; letter-spacing: 1px;
+        border: 1px solid $qm-line; color: $qm-muted;
+    }
+    .o_qm_result_pass { background-color: #dcfce7; border-color: #86efac; color: $qm-good; }
+    .o_qm_result_fail { background-color: #fee2e2; border-color: #fca5a5; color: $qm-bad; }
+    .o_qm_facts {
+        margin-bottom: 10px; border: 1px solid $qm-line;
+        td { width: 25%; padding: 6px 10px; border: 1px solid $qm-line; vertical-align: top; }
+        span { display: block; font-size: 8px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: $qm-muted; }
+        div { font-weight: 600; }
+    }
+    .o_qm_kpis {
+        margin-bottom: 12px;
+        td { width: 25%; padding: 8px 10px; background-color: $qm-soft; border: 3px solid #ffffff; text-align: center; }
+        strong { display: block; font-size: 17px; }
+        span { font-size: 9px; color: $qm-muted; text-transform: uppercase; letter-spacing: 0.6px; }
+    }
+    .o_qm_section { margin: 14px 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; }
+    .o_qm_table {
+        th { background-color: $qm-soft; font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.6px; color: $qm-muted; border-bottom: 1px solid #cbd5e1; }
+        td { border-bottom: 1px solid $qm-line; }
+    }
+    .o_qm_good { color: $qm-good; font-weight: 700; }
+    .o_qm_bad { color: $qm-bad; font-weight: 700; }
+    .o_qm_sev { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 9px; font-weight: 700; }
+    .o_qm_sev_critical { background-color: #fee2e2; color: $qm-bad; }
+    .o_qm_sev_major { background-color: #fef3c7; color: #b45309; }
+    .o_qm_sev_minor { background-color: #e0f2fe; color: #0369a1; }
+    .o_qm_box { padding: 8px 10px; border: 1px solid $qm-line; border-radius: 4px; min-height: 30px; }
+    .o_qm_sign {
+        margin-top: 40px; table-layout: fixed;
+        td { padding: 0 14px; text-align: center; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
+    }
+    .o_qm_sign_line { border-top: 1px solid #94a3b8; margin-bottom: 4px; height: 1px; }
+}

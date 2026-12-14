@@ -354,7 +354,7 @@
 
 }
 
-@each $p in cm, ss, im, mp, mr, cu, iv, ac, em {
+@each $p in cm, ss, im, mp, mr, cu, iv, ac, em, qm {
     @include mt-workspace-components($p);
     @include mt-workspace-list($p);
 }

@@ -54,11 +54,37 @@ class PosConfig(models.Model):
     pm_receipt_width = fields.Selection(
         [('58', '58 mm'), ('80', '80 mm'), ('a4', 'A4 / Letter')], string="Receipt paper",
         default='80', help="Width of the thermal receipt printed from the counter.")
+    # Bill design: the thermal receipt ("standard", unchanged) or a full invoice-style bill
+    pm_receipt_design = fields.Selection(
+        [('standard', 'Standard receipt (thermal)'), ('invoice', 'Invoice bill (full)')],
+        string="Bill design", default='standard', required=True,
+        help="Standard: the compact thermal receipt of the counter.\n"
+             "Invoice bill: a full invoice (company header, customer block, item table with tax, "
+             "tax summary, amount in words, paid / due status, terms and signatures) on A4, A5 "
+             "or the 80 mm roll. The cashier can still preview and print the other design for one bill.")
+    pm_invoice_paper = fields.Selection(
+        [('a4', 'A4 / Letter'), ('a5', 'A5 (half page)'), ('80', '80 mm roll (compact)')],
+        string="Invoice paper", default='a4', required=True,
+        help="Paper of the invoice bill. 80 mm prints the same invoice compact, for shops with only a thermal printer.")
+    pm_invoice_title = fields.Char(
+        string="Invoice title", translate=True,
+        help="Title printed on the invoice bill. Empty: \"Tax Invoice\" when the bill has tax, otherwise \"Invoice\".")
+    pm_invoice_terms = fields.Text(
+        string="Terms & conditions", translate=True,
+        help="Printed at the bottom of the invoice bill: warranty, return / exchange policy, bank details…")
+    pm_invoice_signature = fields.Boolean(string="Signature lines", default=True,
+                                          help="\"Received by\" and \"Authorised signatory\" lines on the invoice bill.")
+    pm_receipt_barcode = fields.Boolean(
+        string="Bill number barcode",
+        help="Print the bill number as a barcode on both designs: scan it in Return / Exchange to find the bill.")
+    pm_auto_invoice = fields.Boolean(
+        string="Customer invoice in Accounting",
+        help="Bills with a customer also create Odoo's customer invoice (journal entry, customer statement, "
+             "follow-up). Its number is printed on the invoice bill. For wholesale / B2B shops.")
+    # Kept for shop addons and old data: True when the design is the invoice bill
     pm_normal_bill = fields.Boolean(
-        string="Normal bill (A4 invoice style)",
-        help="Print every bill as a professional A4 invoice (company header, customer, item table, "
-             "totals, amount in words, signatures) instead of the thermal receipt. For computer, "
-             "electronics and wholesale shops that give a full bill.")
+        string="Normal bill (A4 invoice style)", compute='_compute_pm_normal_bill',
+        inverse='_inverse_pm_normal_bill')
     pm_auto_print = fields.Boolean(string="Print the receipt after payment", default=True)
     pm_show_stock = fields.Boolean(string="Show stock on product cards", default=True)
     pm_low_stock = fields.Float(string="Low stock under", default=5.0,
@@ -79,6 +105,29 @@ class PosConfig(models.Model):
     pm_product_limit = fields.Integer(string="Products loaded on the counter", default=1000,
                                       help="More products are still found by the search box (from the server).")
 
+    @api.depends('pm_receipt_design')
+    def _compute_pm_normal_bill(self):
+        for config in self:
+            config.pm_normal_bill = config.pm_receipt_design == 'invoice'
+
+    def _inverse_pm_normal_bill(self):
+        for config in self:
+            config.pm_receipt_design = 'invoice' if config.pm_normal_bill else 'standard'
+
+    def _pos_modern_receipt_settings(self):
+        """Bill design settings, sent with every receipt (and kept with offline ones)."""
+        self.ensure_one()
+        return {
+            'design': self.pm_receipt_design or 'standard',
+            'width': self.pm_receipt_width or '80',
+            'invoice_paper': self.pm_invoice_paper or 'a4',
+            'invoice_title': self.pm_invoice_title or '',
+            'invoice_terms': self.pm_invoice_terms or '',
+            'invoice_signature': bool(self.pm_invoice_signature),
+            'show_barcode': bool(self.pm_receipt_barcode),
+            'gift_allowed': bool(self.basic_receipt) if 'basic_receipt' in self._fields else False,
+        }
+
     # ------------------------------------------------------------------
     # Hooks for the shop addons
     # ------------------------------------------------------------------
@@ -86,8 +135,10 @@ class PosConfig(models.Model):
         """Flags and settings sent to the counter. Shop addons add their own keys."""
         self.ensure_one()
         return {
-            'receipt_width': 'a4' if self.pm_normal_bill else (self.pm_receipt_width or '80'),
-            'normal_bill': bool(self.pm_normal_bill),
+            # thermal width (KOT, token slips, X / Z report); the bill itself follows 'receipt'
+            'receipt_width': self.pm_receipt_width or '80',
+            'normal_bill': self.pm_receipt_design == 'invoice',
+            'receipt': self._pos_modern_receipt_settings(),
             'auto_print': self.pm_auto_print,
             'show_stock': self.pm_show_stock,
             'low_stock': self.pm_low_stock,
@@ -745,7 +796,7 @@ class PosConfig(models.Model):
             'amount_tax': quote['tax'],
             'amount_total': quote['total'],
             'last_order_preparation_change': '{}',
-            'to_invoice': False,
+            'to_invoice': bool(self.pm_auto_invoice and partner and self.invoice_journal_id),
             'state': 'paid',
         }
         if payload.get('note'):

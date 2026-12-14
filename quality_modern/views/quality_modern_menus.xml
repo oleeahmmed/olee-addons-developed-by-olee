@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Quality is an app of its own (Odoo Community has none). The sidebar of Modern Theme draws it
+        from these menus (static/src/js/sidebar/sidebar.js): Overview, Inspect, Act first;
+        Reporting and Configuration in the top bar.
+    -->
+    <menuitem id="menu_root" name="Quality" sequence="45" action="action_overview"
+              web_icon="quality_modern,static/description/icon.png"
+              groups="quality_modern.group_quality_user"/>
+
+    <menuitem id="menu_overview" name="Overview" parent="menu_root" action="action_overview" sequence="1"/>
+    <!-- the QA floor's khata: tap, not type (end-line, traffic light, needle, metal) -->
+    <menuitem id="menu_quick" name="Quick Entry" parent="menu_root" action="action_quick" sequence="2"/>
+
+    <menuitem id="menu_inspect" name="Inspect" parent="menu_root" sequence="10"/>
+    <menuitem id="menu_inspections" name="Inspections" parent="menu_inspect" action="action_inspections" sequence="1"/>
+    <menuitem id="menu_fabric" name="Fabric Inspection" parent="menu_inspect" action="action_fabric" sequence="2"/>
+    <menuitem id="menu_checks" name="Quality Checks" parent="menu_inspect" action="action_checks" sequence="3"/>
+
+    <!-- the sewing floor: per operator, per hour, needle policy, metal detection -->
+    <menuitem id="menu_floor" name="Floor QC" parent="menu_root" sequence="15"/>
+    <menuitem id="menu_tls" name="Traffic Light" parent="menu_floor" action="action_tls" sequence="1"/>
+    <menuitem id="menu_tls_board" name="Operator Board" parent="menu_floor" action="action_qm_tls_board" sequence="2"/>
+    <menuitem id="menu_endline" name="Hourly End-line" parent="menu_floor" action="action_endline" sequence="3"/>
+    <menuitem id="menu_needle" name="Needle Register" parent="menu_floor" action="action_needle" sequence="4"/>
+    <menuitem id="menu_metal" name="Metal Detection" parent="menu_floor" action="action_metal" sequence="5"/>
+
+    <menuitem id="menu_act" name="Act" parent="menu_root" sequence="20"/>
+    <menuitem id="menu_alerts" name="Quality Alerts" parent="menu_act" action="action_alerts" sequence="1"/>
+
+    <menuitem id="menu_reporting" name="Reporting" parent="menu_root" sequence="80"/>
+    <menuitem id="menu_report_defects" name="Defect Analysis" parent="menu_reporting" action="action_qm_defect_analysis" sequence="1"/>
+    <menuitem id="menu_report_inspections" name="Inspection Analysis" parent="menu_reporting" action="action_qm_inspection_window" sequence="2"/>
+    <menuitem id="menu_report_alerts" name="Alert Analysis" parent="menu_reporting" action="action_qm_alert_window" sequence="3"/>
+    <menuitem id="menu_report_checks" name="Check Analysis" parent="menu_reporting" action="action_qm_check_window" sequence="4"/>
+
+    <menuitem id="menu_config" name="Configuration" parent="menu_root" sequence="90" groups="quality_modern.group_quality_manager"/>
+    <menuitem id="menu_points" name="Control Points" parent="menu_config" action="action_points" sequence="1"/>
+    <menuitem id="menu_defects" name="Defect Library" parent="menu_config" action="action_qm_defect" sequence="2"/>
+    <menuitem id="menu_lines" name="Lines &amp; Sections" parent="menu_config" action="action_qm_line" sequence="3"/>
+    <menuitem id="menu_teams" name="Quality Teams" parent="menu_config" action="action_qm_team" sequence="4"/>
+    <menuitem id="menu_reasons" name="Root Causes (6M)" parent="menu_config" action="action_qm_reason" sequence="5"/>
+    <menuitem id="menu_stages" name="Alert Stages" parent="menu_config" action="action_qm_alert_stage" sequence="6"/>
+    <menuitem id="menu_tags" name="Alert Tags" parent="menu_config" action="action_qm_alert_tag" sequence="7"/>
+</odoo>

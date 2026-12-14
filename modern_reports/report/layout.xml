@@ -43,6 +43,9 @@
              t-att-data-mr-cols="mr['columns']" t-att-data-mr-fill="'1' if (mr_style['fill_page'] and mr['fill']) else '0'">
             <div class="o_mr_box">
 
+                <!-- Accent bar across the top of the page -->
+                <div class="o_mr_topbar" t-attf-style="background-color: {{ mr_accent }};"/>
+
                 <!-- Header: company on the left, title and number on the right -->
                 <table class="o_mr_grid o_mr_head">
                     <tr>
@@ -69,51 +72,61 @@
                         </td>
                         <td class="o_mr_titlecell">
                             <div class="o_mr_band" t-att-style="mr_style['band_style']" t-out="mr['title']"/>
-                            <table t-if="mr_number" class="o_mr_numbox"
-                                   t-attf-style="border-color: {{ mr_accent }};">
-                                <tr><td>
-                                    <div class="o_mr_numlabel" t-out="mr_number[0][0]"/>
-                                    <div class="o_mr_numvalue" t-out="mr_number[0][1]"/>
-                                </td></tr>
+                            <table t-if="mr_number" class="o_mr_numbox">
+                                <tr>
+                                    <td class="o_mr_numlabel" t-out="mr_number[0][0]"/>
+                                </tr>
+                                <tr>
+                                    <td class="o_mr_numvalue" t-out="mr_number[0][1]"/>
+                                </tr>
                             </table>
                             <div t-if="mr['barcode']" class="o_mr_barcode" t-out="mr['barcode']"/>
                         </td>
                     </tr>
                 </table>
-                <div class="o_mr_rule" t-attf-style="background-color: {{ mr_accent }};"/>
 
-                <!-- Parties and document dates -->
-                <table class="o_mr_grid o_mr_partyrow">
+                <!-- Parties and document dates: three soft cards -->
+                <t t-set="mr_cards" t-value="1 + (1 if mr_party['ship_to'] else 0) + (1 if mr['doc_rows'] else 0)"/>
+                <table t-attf-class="o_mr_grid o_mr_partyrow o_mr_partyrow_{{ mr_cards }}">
                     <tr>
-                        <td class="o_mr_pbox">
+                        <td class="o_mr_pbox o_mr_card" t-attf-style="border-top-color: {{ mr_accent }};">
                             <div class="o_mr_caption" t-attf-style="color: {{ mr_caption }};" t-out="mr_party['label']"/>
                             <div class="o_mr_party_name" t-out="mr_party['name']"/>
                             <div t-if="mr_party['contact']" class="o_mr_muted" t-out="mr_party['contact']"/>
                             <div t-if="mr_party['vat']" class="o_mr_muted"><t t-out="mr_party['vat_label']"/>: <span class="o_mr_fg" t-out="mr_party['vat']"/></div>
                         </td>
-                        <td class="o_mr_pbox o_mr_pbox_ship" t-if="mr_party['ship_to']">
-                            <div class="o_mr_caption" t-attf-style="color: {{ mr_caption }};">Deliver to</div>
-                            <div class="o_mr_fg" t-out="mr_party['ship_to']"/>
-                        </td>
-                        <td class="o_mr_pbox o_mr_pbox_dates" t-if="mr['doc_rows']">
-                            <t t-call="modern_reports.kv_rows">
-                                <t t-set="mr_rows" t-value="mr['doc_rows']"/>
-                                <t t-set="mr_strong_first" t-value="False"/>
-                            </t>
-                        </td>
+                        <t t-if="mr_party['ship_to']">
+                            <td class="o_mr_cardgap"/>
+                            <td class="o_mr_pbox o_mr_card o_mr_pbox_ship">
+                                <div class="o_mr_caption" t-attf-style="color: {{ mr_caption }};">Deliver to</div>
+                                <div class="o_mr_fg" t-out="mr_party['ship_to']"/>
+                            </td>
+                        </t>
+                        <t t-if="mr['doc_rows']">
+                            <td class="o_mr_cardgap"/>
+                            <td class="o_mr_pbox o_mr_card o_mr_pbox_dates">
+                                <div class="o_mr_caption" t-attf-style="color: {{ mr_caption }};">Details</div>
+                                <t t-call="modern_reports.kv_rows">
+                                    <t t-set="mr_rows" t-value="mr['doc_rows']"/>
+                                    <t t-set="mr_strong_first" t-value="False"/>
+                                </t>
+                            </td>
+                        </t>
                     </tr>
                 </table>
 
                 <!-- Order terms: Buyer PO, delivery, payment, ... and blank boxes to fill by hand -->
-                <table t-if="mr['meta_rows']" class="o_mr_meta">
-                    <tr t-foreach="mr['meta_rows']" t-as="mr_meta_row">
-                        <td t-foreach="mr_meta_row" t-as="mr_cell" t-att-class="'o_mr_metacell o_mr_metablank' if mr_cell[2] else 'o_mr_metacell'">
-                            <div t-if="mr_cell[0]" class="o_mr_caption" t-attf-style="color: {{ mr_caption }};" t-out="mr_cell[0]"/>
-                            <div t-if="mr_cell[2]" class="o_mr_blankline">&#160;</div>
-                            <div t-else="" class="o_mr_metavalue" t-out="mr_cell[1]"/>
-                        </td>
-                    </tr>
-                </table>
+                <div t-if="mr['meta_rows']" class="o_mr_metawrap">
+                    <table class="o_mr_meta">
+                        <tr t-foreach="mr['meta_rows']" t-as="mr_meta_row" t-att-class="'o_mr_meta_last' if mr_meta_row_last else None">
+                            <td t-foreach="mr_meta_row" t-as="mr_cell" t-att-class="'o_mr_metacell o_mr_metablank' if mr_cell[2] else 'o_mr_metacell'">
+                                <div t-if="mr_cell[0]" class="o_mr_caption" t-attf-style="color: {{ mr_caption }};" t-out="mr_cell[0]"/>
+                                <div t-if="mr_cell[2]" class="o_mr_blankline">&#160;</div>
+                                <div t-else="" class="o_mr_metavalue" t-out="mr_cell[1]"/>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
 
                 <!-- Lines -->
                 <t t-set="mr_cols" t-value="mr['columns']"/>
@@ -186,19 +199,20 @@
 
                 <!-- Tail: kept together and pushed to the bottom of the last page -->
                 <div class="o_mr_tail">
-                    <table t-if="mr['qty_total'] and mr['show_prices']" class="o_mr_qtytotal"><tr>
-                        <td class="o_mr_muted">Total quantity</td>
-                        <td class="o_mr_r o_mr_strong" t-out="mr['qty_total']"/>
-                    </tr></table>
-                    <table t-if="mr['qty_total'] and not mr['show_prices']" class="o_mr_qtytotal"><tr>
-                        <td class="o_mr_r o_mr_qtytotal_label o_mr_muted">Total quantity</td>
-                        <td class="o_mr_r o_mr_strong o_mr_qtytotal_value" t-out="mr['qty_total']"/>
-                    </tr></table>
-
-                    <div t-if="mr['words']" class="o_mr_words_strip">
-                        <span class="o_mr_caption" t-attf-style="color: {{ mr_caption }};">In words</span>
-                        <span class="o_mr_words_text" t-out="mr['words']"/>
-                    </div>
+                    <table t-if="mr['qty_total'] or mr['words']" class="o_mr_summary"
+                           t-attf-style="background-color: {{ mr_soft }};">
+                        <tr>
+                            <td t-if="mr['words']" class="o_mr_summary_words">
+                                <span class="o_mr_caption" t-attf-style="color: {{ mr_caption }};">Amount in words</span>
+                                <div class="o_mr_words_text" t-out="mr['words']"/>
+                            </td>
+                            <td t-else="" class="o_mr_summary_words"/>
+                            <td t-if="mr['qty_total']" class="o_mr_summary_qty">
+                                <span class="o_mr_caption" t-attf-style="color: {{ mr_caption }};">Total quantity</span>
+                                <div class="o_mr_strong o_mr_summary_qtyvalue" t-out="mr['qty_total']"/>
+                            </td>
+                        </tr>
+                    </table>
 
                     <table class="o_mr_grid o_mr_bottom" t-if="mr['has_left'] or mr['total'] or mr['company_totals']">
                         <tr>
@@ -219,7 +233,7 @@
                                     <div class="o_mr_signbox">
                                         <img t-if="mr_signature" class="o_mr_signature_img" t-att-src="image_data_uri(mr_signature['image'])" alt="Signature"/>
                                     </div>
-                                    <div class="o_mr_sign_line"/>
+                                    <div class="o_mr_sign_line" t-attf-style="background-color: {{ mr_accent if mr_sign_last else '#94a3b8' }};"/>
                                     <div class="o_mr_signlabel" t-out="mr_sign"/>
                                     <div class="o_mr_muted o_mr_small">
                                         <t t-if="mr_signature and (mr_signature['name'] or mr_signature['date'])">
@@ -238,8 +252,17 @@
         </div>
 
         <div t-attf-class="footer o_mr_footer {{ mr_style['font_class'] }}">
-            <div t-if="mr['footer_text']" class="o_mr_footer_company" t-out="mr['footer_text']"/>
-            <div><t t-out="mr['footer_note']"/><span class="o_mr_pageinfo"> · <t t-out="mr['title']"/> <t t-out="mr_number[0][1] if mr_number else ''"/> · Page <span class="page"/> of <span class="topage"/></span></div>
+            <table class="o_mr_footer_table">
+                <tr>
+                    <td class="o_mr_footer_left">
+                        <div t-if="mr['footer_text']" class="o_mr_footer_company" t-out="mr['footer_text']"/>
+                        <div t-out="mr['footer_note']"/>
+                    </td>
+                    <td class="o_mr_footer_right">
+                        <span class="o_mr_pageinfo"><t t-out="mr['title']"/> <t t-out="mr_number[0][1] if mr_number else ''"/> · Page <span class="page"/> / <span class="topage"/></span>
+                    </td>
+                </tr>
+            </table>
         </div>
     </template>
 

@@ -59,7 +59,7 @@ class TestModernReports(TransactionCase):
         company = self.env.company
         company.write({
             'mr_table_style': 'grid', 'mr_table_header': 'solid', 'mr_title_style': 'plain',
-            'mr_density': 'compact', 'mr_font_size': 'large', 'mr_frame': False,
+            'mr_density': 'compact', 'mr_font_size': 'large', 'mr_frame': True,
             'mr_show_line_numbers': False, 'mr_show_amount_words': False,
         })
         partner = self.env['res.partner'].create({'name': 'MR Customer'})
@@ -75,7 +75,7 @@ class TestModernReports(TransactionCase):
         self.assertEqual(values['columns'], 4)
         classes = values['style']['classes']
         for css_class in ('o_mr_tbl_grid', 'o_mr_head_solid', 'o_mr_title_plain', 'o_mr_density_compact',
-                          'o_mr_fs_large', 'o_mr_noframe'):
+                          'o_mr_fs_large', 'o_mr_framed'):
             self.assertIn(css_class, classes)
         html = self.env['ir.actions.report']._render_qweb_html('account.account_invoices', move.ids)[0]
         self.assertIn(b'o_mr_tbl_grid', html)

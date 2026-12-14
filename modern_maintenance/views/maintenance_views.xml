@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Odoo's own maintenance views, extended (nothing removed). -->
+
+    <!-- Request form: problem, and the downtime of a breakdown -->
+    <record id="request_form" model="ir.ui.view">
+        <field name="name">maintenance.request.form.modern</field>
+        <field name="model">maintenance.request</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_request_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='equipment_id']" position="after">
+                <field name="mx_location" invisible="not mx_location"/>
+                <field name="mx_problem_id" options="{'no_create': True}"/>
+            </xpath>
+            <xpath expr="//field[@name='maintenance_type']" position="after">
+                <field name="mx_stopped_at" invisible="maintenance_type != 'corrective'"/>
+                <field name="mx_running_at" invisible="maintenance_type != 'corrective' or not mx_running_at"/>
+                <field name="mx_downtime" invisible="maintenance_type != 'corrective' or not mx_running_at"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="request_list" model="ir.ui.view">
+        <field name="name">maintenance.request.list.modern</field>
+        <field name="model">maintenance.request</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_request_view_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="mx_location" optional="show"/>
+                <field name="mx_problem_id" optional="show"/>
+                <field name="mx_stopped_at" optional="hide"/>
+                <field name="mx_downtime" optional="show" sum="Downtime"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="request_search" model="ir.ui.view">
+        <field name="name">maintenance.request.search.modern</field>
+        <field name="model">maintenance.request</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_request_view_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='equipment_id']" position="after">
+                <field name="mx_location"/>
+                <field name="mx_problem_id"/>
+            </xpath>
+            <xpath expr="//filter[@name='my_maintenances']" position="before">
+                <filter string="Machine down" name="mx_down"
+                        domain="[('maintenance_type', '=', 'corrective'), ('stage_id.done', '=', False), ('archive', '=', False)]"/>
+                <filter string="Breakdowns" name="mx_corrective" domain="[('maintenance_type', '=', 'corrective')]"/>
+                <filter string="Preventive" name="mx_preventive" domain="[('maintenance_type', '=', 'preventive')]"/>
+                <separator/>
+            </xpath>
+            <xpath expr="//filter[@name='stages']" position="after">
+                <filter string="Problem" name="mx_group_problem" context="{'group_by': 'mx_problem_id'}"/>
+                <filter string="Line / Location" name="mx_group_location" context="{'group_by': 'mx_location'}"/>
+                <filter string="Machine" name="mx_group_machine" context="{'group_by': 'equipment_id'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Downtime analysis: Odoo's pivot / graph with the downtime measure -->
+    <record id="request_pivot" model="ir.ui.view">
+        <field name="name">maintenance.request.pivot.modern</field>
+        <field name="model">maintenance.request</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_request_view_pivot"/>
+        <field name="arch" type="xml">
+            <xpath expr="/pivot" position="inside">
+                <field name="mx_downtime" type="measure"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Machines: status Running / Down and the line -->
+    <record id="equipment_form" model="ir.ui.view">
+        <field name="name">maintenance.equipment.form.modern</field>
+        <field name="model">maintenance.equipment</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='category_id']" position="after">
+                <field name="mx_line" placeholder="e.g. Line 3 · Floor 2"/>
+                <field name="mx_status" widget="badge"
+                       decoration-danger="mx_status == 'down'" decoration-success="mx_status == 'running'"/>
+            </xpath>
+            <xpath expr="//page[@name='maintenance']" position="inside">
+                <group string="Breakdown record (from machine stopped → running again)" name="mx_reliability">
+                    <group>
+                        <field name="mx_breakdown_count"/>
+                        <field name="mx_downtime_total" string="Total downtime (min)"/>
+                    </group>
+                    <group>
+                        <field name="mx_mttr" string="MTTR — average repair (min)"/>
+                        <field name="mx_mtbf" string="MTBF — running hours per breakdown"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="equipment_kanban" model="ir.ui.view">
+        <field name="name">maintenance.equipment.kanban.modern</field>
+        <field name="model">maintenance.equipment</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_view_kanban"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='serial_no']" position="after">
+                <div t-if="record.mx_line.raw_value" class="text-muted small"><i class="fa fa-map-marker me-1" title="Line / Floor"/><field name="mx_line"/></div>
+            </xpath>
+            <xpath expr="//footer" position="inside">
+                <field name="mx_status" widget="badge" class="order-first"
+                       decoration-danger="mx_status == 'down'" decoration-success="mx_status == 'running'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="equipment_list" model="ir.ui.view">
+        <field name="name">maintenance.equipment.list.modern</field>
+        <field name="model">maintenance.equipment</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_view_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="mx_line" optional="show"/>
+                <field name="mx_status" widget="badge" optional="show"
+                       decoration-danger="mx_status == 'down'" decoration-success="mx_status == 'running'"/>
+                <field name="mx_down_since" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="equipment_search" model="ir.ui.view">
+        <field name="name">maintenance.equipment.search.modern</field>
+        <field name="model">maintenance.equipment</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_view_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='category_id']" position="after">
+                <field name="mx_line"/>
+            </xpath>
+            <xpath expr="//filter[@name='under_maintenance']" position="before">
+                <filter string="Down" name="mx_down" domain="[('mx_status', '=', 'down')]"/>
+                <filter string="Running" name="mx_running" domain="[('mx_status', '=', 'running')]"/>
+                <separator/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Problems (configuration) -->
+    <record id="problem_list" model="ir.ui.view">
+        <field name="name">mx.problem.list</field>
+        <field name="model">mx.problem</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="active" widget="boolean_toggle" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_problems" model="ir.actions.act_window">
+        <field name="name">Machine Problems</field>
+        <field name="res_model">mx.problem</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add the problems your mechanics see every day</p>
+            <p>They are the buttons of the Machine Desk: thread breaking, skip stitch, oil leak…</p>
+        </field>
+    </record>
+</odoo>

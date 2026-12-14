@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_desk" model="ir.actions.client">
+        <field name="name">Machine Desk</field>
+        <field name="tag">modern_maintenance.desk</field>
+        <field name="path">maintenance-desk</field>
+    </record>
+    <record id="action_breakdowns" model="ir.actions.client">
+        <field name="name">Breakdowns</field>
+        <field name="tag">modern_maintenance.breakdowns</field>
+        <field name="path">maintenance-breakdowns</field>
+    </record>
+    <record id="action_preventive" model="ir.actions.client">
+        <field name="name">Preventive</field>
+        <field name="tag">modern_maintenance.preventive</field>
+        <field name="path">maintenance-preventive</field>
+    </record>
+    <record id="action_machines" model="ir.actions.client">
+        <field name="name">Machines</field>
+        <field name="tag">modern_maintenance.machines</field>
+        <field name="path">maintenance-machines</field>
+    </record>
+
+    <!-- Downtime analysis: Odoo's pivot / graph of breakdowns -->
+    <record id="action_downtime" model="ir.actions.act_window">
+        <field name="name">Downtime Analysis</field>
+        <field name="res_model">maintenance.request</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="path">maintenance-downtime</field>
+        <field name="domain">[('maintenance_type', '=', 'corrective')]</field>
+        <field name="context">{'pivot_measures': ['mx_downtime', '__count'], 'pivot_row_groupby': ['mx_problem_id'], 'pivot_column_groupby': ['mx_location'], 'graph_measure': 'mx_downtime', 'graph_groupbys': ['mx_problem_id']}</field>
+    </record>
+</odoo>
