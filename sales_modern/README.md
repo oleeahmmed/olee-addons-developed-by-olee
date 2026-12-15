@@ -2,13 +2,14 @@
 
 (Formerly `simple_sales`.)
 
-A simple, modern workspace for Odoo 19's **Sales** app, in the same design as Modern CRM.
-No new app, no new tables or fields: it lives inside the Sales app (opening Sales from
-the home screen opens Quotations) and every screen uses Odoo's own models, views,
-wizards and methods.
+A modern workspace for Odoo 19's **Sales** app, in the same design system as Modern CRM
+and Quality. No separate app or custom business tables: Sales opens on a premium live
+overview, which summarizes the active company's pipeline, bookings, invoicing and follow-ups.
+Every record screen uses Odoo's own models, views, wizards and methods.
 
 | Sidebar page | What it uses |
 |---|---|
+| Overview | Live quotation conversion, open pipeline, confirmed bookings, invoicing queue, recent orders, follow-ups, six-month sales trend and top products/customers; sales-team performance is shown to Sales managers. Amounts use the active company's currency from Odoo's `sale.report` |
 | Quotations / Sales Orders | Odoo's sale.order list, kanban, calendar, pivot, graph and activity views with search, filters, export and actions; records open in Odoo's full quotation form |
 | To Invoice | orders with `invoice_status = to invoice`; select them, then Actions ▸ Create invoices (Odoo's invoice wizard) |
 | Customers | Odoo's `res.partner` kanban, list and activity views, search and filters; details in Odoo's customer form |
@@ -30,9 +31,9 @@ underline tabs, a clean order-lines table, a totals card and a fixed-width chatt
 
 ## Sidebar
 Modern Theme draws one sidebar for every app, from Odoo's own menus. Sales opens on
-**Sell** (Quotations, Sales Orders, To Invoice, Customers and Odoo's
-Orders to Upsell), **Catalog** (Products, Product Variants, Pricelists when enabled), and
-at the bottom, closed: **Team** (managers), **Reporting** and **Configuration**. Odoo
+**Sell ▸ Overview**; Sell also contains Quotations, Sales Orders, To Invoice, Customers
+and Odoo's Orders to Upsell. **Catalog** contains Products, Product Variants and Pricelists
+when enabled; at the bottom, closed: **Team** (managers), **Reporting** and **Configuration**. Odoo
 entries that a modern page already shows are not listed twice. Menus of apps that are not
 installed do not exist, so they never appear; Odoo's groups and Settings decide the rest.
 
@@ -66,7 +67,8 @@ odoo-bin -c odoo.conf -d <db> -i sales_modern --stop-after-init
 odoo-bin -c odoo.conf -d <db> -u sales_modern --test-tags /sales_modern --stop-after-init
 ```
 The tests check that every embedded view, action and report field still exists, that the
-Sales app opens Quotations, and run the quotation → send → confirm flow.
+Sales app's first Sell page is the overview, verify its live data contract, and run the
+quotation → send → confirm flow.
 
 ## Upgrade safety
 * No template overrides of Odoo's web client: the sidebar is a standalone main component;
