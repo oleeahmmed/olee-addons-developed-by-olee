@@ -27,9 +27,15 @@ Odoo Community's Sales, Inventory and Manufacturing, in the shared Modern Theme 
 
 A failed inspection opens a quality alert (CAPA: root cause by 6M, containment, corrective and
 preventive action, disposition: rework, scrap, return to vendor) and can be re-inspected.
+Compliance beside the flow: metal (needle) detector log with hourly calibration (Fe / non-Fe /
+stainless test pieces, held garments), third-party inspections (SGS, Intertek, BV, QIMA, buyer
+QA: booking, result, report, fee, re-inspection) and compliance audits (BSCI, WRAP, SMETA, fire /
+electrical / structural, Higg, ZDHC, C-TPAT, buyer COC) with findings and the corrective action
+plan (CAP) followed to verification; certificates expiring are flagged.
+
 Overview dashboard, defect Pareto, pivot / graph analysis and printable reports.
     """,
-    'version': '19.0.2.0.0',
+    'version': '19.0.2.1.0',
     'category': 'Supply Chain/Quality',
     'author': 'Olee',
     'license': 'LGPL-3',
@@ -40,11 +46,13 @@ Overview dashboard, defect Pareto, pivot / graph analysis and printable reports.
         'data/data.xml',
         'data/defects.xml',
         'data/library.xml',
+        'data/compliance_data.xml',
         'views/qm_config_views.xml',
         'views/qm_plan_views.xml',
         'views/qm_inspection_views.xml',
         'views/qm_alert_views.xml',
         'views/integration_views.xml',
+        'views/qm_compliance_views.xml',
         'views/quality_modern_actions.xml',
         'views/quality_modern_menus.xml',
         'report/quality_reports.xml',

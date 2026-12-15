@@ -107,6 +107,29 @@
                         </group>
                     </div>
 
+                    <div class="o_tp_measure">
+                        <div class="o_tp_measure_head">
+                            <div class="o_tp_plan_title">Measurements <span class="text-muted fw-normal">· spec sheet of this size</span></div>
+                            <button name="action_load_measures" type="object" string="Load from spec sheet" icon="fa-download"
+                                    class="btn-link" invisible="not id or not size_id"
+                                    confirm="Load the spec of this size again? Values measured so far are cleared."/>
+                        </div>
+                        <field name="measure_ids" nolabel="1">
+                            <list editable="bottom" create="0" decoration-danger="result == 'fail'" decoration-success="result == 'pass'">
+                                <field name="sequence" column_invisible="1"/>
+                                <field name="critical" widget="boolean_favorite" nolabel="1" readonly="1"/>
+                                <field name="code" readonly="1"/>
+                                <field name="name" readonly="1"/>
+                                <field name="spec" readonly="1"/>
+                                <field name="tol_minus" readonly="1" optional="show"/>
+                                <field name="tol_plus" readonly="1" optional="show"/>
+                                <field name="actual"/>
+                                <field name="diff"/>
+                                <field name="result" widget="badge" decoration-success="result == 'pass'" decoration-danger="result == 'fail'"/>
+                            </list>
+                        </field>
+                    </div>
+
                     <div class="o_tp_notes">
                         <div class="o_tp_note">
                             <div class="o_tp_note_head"><i class="fa fa-comments-o"/> Buyer comments</div>

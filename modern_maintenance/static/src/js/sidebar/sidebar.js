@@ -14,6 +14,7 @@ for (const [xmlid, icon] of Object.entries({
     "modern_maintenance.menu_breakdowns": "fa-wrench",
     "modern_maintenance.menu_preventive": "fa-calendar",
     "modern_maintenance.menu_machines": "fa-cogs",
+    "modern_maintenance.menu_needles": "fa-thumb-tack",
     "modern_maintenance.menu_downtime": "fa-bar-chart",
     "modern_maintenance.menu_problems": "fa-list-ul",
     // Odoo's own Maintenance menus
@@ -65,6 +66,10 @@ badges.add("modern_maintenance.menu_preventive", (env) =>
             ["schedule_date", "<=", luxon.DateTime.now().endOf("day").toUTC().toFormat("yyyy-MM-dd HH:mm:ss")],
         ])
         .catch(() => null)
+);
+
+badges.add("modern_maintenance.menu_needles", (env) =>
+    env.services.orm.searchCount("mx.needle", [["state", "in", ["draft", "missing"]]]).catch(() => null)
 );
 
 // Ctrl+K palette

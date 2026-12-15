@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Needle register: new needle only against the old one; a missing piece holds the garments -->
+    <record id="needle_list" model="ir.ui.view">
+        <field name="name">mx.needle.list</field>
+        <field name="model">mx.needle</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="state == 'missing'" decoration-muted="state == 'cancel'">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="equipment_id"/>
+                <field name="line" optional="show"/>
+                <field name="employee_id" optional="show"/>
+                <field name="needle_type" optional="show"/>
+                <field name="product_id" optional="hide"/>
+                <field name="qty" sum="Needles"/>
+                <field name="reason"/>
+                <field name="old_return" optional="show"/>
+                <field name="pieces_found" optional="hide"/>
+                <field name="bundle_ref" optional="hide"/>
+                <field name="issued_by" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="state" widget="badge" decoration-danger="state == 'missing'"
+                       decoration-success="state == 'cleared'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="needle_form" model="ir.ui.view">
+        <field name="name">mx.needle.form</field>
+        <field name="model">mx.needle</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_issue" type="object" string="Issue Needle" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_clear" type="object" string="Clear (piece found / detector passed)"
+                            class="btn-primary" invisible="state != 'missing'"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state != 'draft'"/>
+                    <button name="action_draft" type="object" string="Reset to Requested" invisible="state != 'cancel'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,issued,cleared"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-danger" role="alert" invisible="state != 'missing'">
+                        A piece of the broken needle is missing. Hold the garments sewn on this machine
+                        and pass them through the metal detector before they go on.
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Where">
+                            <field name="date" readonly="state != 'draft'"/>
+                            <field name="equipment_id" readonly="state != 'draft'"/>
+                            <field name="line"/>
+                            <field name="employee_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="New needle">
+                            <field name="needle_type" placeholder="e.g. DBx1 #11"/>
+                            <field name="product_id" readonly="state != 'draft'"/>
+                            <field name="qty" readonly="state != 'draft'"/>
+                            <field name="reason" readonly="state != 'draft'"/>
+                            <field name="issued_by" invisible="not issued_by"/>
+                            <field name="unit_cost" invisible="not move_id"/>
+                            <field name="move_id" invisible="not move_id"/>
+                        </group>
+                    </group>
+                    <group string="Old needle">
+                        <group>
+                            <field name="old_return" readonly="state not in ('draft', 'missing')"/>
+                            <field name="pieces_found" invisible="reason != 'broken'"/>
+                        </group>
+                        <group invisible="old_return != 'missing'">
+                            <field name="bundle_ref" placeholder="e.g. bundle B0000123, 20 pcs"/>
+                            <field name="detector_ok"/>
+                        </group>
+                    </group>
+                    <field name="note" placeholder="Note…"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="needle_search" model="ir.ui.view">
+        <field name="name">mx.needle.search</field>
+        <field name="model">mx.needle</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="equipment_id"/>
+                <field name="line"/>
+                <field name="employee_id"/>
+                <field name="needle_type"/>
+                <filter string="Piece missing" name="missing" domain="[('state', '=', 'missing')]"/>
+                <filter string="Requested" name="requested" domain="[('state', '=', 'draft')]"/>
+                <filter string="Broken" name="broken" domain="[('reason', '=', 'broken')]"/>
+                <separator/>
+                <filter string="Date" name="filter_date" date="date"/>
+                <group>
+                    <filter string="Machine" name="group_machine" context="{'group_by': 'equipment_id'}"/>
+                    <filter string="Line" name="group_line" context="{'group_by': 'line'}"/>
+                    <filter string="Reason" name="group_reason" context="{'group_by': 'reason'}"/>
+                    <filter string="Day" name="group_day" context="{'group_by': 'date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="needle_pivot" model="ir.ui.view">
+        <field name="name">mx.needle.pivot</field>
+        <field name="model">mx.needle</field>
+        <field name="arch" type="xml">
+            <pivot string="Needle Register">
+                <field name="line" type="row"/>
+                <field name="reason" type="col"/>
+                <field name="qty" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="needle_graph" model="ir.ui.view">
+        <field name="name">mx.needle.graph</field>
+        <field name="model">mx.needle</field>
+        <field name="arch" type="xml">
+            <graph string="Needle Register" type="bar">
+                <field name="date" interval="day"/>
+                <field name="reason"/>
+                <field name="qty" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- the machine: its needle changes -->
+    <record id="equipment_form_needles" model="ir.ui.view">
+        <field name="name">maintenance.equipment.form.needles</field>
+        <field name="model">maintenance.equipment</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_mx_view_needles" type="object" class="oe_stat_button" icon="fa-thumb-tack">
+                    <field name="mx_needle_count" widget="statinfo" string="Needles"/>
+                </button>
+            </xpath>
+            <xpath expr="//field[@name='mx_status']" position="after">
+                <field name="mx_needle_missing" invisible="not mx_needle_missing" widget="boolean"
+                       decoration-danger="mx_needle_missing" string="Needle Piece Missing"/>
+                <field name="mx_last_needle" invisible="not mx_last_needle"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

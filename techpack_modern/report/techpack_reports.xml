@@ -35,6 +35,19 @@
         <field name="binding_type">report</field>
     </record>
 
+    <record id="action_report_bulletin" model="ir.actions.report">
+        <field name="name">Operation Bulletin</field>
+        <field name="model">tp.techpack</field>
+        <!-- HTML, printed from the browser: the PDF engine (wkhtmltopdf) cannot draw Bangla on every server -->
+        <field name="report_type">qweb-html</field>
+        <field name="report_name">techpack_modern.report_bulletin</field>
+        <field name="report_file">techpack_modern.report_bulletin</field>
+        <field name="print_report_name">'Operation Bulletin - %s' % object.style_no</field>
+        <field name="binding_model_id" ref="model_tp_techpack"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="paperformat_techpack"/>
+    </record>
+
     <template id="report_tp_style">
         <style>
             .tp-doc { font-size: 10px; color: #18181b; }
@@ -55,6 +68,7 @@
             .tp-doc .tp-swatch { display: inline-block; width: 14px; height: 14px; border: 1px solid #d4d4d8; vertical-align: middle; }
             .tp-doc .tp-total td { font-weight: bold; background: #fafafa; }
             .tp-doc .tp-break { page-break-before: always; }
+            .tp-doc .bn { font-family: 'Nirmala UI', 'Noto Sans Bengali', 'SolaimanLipi', 'Kalpurush', 'Vrinda', sans-serif; font-size: 11px; }
         </style>
     </template>
 
@@ -197,6 +211,33 @@
                             </tbody>
                         </table>
 
+                        <!-- colour × size breakdown -->
+                        <t t-set="bd" t-value="o.breakdown_table()"/>
+                        <t t-if="bd['rows']">
+                            <h3>Order Quantity by Colour and Size · <t t-out="'%s' % bd['total']"/> pcs</h3>
+                            <table class="tp-t">
+                                <thead>
+                                    <tr>
+                                        <th>Colour</th>
+                                        <t t-foreach="bd['sizes']" t-as="size"><th class="num" t-out="size"/></t>
+                                        <th class="num">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="bd['rows']" t-as="row">
+                                        <td class="key" t-out="row['name']"/>
+                                        <t t-foreach="row['cells']" t-as="cell"><td class="num" t-out="('%s' % cell) if cell else '–'"/></t>
+                                        <td class="num key" t-out="'%s' % row['total']"/>
+                                    </tr>
+                                    <tr class="tp-total">
+                                        <td>Total</td>
+                                        <t t-foreach="bd['totals']" t-as="cell"><td class="num" t-out="'%s' % cell"/></t>
+                                        <td class="num" t-out="'%s' % bd['total']"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+
                         <!-- construction -->
                         <div class="tp-break"/>
                         <t t-call="techpack_modern.report_tp_head"/>
@@ -318,6 +359,81 @@
                             <tr t-if="o.target_fob"><td>Difference / pc</td><td class="num" t-out="cur.format(o.fob_gap)"/></tr>
                             <tr t-if="o.order_qty"><td>Order value (<t t-out="'%s' % o.order_qty"/> pcs)</td><td class="num" t-out="cur.format(o.order_value)"/></tr>
                         </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- ===================================================================== operation bulletin -->
+    <template id="report_bulletin">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page tp-doc">
+                        <t t-call="techpack_modern.report_tp_style"/>
+                        <t t-call="techpack_modern.report_tp_head"/>
+                        <h3>Operation Bulletin · line plan</h3>
+                        <table class="tp-t">
+                            <tr>
+                                <th>Total SMV</th><th>Operators</th><th>Working hours</th><th>Efficiency</th>
+                                <th>Pitch time (min)</th><th>Target / hr at 100 %</th><th>Target / hour</th><th>Target / day</th>
+                                <th t-if="o.order_qty">Order qty</th><th t-if="o.order_qty">Line days</th>
+                            </tr>
+                            <tr>
+                                <td class="num" t-out="'%.2f' % o.total_smv"/>
+                                <td class="num" t-out="'%s' % o.line_operators"/>
+                                <td class="num" t-out="'%g' % o.working_hours"/>
+                                <td class="num" t-out="('%g' % o.efficiency) + ' %'"/>
+                                <td class="num" t-out="'%.2f' % o.pitch_time"/>
+                                <td class="num" t-out="'%s' % o.target_full_hr"/>
+                                <td class="num key" t-out="'%s' % o.target_hr"/>
+                                <td class="num key" t-out="'%s' % o.target_day"/>
+                                <td t-if="o.order_qty" class="num" t-out="'%s' % o.order_qty"/>
+                                <td t-if="o.order_qty" class="num" t-out="'%.1f' % o.line_days"/>
+                            </tr>
+                        </table>
+                        <table class="tp-t">
+                            <thead>
+                                <tr>
+                                    <th style="width: 4%;">#</th><th>Section</th><th>Operation</th><th class="bn">অপারেশন</th><th>Machine</th>
+                                    <th>Seam / stitch</th><th class="num">SPI</th><th class="num">SMV</th>
+                                    <th class="num">Target / hr (1 op.)</th><th class="num">Manpower</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="o.operation_ids" t-as="op">
+                                    <td t-out="'%s' % (op_index + 1)"/>
+                                    <td><span t-field="op.section"/></td>
+                                    <td class="key" t-out="op.name or ''"/>
+                                    <td class="bn" t-out="op.name_bn or ''"/>
+                                    <td t-out="op.machine_id.display_name or ''"/>
+                                    <td t-out="op.seam or ''"/>
+                                    <td class="num" t-out="('%g' % op.spi) if op.spi else ''"/>
+                                    <td class="num" t-out="'%.2f' % op.smv"/>
+                                    <td class="num" t-out="('%s' % op.target_full_hr) if op.target_full_hr else ''"/>
+                                    <td class="num" t-out="'%.2f' % op.manpower"/>
+                                </tr>
+                                <tr class="tp-total">
+                                    <td colspan="7">Total</td>
+                                    <td class="num" t-out="'%.2f' % o.total_smv"/>
+                                    <td/>
+                                    <td class="num" t-out="'%s' % o.line_operators"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <h3>Machines needed</h3>
+                        <table class="tp-t" style="width: 50%;">
+                            <thead><tr><th>Machine</th><th class="num">Manpower</th><th class="num">Machines</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="o.machine_needs()" t-as="need">
+                                    <td t-out="need[0]"/>
+                                    <td class="num" t-out="'%.1f' % need[1]"/>
+                                    <td class="num key" t-out="('%s' % need[2]) if need[2] else '–'"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div class="muted">Manpower = operation SMV ÷ pitch time (total SMV ÷ operators). Target / hour = operators × 60 ÷ SMV × efficiency.</div>
                     </div>
                 </t>
             </t>

@@ -61,6 +61,16 @@ export class SampleHero extends Component {
         if (user) {
             chips.push({ icon: "fa-user-o", text: user.name });
         }
+        if (this.data.measure_count) {
+            const fails = this.data.measure_fail_count;
+            chips.push({
+                icon: fails ? "fa-exclamation-triangle" : "fa-check",
+                text: fails
+                    ? _t("%s of %s out of tolerance", fails, this.data.measure_count)
+                    : _t("%s measured, all in tolerance", this.data.measure_count),
+                tone: fails ? "danger" : "ok",
+            });
+        }
         return chips;
     }
 
@@ -169,5 +179,7 @@ registry.category("view_widgets").add("tp_sample_hero", {
         { name: "image", type: "binary" },
         { name: "image_128", type: "binary" },
         { name: "write_date", type: "datetime" },
+        { name: "measure_count", type: "integer" },
+        { name: "measure_fail_count", type: "integer" },
     ],
 });

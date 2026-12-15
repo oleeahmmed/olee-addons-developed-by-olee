@@ -4,3 +4,16 @@ from . import tp_techpack
 from . import tp_lines
 from . import tp_sample
 from . import sale_order
+from . import tp_quality
+from . import tp_breakdown
+from . import tp_line_plan
+from . import tp_tna
+from . import tp_sample_measure
+from . import garment_product
+from . import garment_partner
+from . import garment_purchase
+from . import garment_sale
+from . import tp_erp
+from . import tp_booking
+from . import garment_analytic
+from . import garment_crm

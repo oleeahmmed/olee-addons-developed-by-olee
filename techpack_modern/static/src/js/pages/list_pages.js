@@ -132,5 +132,55 @@ class SamplesPage extends TechPackPage {
     ];
 }
 
+class BookingsPage extends TechPackPage {
+    static title = _t("Material Bookings");
+    static subtitle = _t("Fabric, trims, yarn and subcontract bookings of every style, then their purchase orders");
+    static icon = "fa-cubes";
+    static newLabel = _t("New booking");
+    static emptyTitle = _t("No booking yet");
+    static emptyText = _t('Open an approved tech pack and press "Book Materials": the BOM × colour breakdown is booked per supplier.');
+    static resModel = "tp.booking";
+    static prefix = "booking";
+    static types = ["list", "kanban"];
+    static states = ["draft", "confirmed", "ordered"];
+    static statFields = ["inhouse_date", "booking_kind"];
+    static tiles = [
+        { key: "all", label: _t("All bookings"), icon: "fa-cubes", tone: "ink" },
+        {
+            key: "to_order",
+            label: _t("No purchase order"),
+            icon: "fa-hourglass-half",
+            tone: "warning",
+            domain: () => [["state", "in", ["draft", "confirmed"]]],
+            test: (r) => ["draft", "confirmed"].includes(r.state),
+        },
+        {
+            key: "late",
+            label: _t("In-house date passed"),
+            icon: "fa-exclamation-triangle",
+            tone: "danger",
+            domain: (now) => [["state", "in", ["draft", "confirmed"]], ["inhouse_date", "<", day(now)]],
+            test: (r, now) => ["draft", "confirmed"].includes(r.state) && r.inhouse_date && r.inhouse_date < day(now),
+        },
+        {
+            key: "short",
+            label: _t("Short bookings"),
+            icon: "fa-plus-circle",
+            tone: "info",
+            domain: () => [["booking_kind", "=", "short"]],
+            test: (r) => r.booking_kind === "short",
+        },
+        {
+            key: "ordered",
+            label: _t("Ordered"),
+            icon: "fa-check-circle-o",
+            tone: "success",
+            domain: () => [["state", "=", "ordered"]],
+            test: (r) => r.state === "ordered",
+        },
+    ];
+}
+
 registry.category("actions").add("techpack_modern.techpacks", TechPacksPage);
+registry.category("actions").add("techpack_modern.bookings", BookingsPage);
 registry.category("actions").add("techpack_modern.samples", SamplesPage);

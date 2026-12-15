@@ -10,3 +10,4 @@ from . import qm_alert
 from . import qm_overview
 from . import stock_picking
 from . import mrp_production
+from . import qm_compliance

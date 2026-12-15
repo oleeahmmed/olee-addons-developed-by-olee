@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="gp_subcontract_view_list" model="ir.ui.view">
+        <field name="name">gp.subcontract.list</field>
+        <field name="model">gp.subcontract</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="late" decoration-muted="state == 'cancel'">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="partner_id"/>
+                <field name="process"/>
+                <field name="buyer_id" optional="show"/>
+                <field name="style_no"/>
+                <field name="sale_order_id" optional="hide"/>
+                <field name="expected_date"/>
+                <field name="sent_qty" sum="Sent"/>
+                <field name="received_qty" sum="Received"/>
+                <field name="reject_qty" sum="Damaged" optional="show"/>
+                <field name="balance_qty" sum="Outside"/>
+                <field name="amount" sum="Amount" optional="hide"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="late" column_invisible="1"/>
+                <field name="state" widget="badge" decoration-info="state == 'sent'" decoration-warning="state == 'partial'"
+                       decoration-success="state == 'done'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="gp_subcontract_view_form" model="ir.ui.view">
+        <field name="name">gp.subcontract.form</field>
+        <field name="model">gp.subcontract</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_send" type="object" string="Send Out" class="btn-primary" invisible="state != 'draft'"
+                            confirm="The goods leave the factory on this challan. Continue?"/>
+                    <button name="action_receive" type="object" string="Receive Back" class="btn-primary"
+                            invisible="state not in ('sent', 'partial')"/>
+                    <button name="action_print" type="object" string="Challan / Gate Pass" icon="fa-print"
+                            invisible="state == 'cancel'"/>
+                    <button name="action_create_bill" type="object" string="Create Bill"
+                            invisible="not received_qty or bill_id or state == 'cancel'"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state in ('done', 'cancel')"/>
+                    <button name="action_draft" type="object" string="Back to Draft" invisible="state != 'cancel'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,sent,partial,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_receipts" type="object" class="oe_stat_button" icon="fa-reply"
+                                invisible="not receipt_count">
+                            <field name="receipt_count" widget="statinfo" string="Returns"/>
+                        </button>
+                        <button name="action_view_bill" type="object" class="oe_stat_button" icon="fa-file-text-o"
+                                invisible="not bill_id">
+                            <field name="amount" widget="statinfo" string="Bill"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Late" bg_color="text-bg-danger" invisible="not late"/>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Subcontractor">
+                            <field name="partner_id" readonly="state != 'draft'"/>
+                            <field name="process" readonly="state != 'draft'"/>
+                            <field name="rate"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="bill_id" invisible="not bill_id"/>
+                            <field name="late" invisible="1"/>
+                        </group>
+                        <group string="Goods">
+                            <field name="techpack_id" options="{'no_create': True}" readonly="state != 'draft'"/>
+                            <field name="buyer_id"/>
+                            <field name="sale_order_id" options="{'no_create': True}" readonly="state != 'draft'"/>
+                            <field name="date" readonly="state != 'draft'"/>
+                            <field name="expected_date"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Gate pass">
+                            <field name="vehicle_no"/>
+                            <field name="carrier"/>
+                        </group>
+                        <group string="Quantities">
+                            <field name="sent_qty"/>
+                            <field name="received_qty"/>
+                            <field name="reject_qty"/>
+                            <field name="balance_qty"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Sent" name="lines">
+                            <field name="line_ids" readonly="state != 'draft'" context="{'default_subcontract_id': id}">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="techpack_id" column_invisible="1"/>
+                                    <field name="bundle_id" options="{'no_create': True}"/>
+                                    <field name="colorway_id" options="{'no_create': True}" readonly="bundle_id"/>
+                                    <field name="size_id" options="{'no_create': True}" readonly="bundle_id"/>
+                                    <field name="description" optional="show"/>
+                                    <field name="qty" sum="Sent"/>
+                                    <field name="received_qty" sum="Received"/>
+                                    <field name="reject_qty" sum="Damaged" optional="show"/>
+                                    <field name="balance_qty" sum="Balance"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Returns" name="receipts" invisible="not receipt_ids">
+                            <field name="receipt_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="date"/>
+                                    <field name="party_ref"/>
+                                    <field name="qty" sum="Good"/>
+                                    <field name="reject_qty" sum="Damaged"/>
+                                    <field name="state" widget="badge" decoration-success="state == 'done'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Note" name="note">
+                            <field name="note" placeholder="Instructions for the subcontractor…"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="gp_subcontract_view_search" model="ir.ui.view">
+        <field name="name">gp.subcontract.search</field>
+        <field name="model">gp.subcontract</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="style_no"/>
+                <field name="sale_order_id"/>
+                <filter name="out" string="Outside" domain="[('state', 'in', ('sent', 'partial'))]"/>
+                <filter name="late" string="Late" domain="[('late', '=', True)]"/>
+                <filter name="to_bill" string="To Bill" domain="[('received_qty', '>', 0), ('bill_id', '=', False), ('state', '!=', 'cancel')]"/>
+                <separator/>
+                <filter name="group_partner" string="Subcontractor" context="{'group_by': 'partner_id'}"/>
+                <filter name="group_process" string="Process" context="{'group_by': 'process'}"/>
+                <filter name="group_style" string="Style" context="{'group_by': 'techpack_id'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="gp_subcontract_view_pivot" model="ir.ui.view">
+        <field name="name">gp.subcontract.pivot</field>
+        <field name="model">gp.subcontract</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="partner_id" type="row"/>
+                <field name="process" type="col"/>
+                <field name="sent_qty" type="measure"/>
+                <field name="balance_qty" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="gp_subcontract_receipt_view_list" model="ir.ui.view">
+        <field name="name">gp.subcontract.receipt.list</field>
+        <field name="model">gp.subcontract.receipt</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="date"/>
+                <field name="subcontract_id"/>
+                <field name="partner_id"/>
+                <field name="techpack_id"/>
+                <field name="party_ref"/>
+                <field name="qty" sum="Good"/>
+                <field name="reject_qty" sum="Damaged"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="gp_subcontract_receipt_view_form" model="ir.ui.view">
+        <field name="name">gp.subcontract.receipt.form</field>
+        <field name="model">gp.subcontract.receipt</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_done" type="object" string="Confirm Receipt" class="btn-primary" invisible="state != 'draft'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="subcontract_id" readonly="1"/>
+                            <field name="partner_id"/>
+                            <field name="techpack_id"/>
+                        </group>
+                        <group>
+                            <field name="date" readonly="state != 'draft'"/>
+                            <field name="party_ref" readonly="state != 'draft'"/>
+                        </group>
+                    </group>
+                    <field name="line_ids" readonly="state != 'draft'">
+                        <list editable="bottom" create="0">
+                            <field name="subcontract_id" column_invisible="1"/>
+                            <field name="line_id" readonly="1"/>
+                            <field name="out_qty"/>
+                            <field name="qty" sum="Good"/>
+                            <field name="reject_qty" sum="Damaged"/>
+                        </list>
+                    </field>
+                    <field name="note" placeholder="Remarks…"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_gp_subcontract_receipts" model="ir.actions.act_window">
+        <field name="name">Return Challans</field>
+        <field name="res_model">gp.subcontract.receipt</field>
+        <field name="view_mode">list,form</field>
+        <field name="path">subcontract-returns</field>
+    </record>
+</odoo>

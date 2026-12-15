@@ -327,7 +327,8 @@ class TpTechpack(models.Model):
     def _template_commands(self, garment):
         return {
             'operation_ids': [Command.create({
-                'sequence': op.sequence, 'section': op.section, 'name': op.name, 'machine_id': op.machine_id.id,
+                'sequence': op.sequence, 'section': op.section, 'name': op.name, 'name_bn': op.name_bn,
+                'machine_id': op.machine_id.id,
                 'seam': op.seam, 'spi': op.spi, 'smv': op.smv,
             }) for op in garment.operation_ids],
             'bom_ids': [Command.create({

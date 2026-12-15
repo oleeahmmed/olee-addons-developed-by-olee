@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Commercial app. The sidebar of Modern Theme draws it from these menus
+         (static/src/js/sidebar/sidebar.js); Reporting and Configuration go to the top bar. -->
+    <menuitem id="menu_root" name="Commercial" sequence="46" action="action_export_lcs"
+              web_icon="commercial_modern,static/description/icon.png"
+              groups="commercial_modern.group_commercial_user"/>
+
+    <menuitem id="menu_export" name="Export" parent="menu_root" sequence="1"/>
+    <menuitem id="menu_export_lcs" name="Export LCs &amp; Contracts" parent="menu_export" action="action_export_lcs" sequence="1"/>
+    <menuitem id="menu_shipments" name="Export Invoices" parent="menu_export" action="action_shipments" sequence="2"/>
+    <menuitem id="menu_incentives" name="Cash Incentive" parent="menu_export" action="action_incentives" sequence="3"/>
+
+    <menuitem id="menu_import" name="Import (Back-to-Back)" parent="menu_root" sequence="2"/>
+    <menuitem id="menu_pis" name="Proforma Invoices" parent="menu_import" action="action_pis" sequence="1"/>
+    <menuitem id="menu_btb_lcs" name="Back-to-Back LCs" parent="menu_import" action="action_btb_lcs" sequence="2"/>
+    <menuitem id="menu_uds" name="UD / UP" parent="menu_import" action="action_uds" sequence="3"/>
+
+    <menuitem id="menu_reporting" name="Reporting" parent="menu_root" sequence="80"/>
+    <menuitem id="menu_report_lc" name="LC Position" parent="menu_reporting" action="action_report_lc_position" sequence="1"/>
+    <menuitem id="menu_report_btb" name="BTB Maturity" parent="menu_reporting" action="action_report_btb_maturity" sequence="2"/>
+    <menuitem id="menu_report_exports" name="Export Analysis" parent="menu_reporting" action="action_report_exports" sequence="3"/>
+
+    <menuitem id="menu_config" name="Configuration" parent="menu_root" sequence="90" groups="commercial_modern.group_commercial_manager"/>
+    <menuitem id="menu_settings" name="Settings" parent="menu_config" action="action_cm_settings" sequence="1"/>
+    <menuitem id="menu_ports" name="Ports" parent="menu_config" action="action_cm_port" sequence="2"/>
+    <menuitem id="menu_banks" name="Banks" parent="menu_config" action="base.action_res_bank_form" sequence="3"/>
+</odoo>

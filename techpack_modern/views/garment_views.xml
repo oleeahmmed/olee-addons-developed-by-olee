@@ -1,0 +1,394 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Garment layer on Odoo's own forms: only with the Tech Pack app installed, so the generic
+         Modern Sales / Purchase / Inventory addons stay usable for any business. -->
+
+    <!-- ============================================================ product -->
+    <record id="product_template_form_garment" model="ir.ui.view">
+        <field name="name">product.template.form.garment</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='general_information']" position="after">
+                <page string="Garment" name="garment">
+                    <group>
+                        <group string="Item">
+                            <field name="tp_item_type"/>
+                            <field name="hs_code"/>
+                            <field name="tp_origin_country_id"/>
+                            <field name="tp_buyer_id" invisible="tp_item_type not in ('finished', 'fabric', 'trims', 'accessories', 'packing')"/>
+                        </group>
+                        <group string="Style" invisible="tp_item_type != 'finished'">
+                            <field name="tp_techpack_id"/>
+                            <field name="tp_season_id"/>
+                            <field name="tp_brand"/>
+                            <field name="tp_smv" invisible="not tp_techpack_id"/>
+                            <field name="tp_currency_id" invisible="1"/>
+                            <field name="tp_fob_pc" invisible="not tp_techpack_id"/>
+                            <field name="tp_care_code"/>
+                        </group>
+                        <group string="Fabric" invisible="tp_item_type not in ('fabric', 'finished')">
+                            <field name="tp_fabric_kind"/>
+                            <field name="tp_composition"/>
+                            <field name="tp_construction" invisible="tp_item_type != 'fabric'"/>
+                            <field name="tp_gsm" invisible="tp_item_type != 'fabric'"/>
+                            <field name="tp_width" invisible="tp_item_type != 'fabric'"/>
+                            <field name="tp_color" invisible="tp_item_type != 'fabric'"/>
+                            <label for="tp_shrinkage_length" string="Shrinkage L × W %" invisible="tp_item_type != 'fabric'"/>
+                            <div class="o_row" invisible="tp_item_type != 'fabric'">
+                                <field name="tp_shrinkage_length"/> × <field name="tp_shrinkage_width"/>
+                            </div>
+                        </group>
+                        <group string="Yarn" invisible="tp_item_type != 'yarn'">
+                            <field name="tp_yarn_count"/>
+                            <field name="tp_yarn_type"/>
+                            <field name="tp_composition"/>
+                            <div class="text-muted small" colspan="2">Track yarn lots with Inventory ▸ Lots / Serial Numbers.</div>
+                        </group>
+                        <group string="Trims" invisible="tp_item_type not in ('trims', 'accessories', 'packing')">
+                            <field name="tp_trim_type"/>
+                            <field name="tp_trim_size"/>
+                            <field name="tp_color"/>
+                            <field name="tp_nominated_supplier_id"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="product_template_search_garment" model="ir.ui.view">
+        <field name="name">product.template.search.garment</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_search_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="tp_techpack_id"/>
+                <field name="tp_buyer_id"/>
+                <separator/>
+                <filter name="tp_finished" string="Garments" domain="[('tp_item_type', '=', 'finished')]"/>
+                <filter name="tp_fabric" string="Fabric" domain="[('tp_item_type', '=', 'fabric')]"/>
+                <filter name="tp_yarn" string="Yarn" domain="[('tp_item_type', '=', 'yarn')]"/>
+                <filter name="tp_trims" string="Trims &amp; Accessories" domain="[('tp_item_type', 'in', ('trims', 'accessories', 'packing'))]"/>
+                <group>
+                    <filter name="group_tp_item_type" string="Garment Item Type" context="{'group_by': 'tp_item_type'}"/>
+                    <filter name="group_tp_buyer" string="Buyer" context="{'group_by': 'tp_buyer_id'}"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ============================================================ partner -->
+    <record id="view_partner_form_garment" model="ir.ui.view">
+        <field name="name">res.partner.form.garment</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='sales_purchases']" position="after">
+                <page string="Garment" name="garment">
+                    <group>
+                        <group>
+                            <field name="tp_partner_role"/>
+                            <field name="tp_bin"/>
+                            <field name="tp_tin"/>
+                        </group>
+                    </group>
+                    <group invisible="tp_partner_role not in ('buyer', 'buying_house')">
+                        <group string="Buyer">
+                            <field name="tp_buyer_code"/>
+                            <field name="tp_brands"/>
+                            <field name="tp_payment_mode"/>
+                            <field name="tp_payment_days" invisible="tp_payment_mode in ('lc_sight', 'tt_advance', 'dp', False)"/>
+                            <field name="tp_aql_standard_id"/>
+                        </group>
+                        <group string="Agent &amp; Parties">
+                            <field name="tp_agent_id"/>
+                            <field name="tp_commission_pct"/>
+                            <field name="tp_consignee_ids" widget="many2many_tags"/>
+                            <field name="tp_notify_party_ids" widget="many2many_tags"/>
+                        </group>
+                    </group>
+                    <group invisible="tp_partner_role not in ('supplier', 'subcontractor')">
+                        <group string="Supplier">
+                            <field name="tp_supply_category"/>
+                            <field name="tp_nominated_by_ids" widget="many2many_tags"/>
+                            <field name="tp_lead_days"/>
+                            <field name="tp_rating" widget="priority"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_res_partner_filter_garment" model="ir.ui.view">
+        <field name="name">res.partner.search.garment</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_res_partner_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="tp_buyer_code"/>
+                <separator/>
+                <filter name="tp_buyers" string="Garment Buyers" domain="[('tp_partner_role', 'in', ('buyer', 'buying_house'))]"/>
+                <filter name="tp_suppliers" string="Garment Suppliers" domain="[('tp_partner_role', 'in', ('supplier', 'subcontractor'))]"/>
+                <group>
+                    <filter name="group_tp_role" string="Garment Role" context="{'group_by': 'tp_partner_role'}"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ============================================================ sales order -->
+    <record id="view_order_form_garment" model="ir.ui.view">
+        <field name="name">sale.order.form.garment</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_tp_load_breakdown" type="object" string="Lines from Tech Pack"
+                        invisible="not techpack_count or state not in ('draft', 'sent')"
+                        groups="techpack_modern.group_techpack_user"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_tp_view_bookings" type="object" class="oe_stat_button" icon="fa-cubes"
+                        invisible="not tp_is_garment" groups="techpack_modern.group_techpack_user">
+                    <div class="o_stat_info"><span class="o_stat_text">Bookings</span></div>
+                </button>
+            </xpath>
+            <xpath expr="//page[@name='other_information']" position="before">
+                <page string="Garment Order" name="garment">
+                    <field name="tp_is_garment" invisible="1"/>
+                    <group>
+                        <group string="Order">
+                            <field name="tp_job_no" invisible="not tp_job_no"/>
+                            <field name="client_order_ref" string="Buyer PO No."/>
+                            <field name="tp_order_status"/>
+                            <field name="tp_season_id"/>
+                            <field name="tp_merchandiser_id"/>
+                            <field name="tp_tolerance_pct"/>
+                        </group>
+                        <group string="Shipment">
+                            <field name="tp_ex_factory_date"/>
+                            <field name="tp_ship_mode"/>
+                            <field name="tp_port_of_loading"/>
+                            <field name="tp_destination_country_id"/>
+                            <field name="tp_final_destination"/>
+                        </group>
+                        <group string="Agent">
+                            <field name="tp_agent_id"/>
+                            <field name="tp_commission_pct"/>
+                            <field name="tp_commission_amount"/>
+                        </group>
+                        <group string="Status" invisible="state != 'sale'">
+                            <field name="tp_garment_qty"/>
+                            <field name="tp_produced_qty"/>
+                            <field name="tp_delivered_qty"/>
+                            <field name="tp_shipped_pct" widget="progressbar"/>
+                        </group>
+                    </group>
+                    <div class="o_horizontal_separator mt-3 mb-2 text-uppercase fw-bold small"
+                         invisible="not tp_matrix_html">Colour × size</div>
+                    <field name="tp_matrix_html" nolabel="1" invisible="not tp_matrix_html"/>
+                    <div class="o_horizontal_separator mt-3 mb-2 text-uppercase fw-bold small">Shipment schedule</div>
+                    <field name="tp_schedule_ids">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="name"/>
+                            <field name="ex_factory_date"/>
+                            <field name="ship_mode"/>
+                            <field name="destination_country_id"/>
+                            <field name="qty" sum="Total"/>
+                            <field name="shipped"/>
+                            <field name="note" optional="hide"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='product_uom_qty']" position="before">
+                <field name="tp_style_no" optional="show" groups="techpack_modern.group_techpack_user"/>
+                <field name="tp_colorway_id" optional="show" options="{'no_open': True}"
+                       groups="techpack_modern.group_techpack_user"/>
+                <field name="tp_size_id" optional="show" options="{'no_open': True}"
+                       groups="techpack_modern.group_techpack_user"/>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='price_unit']" position="after">
+                <field name="tp_currency_id" column_invisible="1"/>
+                <field name="tp_fob_pc" optional="hide" groups="techpack_modern.group_techpack_user"/>
+                <field name="tp_cm_dz" optional="hide" groups="techpack_modern.group_techpack_user"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_sales_order_filter_garment" model="ir.ui.view">
+        <field name="name">sale.order.search.garment</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_sales_order_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="tp_job_no"/>
+                <field name="techpack_ids" string="Tech Pack"/>
+                <field name="order_line" string="Style No." filter_domain="[('order_line.tp_style_no', 'ilike', self)]"/>
+                <field name="order_line" string="Colour" filter_domain="[('order_line.tp_colorway_id.name', 'ilike', self)]"/>
+                <filter name="tp_projection" string="Projection" domain="[('tp_order_status', '=', 'projection')]"/>
+                <filter name="tp_ex_factory" string="Ex-Factory Date" date="tp_ex_factory_date"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ============================================================ order breakdown (all buyer orders) -->
+    <record id="sale_order_line_view_pivot_garment" model="ir.ui.view">
+        <field name="name">sale.order.line.pivot.garment</field>
+        <field name="model">sale.order.line</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <pivot string="Order Breakdown">
+                <field name="tp_style_no" type="row"/>
+                <field name="tp_colorway_id" type="row"/>
+                <field name="tp_size_id" type="col"/>
+                <field name="product_uom_qty" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="sale_order_line_view_list_garment" model="ir.ui.view">
+        <field name="name">sale.order.line.list.garment</field>
+        <field name="model">sale.order.line</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="order_id"/>
+                <field name="order_partner_id" string="Buyer"/>
+                <field name="tp_style_no"/>
+                <field name="tp_colorway_id"/>
+                <field name="tp_size_id"/>
+                <field name="product_uom_qty" string="Qty" sum="Qty"/>
+                <field name="qty_delivered" sum="Shipped" optional="show"/>
+                <field name="price_unit" optional="show"/>
+                <field name="price_subtotal" sum="Value" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="state" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="sale_order_line_view_search_garment" model="ir.ui.view">
+        <field name="name">sale.order.line.search.garment</field>
+        <field name="model">sale.order.line</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="tp_style_no"/>
+                <field name="tp_colorway_id"/>
+                <field name="tp_size_id"/>
+                <field name="order_id"/>
+                <field name="order_partner_id" string="Buyer"/>
+                <filter string="Confirmed" name="confirmed" domain="[('state', '=', 'sale')]"/>
+                <group>
+                    <filter string="Style" name="group_style" context="{'group_by': 'tp_style_no'}"/>
+                    <filter string="Colour" name="group_colour" context="{'group_by': 'tp_colorway_id'}"/>
+                    <filter string="Size" name="group_size" context="{'group_by': 'tp_size_id'}"/>
+                    <filter string="Buyer" name="group_buyer" context="{'group_by': 'order_partner_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_tp_order_breakdown" model="ir.actions.act_window">
+        <field name="name">Order Breakdown</field>
+        <field name="res_model">sale.order.line</field>
+        <field name="view_mode">pivot,list</field>
+        <field name="path">order-breakdown</field>
+        <field name="domain">[('tp_techpack_id', '!=', False), ('display_type', '=', False)]</field>
+        <field name="context">{'search_default_confirmed': 1}</field>
+        <field name="search_view_id" ref="sale_order_line_view_search_garment"/>
+        <field name="view_ids" eval="[Command.clear(),
+            Command.create({'view_mode': 'pivot', 'view_id': ref('sale_order_line_view_pivot_garment')}),
+            Command.create({'view_mode': 'list', 'view_id': ref('sale_order_line_view_list_garment')})]"/>
+    </record>
+
+    <!-- ============================================================ purchase order -->
+    <record id="purchase_order_form_garment" model="ir.ui.view">
+        <field name="name">purchase.order.form.garment</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_tp_view_booking" type="object" class="oe_stat_button" icon="fa-cubes"
+                        invisible="not tp_booking_id">
+                    <div class="o_stat_info"><span class="o_stat_text">Booking</span></div>
+                </button>
+            </xpath>
+            <xpath expr="//page[@name='purchase_delivery_invoice']" position="before">
+                <page string="Garment" name="garment">
+                    <group>
+                        <group>
+                            <field name="tp_booking_id"/>
+                            <field name="tp_booking_type"/>
+                            <field name="tp_booking_kind"/>
+                            <field name="tp_inhouse_date"/>
+                        </group>
+                        <group>
+                            <field name="tp_techpack_ids" widget="many2many_tags"/>
+                            <field name="tp_sale_order_ids" widget="many2many_tags"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='product_qty']" position="before">
+                <field name="tp_color" optional="show"/>
+                <field name="tp_size" optional="hide"/>
+                <field name="tp_gsm" optional="hide"/>
+                <field name="tp_width" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="purchase_order_search_garment" model="ir.ui.view">
+        <field name="name">purchase.order.search.garment</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_view_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="tp_techpack_ids" string="Style"/>
+                <field name="tp_booking_id"/>
+                <group>
+                    <filter name="group_tp_booking_type" string="Booking Type" context="{'group_by': 'tp_booking_type'}"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ============================================================ tech pack: ERP buttons -->
+    <record id="tp_techpack_view_form_erp" model="ir.ui.view">
+        <field name="name">tp.techpack.form.erp</field>
+        <field name="model">tp.techpack</field>
+        <field name="inherit_id" ref="techpack_modern.tp_techpack_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_print']" position="before">
+                <button name="action_create_bom" type="object" string="Bill of Materials"
+                        invisible="state in ('superseded', 'cancel') or not bom_ids"
+                        groups="mrp.group_mrp_user"/>
+                <button name="action_generate_bookings" type="object" string="Book Materials"
+                        invisible="state not in ('approved', 'production') or not bom_ids"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_variants" type="object" class="oe_stat_button" icon="fa-th"
+                        invisible="not product_tmpl_id">
+                    <field name="variant_count" widget="statinfo" string="Variants"/>
+                </button>
+                <button name="action_view_bom" type="object" class="oe_stat_button" icon="fa-sitemap"
+                        invisible="not mrp_bom_id" groups="mrp.group_mrp_user">
+                    <div class="o_stat_info"><span class="o_stat_text">BoM</span></div>
+                </button>
+                <button name="action_view_bookings" type="object" class="oe_stat_button" icon="fa-cubes"
+                        invisible="not booking_count">
+                    <field name="booking_count" widget="statinfo" string="Bookings"/>
+                </button>
+                <button name="action_view_material_status" type="object" class="oe_stat_button" icon="fa-tasks"
+                        invisible="not booking_count">
+                    <div class="o_stat_info"><span class="o_stat_text">Material Status</span></div>
+                </button>
+            </xpath>
+            <xpath expr="//field[@name='product_tmpl_id']" position="after">
+                <field name="mrp_bom_id" invisible="not mrp_bom_id"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

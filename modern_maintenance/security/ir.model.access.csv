@@ -1,3 +1,6 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_mx_problem_user,mx.problem.user,model_mx_problem,base.group_user,1,0,0,0
 access_mx_problem_manager,mx.problem.manager,model_mx_problem,maintenance.group_equipment_manager,1,1,1,1
+access_mx_part_line_user,mx.part.line user,model_mx_part_line,base.group_user,1,1,1,1
+access_mx_needle_user,mx.needle user,model_mx_needle,base.group_user,1,1,1,0
+access_mx_needle_manager,mx.needle manager,model_mx_needle,maintenance.group_equipment_manager,1,1,1,1

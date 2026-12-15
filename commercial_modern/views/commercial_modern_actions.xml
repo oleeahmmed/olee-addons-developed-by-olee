@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Modern pages (modern_theme app kit): header + summary tiles over Odoo's own views -->
+    <record id="action_export_lcs" model="ir.actions.client">
+        <field name="name">Export LCs</field>
+        <field name="tag">commercial_modern.export_lcs</field>
+        <field name="path">export-lcs</field>
+    </record>
+    <record id="action_shipments" model="ir.actions.client">
+        <field name="name">Export Invoices</field>
+        <field name="tag">commercial_modern.shipments</field>
+        <field name="path">export-invoices</field>
+    </record>
+    <record id="action_incentives" model="ir.actions.client">
+        <field name="name">Cash Incentive</field>
+        <field name="tag">commercial_modern.incentives</field>
+        <field name="path">cash-incentive</field>
+    </record>
+    <record id="action_pis" model="ir.actions.client">
+        <field name="name">Proforma Invoices</field>
+        <field name="tag">commercial_modern.pis</field>
+        <field name="path">proforma-invoices</field>
+    </record>
+    <record id="action_btb_lcs" model="ir.actions.client">
+        <field name="name">Back-to-Back LCs</field>
+        <field name="tag">commercial_modern.btb_lcs</field>
+        <field name="path">btb-lcs</field>
+    </record>
+    <record id="action_uds" model="ir.actions.client">
+        <field name="name">UD / UP</field>
+        <field name="tag">commercial_modern.uds</field>
+        <field name="path">ud-up</field>
+    </record>
+
+    <!-- Reporting -->
+    <record id="action_report_lc_position" model="ir.actions.act_window">
+        <field name="name">LC Position</field>
+        <field name="res_model">cm.export.lc</field>
+        <field name="view_mode">pivot,graph,list,form</field>
+        <field name="context">{'search_default_running': 1}</field>
+    </record>
+    <record id="action_report_btb_maturity" model="ir.actions.act_window">
+        <field name="name">BTB Maturity</field>
+        <field name="res_model">cm.btb.lc</field>
+        <field name="view_mode">pivot,list,form</field>
+        <field name="context">{'search_default_accepted': 1}</field>
+    </record>
+    <record id="action_report_exports" model="ir.actions.act_window">
+        <field name="name">Export Analysis</field>
+        <field name="res_model">cm.export.invoice</field>
+        <field name="view_mode">pivot,graph,list,form</field>
+        <field name="domain">[('state', '!=', 'cancel')]</field>
+    </record>
+</odoo>

@@ -1,0 +1,25 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_gp_requisition_user,gp_requisition user,model_gp_requisition,group_production_user,1,1,1,1
+access_gp_requisition_line_user,gp_requisition_line user,model_gp_requisition_line,group_production_user,1,1,1,1
+access_gp_cutting_user,gp_cutting user,model_gp_cutting,group_production_user,1,1,1,1
+access_gp_cutting_ratio_user,gp_cutting_ratio user,model_gp_cutting_ratio,group_production_user,1,1,1,1
+access_gp_cutting_lay_user,gp_cutting_lay user,model_gp_cutting_lay,group_production_user,1,1,1,1
+access_gp_bundle_user,gp_bundle user,model_gp_bundle,group_production_user,1,1,1,1
+access_gp_line_plan_user,gp_line_plan user,model_gp_line_plan,group_production_user,1,1,1,1
+access_gp_sewing_board_user,gp_sewing_board user,model_gp_sewing_board,group_production_user,1,1,1,0
+access_gp_sewing_board_manager,gp_sewing_board manager,model_gp_sewing_board,group_production_manager,1,1,1,1
+access_gp_sewing_hour_user,gp_sewing_hour user,model_gp_sewing_hour,group_production_user,1,1,1,0
+access_gp_sewing_hour_manager,gp_sewing_hour manager,model_gp_sewing_hour,group_production_manager,1,1,1,1
+access_gp_sewing_output_user,gp_sewing_output user,model_gp_sewing_output,group_production_user,1,1,1,1
+access_qm_line_production_user,qm_line production user,quality_modern.model_qm_line,group_production_user,1,0,0,0
+access_qm_line_production_manager,qm_line production manager,quality_modern.model_qm_line,group_production_manager,1,1,1,0
+access_gp_finishing_entry_user,gp_finishing_entry user,model_gp_finishing_entry,group_production_user,1,1,1,1
+access_gp_packing_list_user,gp_packing_list user,model_gp_packing_list,group_production_user,1,1,1,0
+access_gp_packing_list_manager,gp_packing_list manager,model_gp_packing_list,group_production_manager,1,1,1,1
+access_gp_carton_user,gp_carton user,model_gp_carton,group_production_user,1,1,1,1
+access_gp_carton_line_user,gp_carton_line user,model_gp_carton_line,group_production_user,1,1,1,1
+access_gp_dpr_user,gp_dpr user,model_gp_dpr,group_production_user,1,1,1,1
+access_gp_subcontract_user,gp_subcontract user,model_gp_subcontract,group_production_user,1,1,1,1
+access_gp_subcontract_line_user,gp_subcontract_line user,model_gp_subcontract_line,group_production_user,1,1,1,1
+access_gp_subcontract_receipt_user,gp_subcontract_receipt user,model_gp_subcontract_receipt,group_production_user,1,1,1,1
+access_gp_subcontract_receipt_line_user,gp_subcontract_receipt_line user,model_gp_subcontract_receipt_line,group_production_user,1,1,1,1

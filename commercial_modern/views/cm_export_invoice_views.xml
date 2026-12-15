@@ -1,0 +1,356 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="cm_export_invoice_view_list" model="ir.ui.view">
+        <field name="name">cm.export.invoice.list</field>
+        <field name="model">cm.export.invoice</field>
+        <field name="arch" type="xml">
+            <list string="Export Invoices" sample="1">
+                <field name="name"/>
+                <field name="invoice_date"/>
+                <field name="partner_id"/>
+                <field name="export_lc_id" optional="show"/>
+                <field name="exp_no" optional="show"/>
+                <field name="bl_no" optional="show"/>
+                <field name="ship_mode" optional="hide"/>
+                <field name="etd" optional="hide"/>
+                <field name="total_qty" sum="Total" optional="show"/>
+                <field name="total_cartons" sum="Total" optional="hide"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="amount_total" sum="Total"/>
+                <field name="maturity_date" optional="show"/>
+                <field name="realized_amount" sum="Total" optional="show"/>
+                <field name="short_realized" sum="Total" optional="hide"/>
+                <field name="overdue" column_invisible="1"/>
+                <field name="state" widget="badge" decoration-success="state == 'realized'" decoration-info="state in ('shipped', 'submitted')"
+                       decoration-warning="state == 'accepted'" decoration-muted="state == 'cancel'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="cm_export_invoice_view_kanban" model="ir.ui.view">
+        <field name="name">cm.export.invoice.kanban</field>
+        <field name="model">cm.export.invoice</field>
+        <field name="arch" type="xml">
+            <kanban sample="1" default_group_by="state" quick_create="false">
+                <field name="currency_id"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field name="name" class="fw-bold"/>
+                            <field name="ship_mode" class="small text-muted"/>
+                        </div>
+                        <field name="partner_id" class="small"/>
+                        <div class="small text-muted">EXP <field name="exp_no"/> · B/L <field name="bl_no"/></div>
+                        <div class="d-flex justify-content-between mt-1">
+                            <field name="amount_total" widget="monetary" class="fw-bold"/>
+                            <span class="small"><field name="total_qty"/> pcs</span>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="cm_export_invoice_view_search" model="ir.ui.view">
+        <field name="name">cm.export.invoice.search</field>
+        <field name="model">cm.export.invoice</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', '|', ('name', 'ilike', self), ('exp_no', 'ilike', self), ('bl_no', 'ilike', self)]"
+                       string="Invoice / EXP / B/L"/>
+                <field name="partner_id"/>
+                <field name="export_lc_id"/>
+                <field name="sale_order_ids" string="Buyer Order"/>
+                <field name="vessel"/>
+                <field name="container_no"/>
+                <filter name="to_ship" string="To Ship" domain="[('state', '=', 'draft')]"/>
+                <filter name="to_submit" string="Docs to Submit" domain="[('state', '=', 'shipped')]"/>
+                <filter name="at_bank" string="At Bank" domain="[('state', 'in', ('submitted', 'accepted'))]"/>
+                <filter name="realized" string="Realized" domain="[('state', '=', 'realized')]"/>
+                <filter name="discrepant" string="Discrepant" domain="[('discrepancy', '=', True)]"/>
+                <filter name="no_claim" string="No Incentive Claim" domain="[('state', '=', 'realized'), ('incentive_claim_id', '=', False)]"/>
+                <separator/>
+                <filter name="invoice_date" string="Invoice Date" date="invoice_date"/>
+                <filter name="maturity" string="Maturity Date" date="maturity_date"/>
+                <group>
+                    <filter name="group_buyer" string="Buyer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_lc" string="Export LC" context="{'group_by': 'export_lc_id'}"/>
+                    <filter name="group_mode" string="Ship Mode" context="{'group_by': 'ship_mode'}"/>
+                    <filter name="group_country" string="Destination" context="{'group_by': 'destination_country_id'}"/>
+                    <filter name="group_month" string="Invoice Month" context="{'group_by': 'invoice_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="cm_export_invoice_view_form" model="ir.ui.view">
+        <field name="name">cm.export.invoice.form</field>
+        <field name="model">cm.export.invoice</field>
+        <field name="arch" type="xml">
+            <form string="Export Invoice">
+                <header>
+                    <button name="action_load_orders" type="object" string="Load from Orders" invisible="state != 'draft'"
+                            confirm="Replace the goods with what is still to ship on the buyer orders?"/>
+                    <button name="action_ship" type="object" string="Shipped" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_submit" type="object" string="Docs Submitted to Bank" class="btn-primary" invisible="state != 'shipped'"/>
+                    <button name="action_accept" type="object" string="Accepted by Buyer's Bank" class="btn-primary" invisible="state != 'submitted'"/>
+                    <button name="action_realize" type="object" string="Proceeds Realized" class="btn-primary" invisible="state != 'accepted'"/>
+                    <button name="action_print_invoice" type="object" string="Commercial Invoice" icon="fa-print"/>
+                    <button name="action_print_packing" type="object" string="Packing List" icon="fa-print"/>
+                    <button name="action_create_move" type="object" string="Customer Invoice"
+                            invisible="account_move_id or state in ('draft', 'cancel')" groups="account.group_account_invoice"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state in ('realized', 'cancel')"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'cancel'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,shipped,submitted,accepted,realized"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_move" type="object" class="oe_stat_button" icon="fa-file-text-o"
+                                invisible="not account_move_id">
+                            <div class="o_stat_info"><span class="o_stat_text">Customer Invoice</span></div>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Buyer">
+                            <field name="partner_id" options="{'no_quick_create': True}"/>
+                            <field name="consignee_id"/>
+                            <field name="notify_party_id"/>
+                            <field name="export_lc_id" options="{'no_create': True}"/>
+                            <field name="sale_order_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                        </group>
+                        <group string="Invoice">
+                            <field name="invoice_date"/>
+                            <field name="currency_id" options="{'no_create': True}"/>
+                            <field name="incoterm_id"/>
+                            <field name="amount_total"/>
+                            <field name="user_id"/>
+                            <field name="account_move_id" invisible="1"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Goods &amp; Packing" name="goods">
+                            <field name="line_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="product_id" optional="show"/>
+                                    <field name="name"/>
+                                    <field name="buyer_po" optional="show"/>
+                                    <field name="style_no" optional="show"/>
+                                    <field name="hs_code" optional="show"/>
+                                    <field name="quantity" sum="Total"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="price_unit"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="carton_from" optional="show"/>
+                                    <field name="carton_to" optional="show"/>
+                                    <field name="cartons" sum="Total"/>
+                                    <field name="net_weight" sum="Total" optional="show"/>
+                                    <field name="gross_weight" sum="Total" optional="show"/>
+                                    <field name="cbm" sum="Total" optional="hide"/>
+                                    <field name="sale_line_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                            <group class="oe_subtotal_footer">
+                                <field name="total_qty"/>
+                                <field name="total_cartons"/>
+                                <field name="net_weight"/>
+                                <field name="gross_weight"/>
+                                <field name="cbm"/>
+                            </group>
+                        </page>
+                        <page string="EXP &amp; Shipment" name="shipment">
+                            <group>
+                                <group string="EXP &amp; Customs">
+                                    <field name="exp_no"/>
+                                    <field name="exp_date"/>
+                                    <field name="sb_no"/>
+                                    <field name="sb_date"/>
+                                    <field name="cnf_agent_id"/>
+                                </group>
+                                <group string="Transport">
+                                    <field name="ship_mode"/>
+                                    <field name="forwarder_id"/>
+                                    <field name="vessel"/>
+                                    <field name="voyage"/>
+                                    <field name="container_kind"/>
+                                    <field name="container_no"/>
+                                    <field name="seal_no"/>
+                                </group>
+                                <group string="Route">
+                                    <field name="port_of_loading_id"/>
+                                    <field name="port_of_discharge"/>
+                                    <field name="destination_country_id"/>
+                                    <field name="ex_factory_date"/>
+                                    <field name="etd"/>
+                                    <field name="eta"/>
+                                </group>
+                                <group string="B/L &amp; Origin">
+                                    <field name="bl_no"/>
+                                    <field name="bl_date"/>
+                                    <field name="coo_type"/>
+                                    <field name="coo_no"/>
+                                    <field name="coo_date"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Bank &amp; Realization" name="bank">
+                            <group>
+                                <group string="Document Submission">
+                                    <field name="submission_deadline"/>
+                                    <field name="submission_date"/>
+                                    <field name="submission_kind"/>
+                                    <field name="bank_ref"/>
+                                    <field name="acceptance_date"/>
+                                    <field name="maturity_date"/>
+                                    <field name="discrepancy"/>
+                                    <field name="discrepancy_fee" invisible="not discrepancy"/>
+                                    <field name="discrepancy_note" invisible="not discrepancy"/>
+                                </group>
+                                <group string="Realization">
+                                    <field name="realized_date"/>
+                                    <field name="realized_amount"/>
+                                    <field name="deduction_amount"/>
+                                    <field name="short_realized" decoration-danger="short_realized &gt; 0"/>
+                                    <field name="exchange_rate"/>
+                                    <field name="company_currency_id" invisible="1"/>
+                                    <field name="realized_bdt"/>
+                                    <field name="incentive_claim_id"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="cm_export_invoice_view_pivot" model="ir.ui.view">
+        <field name="name">cm.export.invoice.pivot</field>
+        <field name="model">cm.export.invoice</field>
+        <field name="arch" type="xml">
+            <pivot string="Export Analysis" sample="1">
+                <field name="invoice_date" interval="month" type="col"/>
+                <field name="partner_id" type="row"/>
+                <field name="amount_total" type="measure"/>
+                <field name="realized_amount" type="measure"/>
+                <field name="total_qty" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="cm_export_invoice_view_graph" model="ir.ui.view">
+        <field name="name">cm.export.invoice.graph</field>
+        <field name="model">cm.export.invoice</field>
+        <field name="arch" type="xml">
+            <graph string="Export Analysis" type="bar" sample="1">
+                <field name="invoice_date" interval="month"/>
+                <field name="amount_total" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- ============================================================ cash incentive -->
+    <record id="cm_incentive_claim_view_list" model="ir.ui.view">
+        <field name="name">cm.incentive.claim.list</field>
+        <field name="model">cm.incentive.claim</field>
+        <field name="arch" type="xml">
+            <list string="Cash Incentive Claims" sample="1">
+                <field name="name"/>
+                <field name="claim_date"/>
+                <field name="bank_id" optional="show"/>
+                <field name="invoice_count" string="Invoices"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="company_currency_id" column_invisible="1"/>
+                <field name="eligible_value" sum="Total"/>
+                <field name="rate_pct"/>
+                <field name="claim_amount" sum="Total"/>
+                <field name="claim_bdt" sum="Total" optional="show"/>
+                <field name="received_amount" sum="Total" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'received'" decoration-warning="state in ('submitted', 'audit')"
+                       decoration-danger="state == 'rejected'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="cm_incentive_claim_view_search" model="ir.ui.view">
+        <field name="name">cm.incentive.claim.search</field>
+        <field name="model">cm.incentive.claim</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="invoice_ids" string="Export Invoice"/>
+                <filter name="pending" string="Pending" domain="[('state', 'in', ('submitted', 'audit'))]"/>
+                <filter name="received" string="Received" domain="[('state', '=', 'received')]"/>
+                <filter name="claim_date" string="Claim Date" date="claim_date"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="cm_incentive_claim_view_form" model="ir.ui.view">
+        <field name="name">cm.incentive.claim.form</field>
+        <field name="model">cm.incentive.claim</field>
+        <field name="arch" type="xml">
+            <form string="Cash Incentive Claim">
+                <header>
+                    <button name="action_add_realized" type="object" string="Add Realized Invoices" invisible="state != 'draft'"/>
+                    <button name="action_submit" type="object" string="Submitted to Bank" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_audit" type="object" string="Under Audit" invisible="state != 'submitted'"/>
+                    <button name="action_receive" type="object" string="Received" class="btn-primary" invisible="state not in ('submitted', 'audit')"/>
+                    <button name="action_reject" type="object" string="Rejected" invisible="state not in ('submitted', 'audit')"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'rejected'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,audit,received"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="claim_date"/>
+                            <field name="bank_id"/>
+                            <field name="scheme"/>
+                            <field name="audit_firm"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group>
+                            <field name="currency_id" options="{'no_create': True}"/>
+                            <field name="realized_value"/>
+                            <field name="deduction_value"/>
+                            <field name="eligible_value"/>
+                            <field name="rate_pct"/>
+                            <field name="claim_amount"/>
+                            <field name="exchange_rate"/>
+                            <field name="company_currency_id" invisible="1"/>
+                            <field name="claim_bdt"/>
+                            <field name="received_date"/>
+                            <field name="received_amount"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Export Invoices" name="invoices">
+                            <field name="invoice_ids" readonly="state != 'draft'">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="exp_no"/>
+                                    <field name="partner_id"/>
+                                    <field name="realized_date"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="amount_total" sum="Total"/>
+                                    <field name="realized_amount" sum="Total"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes"><field name="note"/></page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+</odoo>

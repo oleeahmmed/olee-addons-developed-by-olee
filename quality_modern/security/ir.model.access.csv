@@ -56,3 +56,11 @@ access_qm_alert_manager,qm.alert manager,model_qm_alert,group_quality_manager,1,
 access_qm_alert_employee,qm.alert employee,model_qm_alert,base.group_user,1,0,0,0
 access_qm_alert_tag_user,qm.alert.tag user,model_qm_alert_tag,group_quality_user,1,1,1,0
 access_qm_alert_tag_manager,qm.alert.tag manager,model_qm_alert_tag,group_quality_manager,1,1,1,1
+access_qm_metal_check_user,qm.metal.check user,model_qm_metal_check,group_quality_user,1,1,1,0
+access_qm_metal_check_manager,qm.metal.check manager,model_qm_metal_check,group_quality_manager,1,1,1,1
+access_qm_third_party_user,qm.third.party user,model_qm_third_party,group_quality_user,1,1,1,0
+access_qm_third_party_manager,qm.third.party manager,model_qm_third_party,group_quality_manager,1,1,1,1
+access_qm_audit_user,qm.audit user,model_qm_audit,group_quality_user,1,1,1,0
+access_qm_audit_manager,qm.audit manager,model_qm_audit,group_quality_manager,1,1,1,1
+access_qm_audit_finding_user,qm.audit.finding user,model_qm_audit_finding,group_quality_user,1,1,1,0
+access_qm_audit_finding_manager,qm.audit.finding manager,model_qm_audit_finding,group_quality_manager,1,1,1,1

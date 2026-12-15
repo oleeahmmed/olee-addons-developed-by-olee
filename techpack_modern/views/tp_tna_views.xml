@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ================================================================ TNA tasks of all styles -->
+    <record id="tp_tna_line_view_list" model="ir.ui.view">
+        <field name="name">tp.tna.line.list</field>
+        <field name="model">tp.tna.line</field>
+        <field name="arch" type="xml">
+            <list string="Time &amp; Action" editable="bottom" create="0" default_order="planned_date, sequence"
+                  decoration-danger="status == 'late'" decoration-warning="status == 'soon'" decoration-muted="status == 'done'">
+                <field name="techpack_id" readonly="1" optional="show"/>
+                <field name="partner_id" optional="show"/>
+                <field name="name"/>
+                <field name="planned_date"/>
+                <field name="actual_date"/>
+                <field name="delay_days" string="Late (days)" optional="show"/>
+                <field name="status" widget="badge" decoration-success="status == 'done'" decoration-danger="status == 'late'"
+                       decoration-warning="status == 'soon'" decoration-info="status == 'open'"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="note" optional="hide"/>
+                <button name="action_done" type="object" string="Done" icon="fa-check" invisible="actual_date"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="tp_tna_line_view_search" model="ir.ui.view">
+        <field name="name">tp.tna.line.search</field>
+        <field name="model">tp.tna.line</field>
+        <field name="arch" type="xml">
+            <search string="Time &amp; Action">
+                <field name="techpack_id"/>
+                <field name="style_no"/>
+                <field name="partner_id"/>
+                <field name="name"/>
+                <field name="user_id"/>
+                <filter name="mine" string="My Tasks" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="open" string="Open" domain="[('actual_date', '=', False)]"/>
+                <filter name="late" string="Late" domain="[('actual_date', '=', False), ('planned_date', '&lt;', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="week" string="Due in 7 Days"
+                        domain="[('actual_date', '=', False), ('planned_date', '&gt;=', context_today().strftime('%Y-%m-%d')), ('planned_date', '&lt;=', (context_today() + relativedelta(days=7)).strftime('%Y-%m-%d'))]"/>
+                <filter name="done" string="Done" domain="[('actual_date', '!=', False)]"/>
+                <group>
+                    <filter name="group_techpack" string="Style" context="{'group_by': 'techpack_id'}"/>
+                    <filter name="group_partner" string="Buyer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_task" string="Task" context="{'group_by': 'name'}"/>
+                    <filter name="group_user" string="Responsible" context="{'group_by': 'user_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_tp_tna" model="ir.actions.act_window">
+        <field name="name">Time &amp; Action</field>
+        <field name="res_model">tp.tna.line</field>
+        <field name="path">techpack-tna</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_open': 1, 'search_default_group_techpack': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No TNA plan yet</p>
+            <p>Open a tech pack, set its ex-factory date and press <b>Make TNA plan</b> on its TNA tab:
+                every task from order confirmation to ex-factory gets its planned date.</p>
+        </field>
+    </record>
+
+    <!-- ================================================================ standard TNA tasks -->
+    <record id="tp_tna_template_view_list" model="ir.ui.view">
+        <field name="name">tp.tna.template.list</field>
+        <field name="model">tp.tna.template</field>
+        <field name="arch" type="xml">
+            <list string="TNA Tasks" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="days_before"/>
+                <field name="code" optional="hide"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_tp_tna_template" model="ir.actions.act_window">
+        <field name="name">TNA Tasks</field>
+        <field name="res_model">tp.tna.template</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- ================================================================ fabric calculator (dialog) -->
+    <record id="tp_bom_line_view_form_fabric" model="ir.ui.view">
+        <field name="name">tp.bom.line.form.fabric</field>
+        <field name="model">tp.bom.line</field>
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <form string="Fabric" class="o_tp_fabric_calc">
+                <field name="currency_id" invisible="1"/>
+                <div class="o_tp_calc_head">
+                    <div>
+                        <div class="o_tp_calc_name"><field name="name" readonly="1" class="d-inline"/></div>
+                        <div class="text-muted small"><field name="construction" readonly="1" class="d-inline"/> · <field name="composition" readonly="1" class="d-inline"/></div>
+                    </div>
+                    <div class="o_tp_calc_result">
+                        <span>Consumption</span>
+                        <b><field name="consumption" class="d-inline" readonly="1"/></b>
+                        <small><field name="cons_basis" readonly="1" class="d-inline"/></small>
+                    </div>
+                </div>
+                <group>
+                    <group string="1 · Fabric needed (knit)">
+                        <field name="gsm"/>
+                        <field name="cons_length"/>
+                        <field name="cons_width"/>
+                        <div colspan="2" class="text-muted small">
+                            kg / dozen = length × width × 2 × GSM × 12 ÷ 10,000,000
+                        </div>
+                        <button name="action_fabric_from_spec" type="object" string="Take from spec sheet" icon="fa-arrows-h"
+                                class="btn-secondary" colspan="2"/>
+                        <field name="wastage"/>
+                    </group>
+                    <group string="2 · Price per kg">
+                        <field name="yarn_price"/>
+                        <field name="knit_charge"/>
+                        <field name="dye_charge"/>
+                        <field name="finish_charge"/>
+                        <field name="unit_price" string="Fabric price / kg"/>
+                        <field name="cost_dozen" string="Fabric cost / dozen"/>
+                    </group>
+                </group>
+                <div class="text-muted small">
+                    "Take from spec sheet" uses body length + sleeve length and the chest of the average size of the
+                    order (from the colour / size breakdown), with 6 cm and 4 cm allowance for hems and seams.
+                </div>
+            </form>
+        </field>
+    </record>
+</odoo>

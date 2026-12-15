@@ -1,0 +1,478 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ====================================================== metal detection -->
+    <record id="qm_metal_check_view_list" model="ir.ui.view">
+        <field name="name">qm.metal.check.list</field>
+        <field name="model">qm.metal.check</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="result == 'fail'" decoration-warning="result == 'hold'">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="detector" optional="show"/>
+                <field name="line_id" optional="show"/>
+                <field name="partner_id" optional="show"/>
+                <field name="style_ref" optional="show"/>
+                <field name="plan_id" optional="hide"/>
+                <field name="checked_qty" sum="Passed"/>
+                <field name="detected_qty" sum="Detected"/>
+                <field name="found_qty" sum="Found" optional="show"/>
+                <field name="user_id" optional="hide" widget="many2one_avatar_user"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="result" widget="badge" decoration-success="result == 'pass'"
+                       decoration-warning="result == 'hold'" decoration-danger="result == 'fail'"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="qm_metal_check_view_form" model="ir.ui.view">
+        <field name="name">qm.metal.check.form</field>
+        <field name="model">qm.metal.check</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_done" type="object" string="Done" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_draft" type="object" string="Back to Draft" invisible="state != 'done'"
+                            groups="quality_modern.group_quality_manager"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_alert" type="object" class="oe_stat_button" icon="fa-bell"
+                                invisible="not alert_id" string="Alert"/>
+                    </div>
+                    <div class="alert alert-danger" role="alert" invisible="result != 'fail'">
+                        Calibration failed: every garment passed since the last good check goes through again.
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="result != 'hold'">
+                        Metal detected and not found yet: keep those garments on hold.
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Check">
+                            <field name="date" readonly="state == 'done'"/>
+                            <field name="detector" placeholder="e.g. Hashima HN-870 #2" readonly="state == 'done'"/>
+                            <field name="sensitivity" readonly="state == 'done'"/>
+                            <field name="line_id" readonly="state == 'done'"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="alert_id" invisible="1"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Order">
+                            <field name="plan_id" readonly="state == 'done'"/>
+                            <field name="partner_id" readonly="state == 'done'"/>
+                            <field name="style_ref" readonly="state == 'done'"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Calibration (test pieces)">
+                            <label for="cal_fe"/>
+                            <div class="o_row">
+                                <field name="cal_fe_size" readonly="state == 'done'"/>
+                                <field name="cal_fe" widget="radio" options="{'horizontal': true}" readonly="state == 'done'"/>
+                            </div>
+                            <label for="cal_nfe"/>
+                            <div class="o_row">
+                                <field name="cal_nfe_size" readonly="state == 'done'"/>
+                                <field name="cal_nfe" widget="radio" options="{'horizontal': true}" readonly="state == 'done'"/>
+                            </div>
+                            <label for="cal_sus"/>
+                            <div class="o_row">
+                                <field name="cal_sus_size" readonly="state == 'done'"/>
+                                <field name="cal_sus" widget="radio" options="{'horizontal': true}" readonly="state == 'done'"/>
+                            </div>
+                            <field name="calibration_ok"/>
+                        </group>
+                        <group string="Garments">
+                            <field name="checked_qty" readonly="state == 'done'"/>
+                            <field name="cartons" readonly="state == 'done'"/>
+                            <field name="detected_qty" readonly="state == 'done'"/>
+                            <field name="found_qty" readonly="state == 'done'"/>
+                            <field name="metal_found" readonly="state == 'done'"/>
+                            <field name="result" widget="badge" decoration-success="result == 'pass'"
+                                   decoration-warning="result == 'hold'" decoration-danger="result == 'fail'"/>
+                        </group>
+                    </group>
+                    <field name="note" placeholder="Notes…"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="qm_metal_check_view_search" model="ir.ui.view">
+        <field name="name">qm.metal.check.search</field>
+        <field name="model">qm.metal.check</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="detector"/>
+                <field name="style_ref"/>
+                <field name="partner_id"/>
+                <field name="plan_id"/>
+                <filter string="Calibration failed" name="fail" domain="[('result', '=', 'fail')]"/>
+                <filter string="Garments held" name="hold" domain="[('result', '=', 'hold')]"/>
+                <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
+                <separator/>
+                <filter string="Date" name="filter_date" date="date"/>
+                <group>
+                    <filter string="Detector" name="group_detector" context="{'group_by': 'detector'}"/>
+                    <filter string="Buyer" name="group_buyer" context="{'group_by': 'partner_id'}"/>
+                    <filter string="Day" name="group_day" context="{'group_by': 'date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ====================================================== third-party inspection -->
+    <record id="qm_third_party_view_list" model="ir.ui.view">
+        <field name="name">qm.third.party.list</field>
+        <field name="model">qm.third.party</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="result == 'fail'" decoration-muted="state == 'cancel'">
+                <field name="name"/>
+                <field name="inspection_date"/>
+                <field name="inspection_type"/>
+                <field name="agency_id" optional="show"/>
+                <field name="partner_id" optional="show"/>
+                <field name="style_ref" optional="show"/>
+                <field name="buyer_po" optional="hide"/>
+                <field name="sale_order_id" optional="hide"/>
+                <field name="offered_qty" sum="Offered"/>
+                <field name="report_no" optional="hide"/>
+                <field name="fee" optional="hide" sum="Fees"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="result" widget="badge" decoration-success="result == 'pass'"
+                       decoration-warning="result == 'hold'" decoration-danger="result == 'fail'"/>
+                <field name="state" widget="badge" decoration-info="state == 'booked'" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="qm_third_party_view_form" model="ir.ui.view">
+        <field name="name">qm.third.party.form</field>
+        <field name="model">qm.third.party</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_book" type="object" string="Booked" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_done" type="object" string="Result In" class="btn-primary"
+                            invisible="state not in ('draft', 'booked')"/>
+                    <button name="action_reinspect" type="object" string="Book Re-inspection"
+                            invisible="state != 'done' or result != 'fail'"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state in ('done', 'cancel')"/>
+                    <button name="action_draft" type="object" string="Back to Draft" invisible="state != 'cancel'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,booked,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_alert" type="object" class="oe_stat_button" icon="fa-bell"
+                                invisible="not alert_id" string="Alert"/>
+                    </div>
+                    <widget name="web_ribbon" title="Passed" bg_color="text-bg-success" invisible="result != 'pass'"/>
+                    <widget name="web_ribbon" title="Failed" bg_color="text-bg-danger" invisible="result != 'fail'"/>
+                    <div class="oe_title">
+                        <span class="text-muted"><field name="name" readonly="1"/></span>
+                        <h1><field name="inspection_type" readonly="state in ('done', 'cancel')"/></h1>
+                    </div>
+                    <group>
+                        <group string="Order">
+                            <field name="plan_id"/>
+                            <field name="partner_id"/>
+                            <field name="sale_order_id"/>
+                            <field name="style_ref"/>
+                            <field name="buyer_po"/>
+                            <field name="reinspection_of_id" invisible="not reinspection_of_id"/>
+                            <field name="alert_id" invisible="1"/>
+                        </group>
+                        <group string="Booking">
+                            <field name="agency_id"/>
+                            <field name="inspector"/>
+                            <field name="booking_ref"/>
+                            <field name="booking_date"/>
+                            <field name="inspection_date"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Lot offered">
+                            <field name="offered_qty"/>
+                            <field name="cartons"/>
+                            <field name="aql"/>
+                            <field name="sample_size"/>
+                        </group>
+                        <group string="Result">
+                            <field name="critical_found"/>
+                            <field name="major_found"/>
+                            <field name="minor_found"/>
+                            <field name="result" widget="radio" options="{'horizontal': true}" readonly="state in ('done', 'cancel')"/>
+                            <field name="report_no"/>
+                            <field name="report_file" filename="report_filename"/>
+                            <field name="report_filename" invisible="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Fee">
+                            <field name="currency_id" invisible="1"/>
+                            <field name="fee"/>
+                            <field name="fee_by"/>
+                        </group>
+                    </group>
+                    <field name="reinspection_ids" invisible="not reinspection_ids" readonly="1">
+                        <list>
+                            <field name="name"/>
+                            <field name="inspection_date"/>
+                            <field name="result"/>
+                            <field name="state"/>
+                        </list>
+                    </field>
+                    <field name="note" placeholder="Notes…"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="qm_third_party_view_search" model="ir.ui.view">
+        <field name="name">qm.third.party.search</field>
+        <field name="model">qm.third.party</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="style_ref"/>
+                <field name="buyer_po"/>
+                <field name="partner_id"/>
+                <field name="agency_id"/>
+                <field name="report_no"/>
+                <filter string="To book" name="to_book" domain="[('state', '=', 'draft')]"/>
+                <filter string="Booked" name="booked" domain="[('state', '=', 'booked')]"/>
+                <filter string="Failed" name="failed" domain="[('result', '=', 'fail')]"/>
+                <separator/>
+                <filter string="Inspection Date" name="filter_date" date="inspection_date"/>
+                <group>
+                    <filter string="Type" name="group_type" context="{'group_by': 'inspection_type'}"/>
+                    <filter string="Agency" name="group_agency" context="{'group_by': 'agency_id'}"/>
+                    <filter string="Buyer" name="group_buyer" context="{'group_by': 'partner_id'}"/>
+                    <filter string="Result" name="group_result" context="{'group_by': 'result'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ====================================================== compliance audit -->
+    <record id="qm_audit_view_list" model="ir.ui.view">
+        <field name="name">qm.audit.list</field>
+        <field name="model">qm.audit</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="result == 'fail'" decoration-muted="state == 'cancel'">
+                <field name="name"/>
+                <field name="date_start"/>
+                <field name="title"/>
+                <field name="audit_type"/>
+                <field name="audit_kind" optional="hide"/>
+                <field name="auditor_id" optional="show"/>
+                <field name="partner_id" optional="hide"/>
+                <field name="score" optional="show"/>
+                <field name="grade" optional="show"/>
+                <field name="open_count" optional="show"/>
+                <field name="valid_until" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="result" widget="badge" decoration-success="result == 'pass'"
+                       decoration-warning="result == 'conditional'" decoration-danger="result == 'fail'"/>
+                <field name="state" widget="badge" decoration-warning="state == 'cap'"
+                       decoration-success="state == 'closed'" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="qm_audit_view_form" model="ir.ui.view">
+        <field name="name">qm.audit.form</field>
+        <field name="model">qm.audit</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_done" type="object" string="Audit Done" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_close" type="object" string="Close CAP" invisible="state not in ('done', 'cap')"/>
+                    <button name="action_followup" type="object" string="Plan Follow-up Audit"
+                            invisible="state not in ('done', 'cap')"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state != 'draft'"/>
+                    <button name="action_draft" type="object" string="Back to Planned" invisible="state != 'cancel'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,cap,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_alert" type="object" class="oe_stat_button" icon="fa-bell"
+                                invisible="not alert_id" string="Alert"/>
+                    </div>
+                    <widget name="web_ribbon" title="Expired" bg_color="text-bg-danger" invisible="expiry_status != 'expired'"/>
+                    <widget name="web_ribbon" title="Expires soon" bg_color="text-bg-warning" invisible="expiry_status != 'soon'"/>
+                    <div class="oe_title">
+                        <span class="text-muted"><field name="name" readonly="1"/></span>
+                        <h1><field name="title" placeholder="e.g. amfori BSCI 2026 full audit"/></h1>
+                    </div>
+                    <group>
+                        <group string="Audit">
+                            <field name="audit_type"/>
+                            <field name="audit_kind"/>
+                            <field name="auditor_id"/>
+                            <field name="auditor_name"/>
+                            <field name="partner_id"/>
+                            <label for="date_start" string="Dates"/>
+                            <div class="o_row">
+                                <field name="date_start"/> → <field name="date_end"/>
+                            </div>
+                            <field name="followup_of_id" invisible="not followup_of_id"/>
+                            <field name="alert_id" invisible="1"/>
+                            <field name="expiry_status" invisible="1"/>
+                        </group>
+                        <group string="Result">
+                            <field name="result" widget="radio" options="{'horizontal': true}"/>
+                            <field name="score"/>
+                            <field name="grade"/>
+                            <field name="valid_until"/>
+                            <field name="report_file" filename="report_filename"/>
+                            <field name="report_filename" invisible="1"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Findings &amp; CAP" name="findings">
+                            <field name="finding_ids">
+                                <list editable="bottom" decoration-danger="severity in ('zero', 'critical') and state == 'open'"
+                                      decoration-success="state == 'verified'">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="clause" optional="show"/>
+                                    <field name="area"/>
+                                    <field name="name"/>
+                                    <field name="severity"/>
+                                    <field name="action"/>
+                                    <field name="user_id" widget="many2one_avatar_user"/>
+                                    <field name="deadline"/>
+                                    <field name="evidence" filename="evidence_filename" optional="hide"/>
+                                    <field name="evidence_filename" column_invisible="1"/>
+                                    <field name="state" widget="badge" decoration-success="state == 'verified'"
+                                           decoration-info="state == 'done'"/>
+                                    <button name="action_mark_done" type="object" string="Done" icon="fa-check"
+                                            invisible="state != 'open'"/>
+                                    <button name="action_verify" type="object" string="Verify" icon="fa-check-circle"
+                                            invisible="state != 'done'"/>
+                                    <button name="action_reopen" type="object" string="Reopen" icon="fa-undo"
+                                            invisible="state == 'open'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="qm_audit_view_search" model="ir.ui.view">
+        <field name="name">qm.audit.search</field>
+        <field name="model">qm.audit</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="title"/>
+                <field name="name"/>
+                <field name="auditor_id"/>
+                <field name="partner_id"/>
+                <filter string="CAP open" name="cap" domain="[('state', '=', 'cap')]"/>
+                <filter string="Planned" name="planned" domain="[('state', '=', 'draft')]"/>
+                <filter string="Failed" name="failed" domain="[('result', '=', 'fail')]"/>
+                <filter string="Expired / expiring" name="expiring" domain="[('expiry_status', 'in', ['expired', 'soon'])]"/>
+                <separator/>
+                <filter string="Audit Date" name="filter_date" date="date_start"/>
+                <group>
+                    <filter string="Type" name="group_type" context="{'group_by': 'audit_type'}"/>
+                    <filter string="Audit Firm" name="group_auditor" context="{'group_by': 'auditor_id'}"/>
+                    <filter string="Result" name="group_result" context="{'group_by': 'result'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="qm_audit_finding_view_list" model="ir.ui.view">
+        <field name="name">qm.audit.finding.list</field>
+        <field name="model">qm.audit.finding</field>
+        <field name="arch" type="xml">
+            <list create="0" decoration-success="state == 'verified'">
+                <field name="audit_id"/>
+                <field name="clause" optional="show"/>
+                <field name="area"/>
+                <field name="name"/>
+                <field name="severity"/>
+                <field name="action"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="deadline"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="qm_audit_finding_view_search" model="ir.ui.view">
+        <field name="name">qm.audit.finding.search</field>
+        <field name="model">qm.audit.finding</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="audit_id"/>
+                <field name="user_id"/>
+                <filter string="Not verified" name="open" domain="[('state', '!=', 'verified')]"/>
+                <filter string="My actions" name="mine" domain="[('user_id', '=', uid)]"/>
+                <group>
+                    <filter string="Area" name="group_area" context="{'group_by': 'area'}"/>
+                    <filter string="Severity" name="group_severity" context="{'group_by': 'severity'}"/>
+                    <filter string="Responsible" name="group_user" context="{'group_by': 'user_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_qm_audit_findings" model="ir.actions.act_window">
+        <field name="name">CAP Tracker</field>
+        <field name="res_model">qm.audit.finding</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="path">quality-cap</field>
+        <field name="context">{'search_default_open': 1, 'search_default_group_area': 1}</field>
+    </record>
+
+    <!-- ====================================================== plan + alert -->
+    <record id="qm_plan_view_form_compliance" model="ir.ui.view">
+        <field name="name">qm.plan.form.compliance</field>
+        <field name="model">qm.plan</field>
+        <field name="inherit_id" ref="qm_plan_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_metal_checks" type="object" class="oe_stat_button" icon="fa-magnet"
+                        invisible="not metal_check_count">
+                    <field name="metal_check_count" widget="statinfo" string="Metal Checks"/>
+                </button>
+                <button name="action_view_third_party" type="object" class="oe_stat_button" icon="fa-user-secret"
+                        invisible="not third_party_count">
+                    <field name="third_party_count" widget="statinfo" string="Third-party"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="qm_alert_view_form_compliance" model="ir.ui.view">
+        <field name="name">qm.alert.form.compliance</field>
+        <field name="model">qm.alert</field>
+        <field name="inherit_id" ref="qm_alert_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='inspection_id']" position="after">
+                <field name="metal_check_id" invisible="not metal_check_id"/>
+                <field name="third_party_id" invisible="not third_party_id"/>
+                <field name="audit_id" invisible="not audit_id"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

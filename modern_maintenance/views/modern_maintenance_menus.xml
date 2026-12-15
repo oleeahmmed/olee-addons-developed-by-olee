@@ -13,6 +13,7 @@
     <menuitem id="menu_breakdowns" name="Breakdowns" parent="menu_work" action="action_breakdowns" sequence="1"/>
     <menuitem id="menu_preventive" name="Preventive" parent="menu_work" action="action_preventive" sequence="2"/>
     <menuitem id="menu_machines" name="Machines" parent="menu_work" action="action_machines" sequence="3"/>
+    <menuitem id="menu_needles" name="Needle Register" parent="menu_work" action="action_needles" sequence="4"/>
 
     <menuitem id="menu_downtime" name="Downtime Analysis" parent="maintenance.maintenance_reporting"
               action="action_downtime" sequence="1"/>

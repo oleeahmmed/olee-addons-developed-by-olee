@@ -1,0 +1,396 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ============================================================ PI -->
+    <record id="cm_pi_view_list" model="ir.ui.view">
+        <field name="name">cm.pi.list</field>
+        <field name="model">cm.pi</field>
+        <field name="arch" type="xml">
+            <list string="Proforma Invoices" sample="1">
+                <header>
+                    <button name="action_open_btb" type="object" string="Open BTB LC"/>
+                </header>
+                <field name="name"/>
+                <field name="pi_date"/>
+                <field name="partner_id"/>
+                <field name="category" optional="show"/>
+                <field name="export_lc_id" optional="show"/>
+                <field name="purchase_order_ids" widget="many2many_tags" optional="hide"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="amount" sum="Total"/>
+                <field name="tenor_days" optional="hide"/>
+                <field name="btb_lc_id" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'lc_opened'"
+                       decoration-info="state == 'confirmed'" decoration-warning="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="cm_pi_view_search" model="ir.ui.view">
+        <field name="name">cm.pi.search</field>
+        <field name="model">cm.pi</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="export_lc_id"/>
+                <field name="purchase_order_ids" string="Purchase Order"/>
+                <filter name="no_lc" string="Waiting for LC" domain="[('state', 'in', ('draft', 'confirmed'))]"/>
+                <filter name="lc_opened" string="LC Opened" domain="[('state', '=', 'lc_opened')]"/>
+                <separator/>
+                <filter name="pi_date" string="PI Date" date="pi_date"/>
+                <group>
+                    <filter name="group_supplier" string="Supplier" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_lc" string="Export LC" context="{'group_by': 'export_lc_id'}"/>
+                    <filter name="group_category" string="Category" context="{'group_by': 'category'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="cm_pi_view_form" model="ir.ui.view">
+        <field name="name">cm.pi.form</field>
+        <field name="model">cm.pi</field>
+        <field name="arch" type="xml">
+            <form string="Proforma Invoice">
+                <header>
+                    <button name="action_confirm" type="object" string="Checked" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_open_btb" type="object" string="Open BTB LC" class="btn-primary"
+                            invisible="state not in ('draft', 'confirmed') or not export_lc_id"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state == 'cancel'"/>
+                    <button name="action_draft" type="object" string="Reset" invisible="state != 'cancel'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,lc_opened"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="Supplier's PI number"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="partner_id" options="{'no_quick_create': True}"/>
+                            <field name="category"/>
+                            <field name="pi_date"/>
+                            <field name="validity_date"/>
+                            <field name="export_lc_id" options="{'no_create': True}"/>
+                            <field name="btb_lc_id" invisible="not btb_lc_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group>
+                            <field name="currency_id" options="{'no_create': True}"/>
+                            <field name="amount"/>
+                            <field name="po_amount" invisible="not purchase_order_ids"/>
+                            <field name="amount_diff" invisible="not purchase_order_ids"
+                                   decoration-danger="amount_diff != 0"/>
+                            <field name="payment_term"/>
+                            <field name="tenor_days" invisible="payment_term != 'usance'"/>
+                            <field name="hs_code"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Purchase Orders" name="orders">
+                            <field name="purchase_order_ids">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="partner_ref" string="Supplier Ref."/>
+                                    <field name="date_order"/>
+                                    <field name="date_planned" optional="show"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="amount_total" sum="Total"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Goods &amp; Notes" name="notes">
+                            <group>
+                                <field name="item_description" placeholder="Goods as written on the PI"/>
+                                <field name="note"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- ============================================================ BTB LC -->
+    <record id="cm_btb_lc_view_list" model="ir.ui.view">
+        <field name="name">cm.btb.lc.list</field>
+        <field name="model">cm.btb.lc</field>
+        <field name="arch" type="xml">
+            <list string="Back-to-Back LCs" sample="1">
+                <field name="name" optional="hide"/>
+                <field name="lc_no"/>
+                <field name="lc_date"/>
+                <field name="partner_id"/>
+                <field name="export_lc_id" optional="show"/>
+                <field name="buyer_id" optional="hide"/>
+                <field name="lc_kind" optional="hide"/>
+                <field name="opening_bank_id" optional="hide"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="amount" sum="Total"/>
+                <field name="tenor_days" optional="hide"/>
+                <field name="acceptance_date" optional="show"/>
+                <field name="maturity_date" decoration-danger="state == 'accepted' and maturity_date &lt; current_date"/>
+                <field name="state" widget="badge" decoration-success="state == 'paid'" decoration-info="state == 'open'"
+                       decoration-warning="state == 'accepted'" decoration-muted="state == 'cancel'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="cm_btb_lc_view_kanban" model="ir.ui.view">
+        <field name="name">cm.btb.lc.kanban</field>
+        <field name="model">cm.btb.lc</field>
+        <field name="arch" type="xml">
+            <kanban sample="1" default_group_by="state" quick_create="false">
+                <field name="currency_id"/>
+                <templates>
+                    <t t-name="card">
+                        <field name="lc_no" class="fw-bold"/>
+                        <field name="partner_id" class="small"/>
+                        <field name="export_lc_id" class="small text-muted"/>
+                        <div class="d-flex justify-content-between mt-1">
+                            <field name="amount" widget="monetary" class="fw-bold"/>
+                            <span class="small text-muted">Maturity <field name="maturity_date"/></span>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="cm_btb_lc_view_search" model="ir.ui.view">
+        <field name="name">cm.btb.lc.search</field>
+        <field name="model">cm.btb.lc</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="lc_no"/>
+                <field name="partner_id"/>
+                <field name="export_lc_id"/>
+                <field name="buyer_id"/>
+                <filter name="open" string="Opened" domain="[('state', '=', 'open')]"/>
+                <filter name="accepted" string="Accepted (to pay)" domain="[('state', '=', 'accepted')]"/>
+                <filter name="due" string="Matured, unpaid" domain="[('state', '=', 'accepted'), ('maturity_date', '&lt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="paid" string="Paid" domain="[('state', '=', 'paid')]"/>
+                <separator/>
+                <filter name="maturity" string="Maturity Date" date="maturity_date"/>
+                <group>
+                    <filter name="group_supplier" string="Supplier" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_lc" string="Export LC" context="{'group_by': 'export_lc_id'}"/>
+                    <filter name="group_maturity" string="Maturity Month" context="{'group_by': 'maturity_date:month'}"/>
+                    <filter name="group_bank" string="Bank" context="{'group_by': 'opening_bank_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="cm_btb_lc_view_form" model="ir.ui.view">
+        <field name="name">cm.btb.lc.form</field>
+        <field name="model">cm.btb.lc</field>
+        <field name="arch" type="xml">
+            <form string="Back-to-Back LC">
+                <header>
+                    <button name="action_open" type="object" string="LC Opened" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_accept" type="object" string="Documents Accepted" class="btn-primary" invisible="state != 'open'"/>
+                    <button name="action_pay" type="object" string="Paid at Maturity" class="btn-primary" invisible="state != 'accepted'"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state in ('paid', 'cancel')"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'cancel'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,open,accepted,paid"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="lc_no"/>
+                        <h1><field name="lc_no" placeholder="Number from the bank"/></h1>
+                        <div class="text-muted"><field name="name" readonly="1" class="oe_inline"/></div>
+                    </div>
+                    <group>
+                        <group string="LC">
+                            <field name="export_lc_id" options="{'no_create': True}" readonly="state != 'draft'"/>
+                            <field name="buyer_id"/>
+                            <field name="partner_id" options="{'no_quick_create': True}" readonly="state != 'draft'"/>
+                            <field name="lc_kind"/>
+                            <field name="opening_bank_id"/>
+                            <field name="lc_date"/>
+                            <field name="last_shipment_date"/>
+                            <field name="expiry_date"/>
+                        </group>
+                        <group string="Value &amp; Payment">
+                            <field name="currency_id" options="{'no_create': True}" readonly="state != 'draft'"/>
+                            <field name="amount" readonly="state != 'draft'"/>
+                            <field name="export_lc_currency_id" invisible="1"/>
+                            <field name="export_lc_btb_available" invisible="not export_lc_id"
+                                   decoration-danger="export_lc_btb_available &lt; 0"/>
+                            <field name="margin_pct"/>
+                            <field name="payment_term"/>
+                            <field name="tenor_days" invisible="payment_term != 'usance'"/>
+                            <field name="acceptance_date"/>
+                            <field name="maturity_date"/>
+                            <field name="paid_date" invisible="state not in ('accepted', 'paid')"/>
+                            <field name="paid_amount" invisible="state not in ('accepted', 'paid')"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Proforma Invoices" name="pis">
+                            <field name="pi_ids" readonly="state != 'draft'"
+                                   domain="[('partner_id', '=', partner_id), ('btb_lc_id', '=', False), ('state', 'in', ('draft', 'confirmed'))]"
+                                   context="{'default_partner_id': partner_id, 'default_export_lc_id': export_lc_id}">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="pi_date"/>
+                                    <field name="category"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="UD / UP" name="ud">
+                            <field name="ud_ids" readonly="1">
+                                <list>
+                                    <field name="display_name" string="UD / UP"/>
+                                    <field name="approval_date"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="cm_btb_lc_view_pivot" model="ir.ui.view">
+        <field name="name">cm.btb.lc.pivot</field>
+        <field name="model">cm.btb.lc</field>
+        <field name="arch" type="xml">
+            <pivot string="BTB Maturity" sample="1">
+                <field name="maturity_date" interval="month" type="col"/>
+                <field name="partner_id" type="row"/>
+                <field name="amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- ============================================================ UD / UP -->
+    <record id="cm_ud_view_list" model="ir.ui.view">
+        <field name="name">cm.ud.list</field>
+        <field name="model">cm.ud</field>
+        <field name="arch" type="xml">
+            <list string="UD / UP" sample="1">
+                <field name="name" optional="hide"/>
+                <field name="ud_no"/>
+                <field name="amendment_no" string="Amd"/>
+                <field name="doc_type" optional="show"/>
+                <field name="association" optional="show"/>
+                <field name="export_lc_id"/>
+                <field name="buyer_id" optional="show"/>
+                <field name="application_date"/>
+                <field name="approval_date"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="import_value" optional="show"/>
+                <field name="value_added_pct" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'approved'" decoration-warning="state == 'applied'"
+                       decoration-danger="state == 'rejected'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="cm_ud_view_search" model="ir.ui.view">
+        <field name="name">cm.ud.search</field>
+        <field name="model">cm.ud</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="ud_no"/>
+                <field name="application_no"/>
+                <field name="export_lc_id"/>
+                <field name="buyer_id"/>
+                <filter name="applied" string="Waiting Approval" domain="[('state', '=', 'applied')]"/>
+                <filter name="approved" string="Approved" domain="[('state', '=', 'approved')]"/>
+                <group>
+                    <filter name="group_lc" string="Export LC" context="{'group_by': 'export_lc_id'}"/>
+                    <filter name="group_assoc" string="Association" context="{'group_by': 'association'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="cm_ud_view_form" model="ir.ui.view">
+        <field name="name">cm.ud.form</field>
+        <field name="model">cm.ud</field>
+        <field name="arch" type="xml">
+            <form string="UD / UP">
+                <header>
+                    <button name="action_apply" type="object" string="Applied" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_approve" type="object" string="Approved" class="btn-primary" invisible="state != 'applied'"/>
+                    <button name="action_reject" type="object" string="Rejected" invisible="state != 'applied'"/>
+                    <button name="action_amend" type="object" string="New Amendment" invisible="state != 'approved'"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state in ('cancel', 'approved')"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state not in ('cancel', 'rejected')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,applied,approved"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="ud_no"/>
+                        <h1><field name="ud_no" placeholder="Number from BGMEA / BKMEA"/></h1>
+                        <div class="text-muted">
+                            <field name="name" readonly="1" class="oe_inline"/>
+                            <span invisible="not amendment_no"> · Amendment <field name="amendment_no" class="oe_inline"/></span>
+                        </div>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="doc_type"/>
+                            <field name="association"/>
+                            <field name="export_lc_id" options="{'no_create': True}"/>
+                            <field name="buyer_id"/>
+                            <field name="parent_id" invisible="not parent_id"/>
+                        </group>
+                        <group>
+                            <field name="application_no"/>
+                            <field name="application_date"/>
+                            <field name="approval_date"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="lc_value"/>
+                            <field name="import_value"/>
+                            <field name="value_added_pct"/>
+                        </group>
+                    </group>
+                    <group string="Quantities">
+                        <group>
+                            <label for="fabric_qty"/>
+                            <div class="o_row">
+                                <field name="fabric_qty"/>
+                                <field name="fabric_uom"/>
+                            </div>
+                        </group>
+                        <group>
+                            <field name="garment_qty"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Back-to-Back LCs" name="btb">
+                            <field name="btb_lc_ids">
+                                <list>
+                                    <field name="lc_no"/>
+                                    <field name="partner_id"/>
+                                    <field name="lc_date"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+</odoo>

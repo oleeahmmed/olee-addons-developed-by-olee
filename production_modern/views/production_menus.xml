@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Garment Production app. The sidebar of Modern Theme draws it from these menus
+         (static/src/js/sidebar/sidebar.js); Reporting and Configuration go to the top bar. -->
+    <menuitem id="menu_root" name="Garment Production" sequence="47" action="action_cuttings"
+              web_icon="production_modern,static/description/icon.png"
+              groups="production_modern.group_production_user"/>
+
+    <menuitem id="menu_store" name="Store" parent="menu_root" sequence="1"/>
+    <menuitem id="menu_rolls" name="Fabric Rolls" parent="menu_store" action="action_gp_rolls" sequence="1"/>
+    <menuitem id="menu_requisitions" name="Requisitions" parent="menu_store" action="action_requisitions" sequence="2"/>
+    <menuitem id="menu_material_status" name="Material Status" parent="menu_store" action="techpack_modern.action_tp_material_status" sequence="3"/>
+    <menuitem id="menu_leftover" name="Stock &amp; Left Over" parent="menu_store" action="action_gp_leftover" sequence="4"/>
+    <menuitem id="menu_ledger" name="Store Ledger" parent="menu_store" action="action_gp_store_ledger" sequence="5"/>
+
+    <menuitem id="menu_cutting" name="Cutting" parent="menu_root" sequence="2"/>
+    <menuitem id="menu_cuttings" name="Cutting Orders" parent="menu_cutting" action="action_cuttings" sequence="1"/>
+    <menuitem id="menu_bundles" name="Bundles" parent="menu_cutting" action="action_gp_bundles" sequence="2"/>
+
+    <menuitem id="menu_sewing" name="Sewing" parent="menu_root" sequence="3"/>
+    <menuitem id="menu_scan_station" name="Scan Station" parent="menu_sewing" action="action_scan_station" sequence="1"/>
+    <menuitem id="menu_line_boards" name="Line Boards" parent="menu_sewing" action="action_line_boards" sequence="2"/>
+    <menuitem id="menu_line_plans" name="Line Plan" parent="menu_sewing" action="action_line_plans" sequence="3"/>
+    <menuitem id="menu_scans" name="Bundle Scans" parent="menu_sewing" action="action_gp_scans" sequence="4"/>
+    <menuitem id="menu_sewing_lines" name="Sewing Lines" parent="menu_sewing" action="action_gp_sewing_lines" sequence="5"/>
+
+    <menuitem id="menu_finishing" name="Finishing &amp; Packing" parent="menu_root" sequence="4"/>
+    <menuitem id="menu_finishing_output" name="Finishing Output" parent="menu_finishing" action="action_finishing" sequence="1"/>
+    <menuitem id="menu_finishing_status" name="Finishing Status" parent="menu_finishing" action="action_gp_finishing_status" sequence="2"/>
+    <menuitem id="menu_packing_lists" name="Packing Lists" parent="menu_finishing" action="action_packing_lists" sequence="3"/>
+
+    <menuitem id="menu_reporting" name="Reporting" parent="menu_root" sequence="80"/>
+    <menuitem id="menu_report_dpr" name="Daily Production Report" parent="menu_reporting" action="action_gp_dpr" sequence="0"/>
+    <menuitem id="menu_report_cutting" name="Cutting Analysis" parent="menu_reporting" action="action_gp_cutting_report" sequence="1"/>
+    <menuitem id="menu_report_sewing" name="Sewing Analysis" parent="menu_reporting" action="action_gp_sewing_report" sequence="2"/>
+    <menuitem id="menu_report_hourly" name="Hourly Output" parent="menu_reporting" action="action_gp_hourly_report" sequence="3"/>
+</odoo>

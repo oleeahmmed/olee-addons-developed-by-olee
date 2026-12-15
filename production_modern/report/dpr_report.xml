@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_dpr" model="ir.actions.report">
+        <field name="name">Daily Production Report</field>
+        <field name="model">gp.dpr</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">production_modern.report_dpr</field>
+        <field name="report_file">production_modern.report_dpr</field>
+        <field name="print_report_name">'DPR - %s' % object.date</field>
+        <field name="paperformat_id" ref="paperformat_packing_list"/>
+    </record>
+
+    <!-- the report body: shown in the form (report_html) and printed (report_dpr); tables only for wkhtmltopdf -->
+    <template id="dpr_body">
+        <t t-set="th" t-value="'border: 1px solid #bbb; padding: 3px 5px; background: #f1f1f1; font-weight: bold;'"/>
+        <t t-set="td" t-value="'border: 1px solid #ccc; padding: 3px 5px;'"/>
+        <t t-set="num" t-value="'border: 1px solid #ccc; padding: 3px 5px; text-align: right;'"/>
+        <t t-set="tot" t-value="'border: 1px solid #bbb; padding: 3px 5px; text-align: right; font-weight: bold; background: #f7f7f7;'"/>
+        <div class="gp-dpr" style="font-size: 11px;">
+            <table style="width: 100%; margin-bottom: 8px;">
+                <tr>
+                    <td>
+                        <div style="font-size: 17px; font-weight: bold;">DAILY PRODUCTION REPORT</div>
+                        <div t-out="data['company'].name or ''"/>
+                    </td>
+                    <td style="text-align: right; font-size: 14px;">Date: <strong t-out="str(data['date'])"/></td>
+                </tr>
+            </table>
+
+            <div style="font-weight: bold; font-size: 13px; margin: 6px 0 4px;">1. Sewing — line wise</div>
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 10px;">
+                <thead>
+                    <tr>
+                        <th t-att-style="th">Line</th>
+                        <th t-att-style="th">Buyer</th>
+                        <th t-att-style="th">Style</th>
+                        <th t-att-style="th">Order</th>
+                        <th t-att-style="th + 'text-align: right;'">Manpower</th>
+                        <th t-att-style="th + 'text-align: right;'">SMV</th>
+                        <th t-att-style="th + 'text-align: right;'">Hours</th>
+                        <th t-att-style="th + 'text-align: right;'">Target</th>
+                        <th t-att-style="th + 'text-align: right;'">Output</th>
+                        <th t-att-style="th + 'text-align: right;'">+/−</th>
+                        <th t-att-style="th + 'text-align: right;'">Eff. %</th>
+                        <th t-att-style="th + 'text-align: right;'">DHU</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="data['line_rows']" t-as="r">
+                        <td t-att-style="td" t-out="r['line'] or '-'"/>
+                        <td t-att-style="td" t-out="r['buyer'] or '-'"/>
+                        <td t-att-style="td" t-out="r['style'] or '-'"/>
+                        <td t-att-style="td" t-out="r['order'] or '-'"/>
+                        <td t-att-style="num" t-out="str(r['manpower'])"/>
+                        <td t-att-style="num" t-out="'%.2f' % r['smv']"/>
+                        <td t-att-style="num" t-out="str(r['hours'])"/>
+                        <td t-att-style="num" t-out="str(r['target'])"/>
+                        <td t-att-style="num" t-out="str(r['output'])"/>
+                        <td t-att-style="num + ('color: #c0392b;' if r['variance'] &lt; 0 else 'color: #1e8449;')" t-out="'%+d' % r['variance']"/>
+                        <td t-att-style="num" t-out="'%.1f' % r['efficiency']"/>
+                        <td t-att-style="num" t-out="'%.2f' % r['dhu']"/>
+                    </tr>
+                    <tr t-if="not data['line_rows']">
+                        <td t-att-style="td + 'color: #888;'" colspan="12">No line board on this day.</td>
+                    </tr>
+                    <tr t-if="data['line_rows']">
+                        <td t-att-style="tot + 'text-align: left;'" colspan="4">Total</td>
+                        <td t-att-style="tot" t-out="str(data['line_total']['manpower'])"/>
+                        <td t-att-style="tot"/>
+                        <td t-att-style="tot"/>
+                        <td t-att-style="tot" t-out="str(data['line_total']['target'])"/>
+                        <td t-att-style="tot" t-out="str(data['line_total']['output'])"/>
+                        <td t-att-style="tot" t-out="'%+d' % data['line_total']['variance']"/>
+                        <td t-att-style="tot" t-out="'%.1f' % data['line_total']['efficiency']"/>
+                        <td t-att-style="tot" t-out="'%.2f' % data['line_total']['dhu']"/>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div style="font-weight: bold; font-size: 13px; margin: 6px 0 4px;">2. Order flow — today / till today (pcs)</div>
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr>
+                        <th t-att-style="th" rowspan="2">Buyer</th>
+                        <th t-att-style="th" rowspan="2">Order / PO</th>
+                        <th t-att-style="th" rowspan="2">Style</th>
+                        <th t-att-style="th" rowspan="2">Ship</th>
+                        <th t-att-style="th + 'text-align: right;'" rowspan="2">Order Qty</th>
+                        <t t-foreach="data['flow_keys']" t-as="k">
+                            <th t-att-style="th + 'text-align: center;'" colspan="2" t-out="k[1]"/>
+                        </t>
+                        <th t-att-style="th + 'text-align: right;'" rowspan="2">Cut Bal.</th>
+                        <th t-att-style="th + 'text-align: right;'" rowspan="2">Line WIP</th>
+                        <th t-att-style="th + 'text-align: right;'" rowspan="2">Ship Bal.</th>
+                    </tr>
+                    <tr>
+                        <t t-foreach="data['flow_keys']" t-as="k">
+                            <th t-att-style="th + 'text-align: right; font-weight: normal;'">Day</th>
+                            <th t-att-style="th + 'text-align: right; font-weight: normal;'">Total</th>
+                        </t>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="data['flow_rows']" t-as="r">
+                        <td t-att-style="td" t-out="r['buyer'] or '-'"/>
+                        <td t-att-style="td"><t t-out="r['order'] or '-'"/><t t-if="r['po']"> / <t t-out="r['po']"/></t></td>
+                        <td t-att-style="td" t-out="r['style'] or '-'"/>
+                        <td t-att-style="td" t-out="str(r['ship_date'] or '-')"/>
+                        <td t-att-style="num" t-out="str(r['cells']['order'][1])"/>
+                        <t t-foreach="data['flow_keys']" t-as="k">
+                            <td t-att-style="num + ('font-weight: bold;' if r['cells'][k[0]][0] else 'color: #999;')" t-out="str(r['cells'][k[0]][0])"/>
+                            <td t-att-style="num" t-out="str(r['cells'][k[0]][1])"/>
+                        </t>
+                        <td t-att-style="num" t-out="str(r['cut_balance'])"/>
+                        <td t-att-style="num" t-out="str(r['line_wip'])"/>
+                        <td t-att-style="num" t-out="str(r['ship_balance'])"/>
+                    </tr>
+                    <tr t-if="not data['flow_rows']">
+                        <td t-att-style="td + 'color: #888;'" colspan="20">Nothing moved on this day and no open order.</td>
+                    </tr>
+                    <tr t-if="data['flow_rows']">
+                        <td t-att-style="tot + 'text-align: left;'" colspan="4">Total</td>
+                        <td t-att-style="tot" t-out="str(data['flow_total']['order'][1])"/>
+                        <t t-foreach="data['flow_keys']" t-as="k">
+                            <td t-att-style="tot" t-out="str(data['flow_total'][k[0]][0])"/>
+                            <td t-att-style="tot" t-out="str(data['flow_total'][k[0]][1])"/>
+                        </t>
+                        <td t-att-style="tot" colspan="3"/>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </template>
+
+    <template id="report_dpr">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="dpr">
+                <div class="page">
+                    <t t-call="production_modern.dpr_body">
+                        <t t-set="data" t-value="dpr._gp_dpr_data()"/>
+                    </t>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

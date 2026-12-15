@@ -25,3 +25,13 @@ access_tp_techpack_employee,tp_techpack employee,model_tp_techpack,base.group_us
 access_tp_season_employee,tp_season employee,model_tp_season,base.group_user,1,0,0,0
 access_tp_size_employee,tp_size employee,model_tp_size,base.group_user,1,0,0,0
 access_tp_size_range_employee,tp_size_range employee,model_tp_size_range,base.group_user,1,0,0,0
+access_tp_tna_template_user,tp_tna_template user,model_tp_tna_template,group_techpack_user,1,0,0,0
+access_tp_tna_template_manager,tp_tna_template manager,model_tp_tna_template,group_techpack_manager,1,1,1,1
+access_tp_tna_line_user,tp_tna_line user,model_tp_tna_line,group_techpack_user,1,1,1,1
+access_tp_sample_measure_user,tp_sample_measure user,model_tp_sample_measure,group_techpack_user,1,1,1,1
+access_tp_booking_user,tp_booking user,model_tp_booking,group_techpack_user,1,1,1,1
+access_tp_booking_line_user,tp_booking_line user,model_tp_booking_line,group_techpack_user,1,1,1,1
+access_tp_booking_purchase,tp_booking purchase,model_tp_booking,purchase.group_purchase_user,1,0,0,0
+access_tp_booking_line_purchase,tp_booking_line purchase,model_tp_booking_line,purchase.group_purchase_user,1,0,0,0
+access_tp_shipment_schedule_salesman,tp_shipment_schedule salesman,model_tp_shipment_schedule,sales_team.group_sale_salesman,1,1,1,1
+access_tp_shipment_schedule_user,tp_shipment_schedule user,model_tp_shipment_schedule,group_techpack_user,1,1,1,1

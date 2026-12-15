@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record model="res.groups.privilege" id="privilege_production">
+        <field name="name">Garment Production</field>
+        <field name="category_id" ref="base.module_category_supply_chain"/>
+    </record>
+    <!-- store keepers, cutting masters, floor supervisors -->
+    <record id="group_production_user" model="res.groups">
+        <field name="name">User</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="privilege_production"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user')), (4, ref('stock.group_stock_user')), (4, ref('stock.group_production_lot'))]"/>
+    </record>
+    <!-- production manager: approves requisitions -->
+    <record id="group_production_manager" model="res.groups">
+        <field name="name">Administrator</field>
+        <field name="sequence">20</field>
+        <field name="privilege_id" ref="privilege_production"/>
+        <field name="implied_ids" eval="[(4, ref('group_production_user'))]"/>
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+    </record>
+
+    <record id="rule_gp_requisition_company" model="ir.rule">
+        <field name="name">Requisition: multi-company</field>
+        <field name="model_id" ref="model_gp_requisition"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_gp_cutting_company" model="ir.rule">
+        <field name="name">Cutting: multi-company</field>
+        <field name="model_id" ref="model_gp_cutting"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_gp_bundle_company" model="ir.rule">
+        <field name="name">Bundle: multi-company</field>
+        <field name="model_id" ref="model_gp_bundle"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_gp_line_plan_company" model="ir.rule">
+        <field name="name">Line plan: multi-company</field>
+        <field name="model_id" ref="model_gp_line_plan"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_gp_sewing_board_company" model="ir.rule">
+        <field name="name">Line board: multi-company</field>
+        <field name="model_id" ref="model_gp_sewing_board"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_gp_sewing_output_company" model="ir.rule">
+        <field name="name">Bundle scan: multi-company</field>
+        <field name="model_id" ref="model_gp_sewing_output"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_gp_finishing_entry_company" model="ir.rule">
+        <field name="name">Finishing output: multi-company</field>
+        <field name="model_id" ref="model_gp_finishing_entry"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_gp_packing_list_company" model="ir.rule">
+        <field name="name">Packing list: multi-company</field>
+        <field name="model_id" ref="model_gp_packing_list"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_gp_carton_company" model="ir.rule">
+        <field name="name">Carton: multi-company</field>
+        <field name="model_id" ref="model_gp_carton"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_gp_subcontract_company" model="ir.rule">
+        <field name="name">Subcontract challan: multi-company</field>
+        <field name="model_id" ref="model_gp_subcontract"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_gp_subcontract_receipt_company" model="ir.rule">
+        <field name="name">Subcontract return: multi-company</field>
+        <field name="model_id" ref="model_gp_subcontract_receipt"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>

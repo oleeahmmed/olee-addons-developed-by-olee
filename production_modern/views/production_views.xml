@@ -1,0 +1,455 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ============================================================ requisition -->
+    <record id="gp_requisition_view_list" model="ir.ui.view">
+        <field name="name">gp.requisition.list</field>
+        <field name="model">gp.requisition</field>
+        <field name="arch" type="xml">
+            <list string="Requisitions" sample="1">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="section"/>
+                <field name="techpack_id"/>
+                <field name="buyer_id" optional="show"/>
+                <field name="location_id" optional="show"/>
+                <field name="location_dest_id" optional="show"/>
+                <field name="requested_by_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="approved_by_id" widget="many2one_avatar_user" optional="hide"/>
+                <field name="picking_id" optional="hide"/>
+                <field name="state" widget="badge" decoration-success="state == 'issued'" decoration-info="state == 'approved'"
+                       decoration-warning="state == 'requested'" decoration-muted="state == 'cancel'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="gp_requisition_view_search" model="ir.ui.view">
+        <field name="name">gp.requisition.search</field>
+        <field name="model">gp.requisition</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="techpack_id"/>
+                <field name="line_ids" string="Material" filter_domain="[('line_ids.product_id', 'ilike', self)]"/>
+                <filter name="to_approve" string="To Approve" domain="[('state', '=', 'requested')]"/>
+                <filter name="to_issue" string="To Issue" domain="[('state', '=', 'approved')]"/>
+                <filter name="issued" string="Issued" domain="[('state', '=', 'issued')]"/>
+                <group>
+                    <filter name="group_section" string="Section" context="{'group_by': 'section'}"/>
+                    <filter name="group_style" string="Style" context="{'group_by': 'techpack_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="gp_requisition_view_form" model="ir.ui.view">
+        <field name="name">gp.requisition.form</field>
+        <field name="model">gp.requisition</field>
+        <field name="arch" type="xml">
+            <form string="Requisition">
+                <header>
+                    <button name="action_load_bookings" type="object" string="Load from Bookings"
+                            invisible="state != 'draft' or not techpack_id"/>
+                    <button name="action_request" type="object" string="Request" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary" invisible="state != 'requested'"
+                            groups="production_modern.group_production_manager"/>
+                    <button name="action_issue" type="object" string="Issue from Store" class="btn-primary"
+                            invisible="state != 'approved' or picking_id"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state in ('issued', 'cancel')"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'cancel'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,requested,approved,issued"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_picking" type="object" class="oe_stat_button" icon="fa-truck"
+                                invisible="not picking_id">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Issue Transfer</span>
+                                <field name="picking_state" class="o_stat_value"/>
+                            </div>
+                        </button>
+                    </div>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="section"/>
+                            <field name="techpack_id" options="{'no_create': True}"/>
+                            <field name="buyer_id"/>
+                            <field name="production_id" options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="date"/>
+                            <field name="location_id" options="{'no_create': True}"/>
+                            <field name="location_dest_id" options="{'no_create': True}"/>
+                            <field name="requested_by_id"/>
+                            <field name="approved_by_id" invisible="not approved_by_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Materials" name="lines">
+                            <field name="line_ids" readonly="state not in ('draft', 'requested')">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="product_id"/>
+                                    <field name="stock_qty"/>
+                                    <field name="qty"/>
+                                    <field name="uom_id"/>
+                                    <field name="issued_qty"/>
+                                    <field name="note" optional="show"/>
+                                    <field name="booking_line_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes"><field name="note"/></page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- ============================================================ cutting -->
+    <record id="gp_cutting_view_list" model="ir.ui.view">
+        <field name="name">gp.cutting.list</field>
+        <field name="model">gp.cutting</field>
+        <field name="arch" type="xml">
+            <list string="Cutting" sample="1">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="techpack_id"/>
+                <field name="buyer_id" optional="show"/>
+                <field name="colorway_id"/>
+                <field name="sale_order_id" optional="show"/>
+                <field name="table_no" optional="hide"/>
+                <field name="marker_length" optional="hide"/>
+                <field name="total_plies" sum="Total" optional="show"/>
+                <field name="cut_qty" sum="Total"/>
+                <field name="reject_qty" sum="Total" optional="hide"/>
+                <field name="size_summary" optional="show"/>
+                <field name="cons_dz_actual" optional="show"/>
+                <field name="cons_variance" optional="hide"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'" decoration-info="state in ('laying', 'cut')"
+                       decoration-warning="state == 'bundled'" decoration-muted="state == 'cancel'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="gp_cutting_view_kanban" model="ir.ui.view">
+        <field name="name">gp.cutting.kanban</field>
+        <field name="model">gp.cutting</field>
+        <field name="arch" type="xml">
+            <kanban sample="1" default_group_by="state" quick_create="false">
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field name="name" class="fw-bold"/>
+                            <span class="small text-muted">Table <field name="table_no"/></span>
+                        </div>
+                        <field name="techpack_id" class="small"/>
+                        <field name="colorway_id" class="small text-muted"/>
+                        <div class="d-flex justify-content-between mt-1">
+                            <span class="fw-bold"><field name="cut_qty"/> pcs</span>
+                            <span class="small"><field name="total_plies"/> plies</span>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="gp_cutting_view_search" model="ir.ui.view">
+        <field name="name">gp.cutting.search</field>
+        <field name="model">gp.cutting</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="techpack_id"/>
+                <field name="style_no"/>
+                <field name="buyer_id"/>
+                <field name="sale_order_id"/>
+                <field name="marker_no"/>
+                <filter name="open" string="On the Table" domain="[('state', 'in', ('draft', 'laying', 'cut', 'bundled'))]"/>
+                <filter name="done" string="Sent to Sewing" domain="[('state', '=', 'done')]"/>
+                <separator/>
+                <filter name="date" string="Date" date="date"/>
+                <group>
+                    <filter name="group_style" string="Style" context="{'group_by': 'techpack_id'}"/>
+                    <filter name="group_colour" string="Colour" context="{'group_by': 'colorway_id'}"/>
+                    <filter name="group_date" string="Day" context="{'group_by': 'date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="gp_cutting_view_form" model="ir.ui.view">
+        <field name="name">gp.cutting.form</field>
+        <field name="model">gp.cutting</field>
+        <field name="arch" type="xml">
+            <form string="Cutting Order">
+                <header>
+                    <button name="action_start" type="object" string="Start Laying" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_cut" type="object" string="Cutting Done" class="btn-primary" invisible="state != 'laying'"/>
+                    <button name="action_make_bundles" type="object" string="Make Bundles" class="btn-primary" invisible="state != 'cut'"/>
+                    <button name="action_make_bundles" type="object" string="Re-make Bundles" invisible="state != 'bundled'"
+                            confirm="Delete the bundles and number them again?"/>
+                    <button name="action_print_bundles" type="object" string="Bundle Cards" icon="fa-print" invisible="not bundle_count"/>
+                    <button name="action_send_sewing" type="object" string="Send to Sewing" class="btn-primary" invisible="state != 'bundled'"/>
+                    <button name="action_print_lay" type="object" string="Lay Sheet" icon="fa-print" invisible="state == 'draft'"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state in ('done', 'cancel')"/>
+                    <button name="action_draft" type="object" string="Reset" invisible="state != 'cancel'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,laying,cut,bundled,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_bundles" type="object" class="oe_stat_button" icon="fa-cubes"
+                                invisible="not bundle_count">
+                            <field name="bundle_count" widget="statinfo" string="Bundles"/>
+                        </button>
+                    </div>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group string="Order">
+                            <field name="techpack_id" options="{'no_create': True}" readonly="state != 'draft'"/>
+                            <field name="buyer_id"/>
+                            <field name="colorway_id" options="{'no_create': True}" readonly="state != 'draft'"/>
+                            <field name="sale_order_id" options="{'no_create': True}"/>
+                            <field name="production_id" options="{'no_create': True}"/>
+                            <field name="date"/>
+                            <field name="table_no"/>
+                            <field name="master_id"/>
+                        </group>
+                        <group string="Marker">
+                            <field name="marker_no"/>
+                            <field name="marker_length" readonly="state not in ('draft', 'laying')"/>
+                            <field name="marker_width"/>
+                            <field name="marker_efficiency"/>
+                            <field name="pcs_per_ply"/>
+                            <field name="bundle_size" readonly="state in ('bundled', 'done')"/>
+                        </group>
+                    </group>
+                    <group string="Result">
+                        <group>
+                            <field name="total_plies"/>
+                            <field name="cut_qty"/>
+                            <field name="reject_qty"/>
+                            <field name="ok_qty"/>
+                            <field name="size_summary"/>
+                        </group>
+                        <group>
+                            <field name="fabric_used"/>
+                            <field name="fabric_used_kg"/>
+                            <field name="end_bits"/>
+                            <field name="cons_dz_actual"/>
+                            <field name="cons_dz_costed"/>
+                            <field name="cons_variance" decoration-danger="cons_variance &gt; 0" decoration-success="cons_variance &lt; 0"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Size Ratio" name="ratio">
+                            <field name="ratio_ids" readonly="state not in ('draft', 'laying')">
+                                <list editable="bottom">
+                                    <field name="size_id" options="{'no_create': True}"/>
+                                    <field name="ratio" sum="Pcs / ply"/>
+                                    <field name="qty" sum="Total"/>
+                                </list>
+                            </field>
+                            <button name="action_load_ratio" type="object" string="Ratio from Tech Pack" class="btn-link"
+                                    icon="fa-download" invisible="state != 'draft'"/>
+                        </page>
+                        <page string="Lay (Rolls)" name="lay">
+                            <field name="lay_ids" readonly="state not in ('draft', 'laying')">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="lot_id" options="{'no_create': True}"
+                                           context="{'list_view_ref': 'production_modern.gp_roll_view_list'}"/>
+                                    <field name="roll_no" optional="hide"/>
+                                    <field name="shade"/>
+                                    <field name="roll_length"/>
+                                    <field name="roll_weight" optional="show"/>
+                                    <field name="plies" sum="Total"/>
+                                    <field name="pieces" sum="Total"/>
+                                    <field name="used_length" sum="Total"/>
+                                    <field name="used_kg" sum="Total" optional="show"/>
+                                    <field name="end_bit" sum="Total"/>
+                                    <field name="balance" decoration-danger="balance &lt; 0"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Bundles" name="bundles" invisible="not bundle_count">
+                            <field name="bundle_ids" readonly="1">
+                                <list>
+                                    <field name="bundle_no"/>
+                                    <field name="name"/>
+                                    <field name="size_id"/>
+                                    <field name="shade"/>
+                                    <field name="lot_id" optional="show"/>
+                                    <field name="serial_from"/>
+                                    <field name="serial_to"/>
+                                    <field name="qty" sum="Total"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes"><field name="note"/></page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- ============================================================ bundles -->
+    <record id="gp_bundle_view_list" model="ir.ui.view">
+        <field name="name">gp.bundle.list</field>
+        <field name="model">gp.bundle</field>
+        <field name="arch" type="xml">
+            <list string="Bundles" sample="1" create="0">
+                <header>
+                    <button name="%(production_modern.action_report_bundle_cards)d" type="action" string="Print Cards"/>
+                </header>
+                <field name="name"/>
+                <field name="cutting_id" optional="show"/>
+                <field name="bundle_no" optional="hide"/>
+                <field name="style_no"/>
+                <field name="colorway_id"/>
+                <field name="size_id"/>
+                <field name="shade"/>
+                <field name="serial_from" optional="show"/>
+                <field name="serial_to" optional="show"/>
+                <field name="qty" sum="Total"/>
+                <field name="reject_qty" sum="Total" optional="hide"/>
+                <field name="gp_line_id" optional="show"/>
+                <field name="gp_subcontract_id" optional="show"/>
+                <field name="section"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'" decoration-info="state in ('sewing', 'finishing')"
+                       decoration-danger="state == 'reject'"/>
+            </list>
+        </field>
+    </record>
+    <record id="gp_bundle_view_form" model="ir.ui.view">
+        <field name="name">gp.bundle.form</field>
+        <field name="model">gp.bundle</field>
+        <field name="arch" type="xml">
+            <form string="Bundle" create="0">
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="cutting_id" readonly="1"/>
+                            <field name="techpack_id" readonly="1"/>
+                            <field name="buyer_id"/>
+                            <field name="sale_order_id"/>
+                            <field name="colorway_id"/>
+                            <field name="size_id" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="bundle_no" readonly="1"/>
+                            <field name="shade" readonly="1"/>
+                            <field name="lot_id" readonly="1"/>
+                            <label for="serial_from" string="Pieces"/>
+                            <div class="o_row"><field name="serial_from" readonly="1"/> – <field name="serial_to" readonly="1"/></div>
+                            <field name="qty" readonly="1"/>
+                            <field name="reject_qty"/>
+                            <field name="section"/>
+                            <field name="gp_line_id" invisible="not gp_line_id"/>
+                            <field name="gp_subcontract_id" invisible="not gp_subcontract_id"/>
+                            <field name="gp_input_date" invisible="not gp_input_date"/>
+                            <field name="gp_output_date" invisible="not gp_output_date"/>
+                            <field name="state"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="gp_bundle_view_search" model="ir.ui.view">
+        <field name="name">gp.bundle.search</field>
+        <field name="model">gp.bundle</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" string="Bundle Code"/>
+                <field name="cutting_id"/>
+                <field name="techpack_id"/>
+                <field name="size_id"/>
+                <field name="shade"/>
+                <filter name="in_cutting" string="In Cutting" domain="[('state', '=', 'cut')]"/>
+                <filter name="in_sewing" string="In Sewing" domain="[('state', '=', 'sewing')]"/>
+                <group>
+                    <filter name="group_style" string="Style" context="{'group_by': 'techpack_id'}"/>
+                    <filter name="group_size" string="Size" context="{'group_by': 'size_id'}"/>
+                    <filter name="group_section" string="Section" context="{'group_by': 'section'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_gp_bundles" model="ir.actions.act_window">
+        <field name="name">Bundles</field>
+        <field name="res_model">gp.bundle</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_gp_cutting_report" model="ir.actions.act_window">
+        <field name="name">Cutting Analysis</field>
+        <field name="res_model">gp.cutting</field>
+        <field name="view_mode">pivot,graph,list,form</field>
+        <field name="domain">[('state', 'in', ('cut', 'bundled', 'done'))]</field>
+    </record>
+    <record id="gp_cutting_view_pivot" model="ir.ui.view">
+        <field name="name">gp.cutting.pivot</field>
+        <field name="model">gp.cutting</field>
+        <field name="arch" type="xml">
+            <pivot string="Cutting Analysis" sample="1">
+                <field name="date" interval="day" type="col"/>
+                <field name="techpack_id" type="row"/>
+                <field name="cut_qty" type="measure"/>
+                <field name="fabric_used_kg" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="gp_cutting_view_graph" model="ir.ui.view">
+        <field name="name">gp.cutting.graph</field>
+        <field name="model">gp.cutting</field>
+        <field name="arch" type="xml">
+            <graph string="Cutting Analysis" type="bar" sample="1">
+                <field name="date" interval="day"/>
+                <field name="cut_qty" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- ============================================================ tech pack & sales order -->
+    <record id="tp_techpack_view_form_production" model="ir.ui.view">
+        <field name="name">tp.techpack.form.production</field>
+        <field name="model">tp.techpack</field>
+        <field name="inherit_id" ref="techpack_modern.tp_techpack_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_gp_view_cuttings" type="object" class="oe_stat_button" icon="fa-scissors"
+                        invisible="not gp_cutting_count" groups="production_modern.group_production_user">
+                    <field name="gp_cut_qty" widget="statinfo" string="Cut pcs"/>
+                    <field name="gp_cutting_count" invisible="1"/>
+                </button>
+                <button name="action_gp_view_boards" type="object" class="oe_stat_button" icon="fa-industry"
+                        invisible="not gp_sewn_qty" groups="production_modern.group_production_user">
+                    <field name="gp_sewn_qty" widget="statinfo" string="Sewn pcs"/>
+                </button>
+                <button name="action_gp_view_subcontracts" type="object" class="oe_stat_button" icon="fa-truck"
+                        invisible="not gp_subcontract_ids" groups="production_modern.group_production_user">
+                    <field name="gp_subcontract_out_qty" widget="statinfo" string="pcs outside"/>
+                    <field name="gp_subcontract_ids" invisible="1"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_order_form_production" model="ir.ui.view">
+        <field name="name">sale.order.form.production</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="techpack_modern.view_order_form_garment"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='tp_produced_qty']" position="before">
+                <field name="gp_cut_qty"/>
+                <field name="gp_sewn_qty"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

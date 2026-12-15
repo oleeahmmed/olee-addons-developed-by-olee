@@ -27,7 +27,7 @@
                     </div>
                     <div class="o_tp_chips" t-if="chips.length">
                         <t t-foreach="chips" t-as="chip" t-key="chip_index">
-                            <span class="o_tp_chip"><i t-attf-class="fa #{chip.icon}"/><t t-esc="chip.text"/></span>
+                            <span t-attf-class="o_tp_chip #{chip.tone ? 'tone-' + chip.tone : ''}"><i t-attf-class="fa #{chip.icon}"/><t t-esc="chip.text"/></span>
                         </t>
                     </div>
                     <ol class="o_tp_steps">

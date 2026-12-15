@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Quality plan (quality_modern) shows the tech pack it was made from -->
+    <record id="qm_plan_view_form_techpack" model="ir.ui.view">
+        <field name="name">qm.plan.form.techpack</field>
+        <field name="model">qm.plan</field>
+        <field name="inherit_id" ref="quality_modern.qm_plan_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group/field[@name='product_id']" position="before">
+                <field name="techpack_id" groups="techpack_modern.group_techpack_user" readonly="state in ('done', 'cancel')"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

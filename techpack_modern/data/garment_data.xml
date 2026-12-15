@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="seq_booking" model="ir.sequence">
+            <field name="name">Material Booking</field>
+            <field name="code">tp.booking</field>
+            <field name="prefix">BK/%(year)s/</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_job" model="ir.sequence">
+            <field name="name">Garment Job</field>
+            <field name="code">tp.job</field>
+            <field name="prefix">JOB/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <!-- one analytic account per garment order (job) lives in this plan -->
+        <record id="analytic_plan_orders" model="account.analytic.plan">
+            <field name="name">Garment Orders</field>
+            <field name="default_applicability">optional</field>
+        </record>
+
+        <!-- garment units: dozen, gross, cone (thread), yard, metre, kg -->
+        <record id="uom_gross" model="uom.uom">
+            <field name="name">Gross</field>
+            <field name="relative_factor" eval="144"/>
+            <field name="relative_uom_id" ref="uom.product_uom_unit"/>
+        </record>
+        <record id="uom_cone" model="uom.uom">
+            <field name="name">Cones</field>
+            <field name="relative_factor" eval="1.0"/>
+        </record>
+    </data>
+    <!-- order costing needs analytic accounting switched on (Accounting settings) -->
+    <record id="base.group_user" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('analytic.group_analytic_accounting'))]"/>
+    </record>
+    <function model="uom.uom" name="write">
+        <value eval="[ref('uom.product_uom_dozen'), ref('uom.product_uom_yard'), ref('uom.product_uom_meter'), ref('uom.product_uom_kgm')]"/>
+        <value eval="{'active': True}"/>
+    </function>
+</odoo>

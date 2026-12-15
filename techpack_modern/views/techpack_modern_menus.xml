@@ -9,15 +9,26 @@
     <menuitem id="menu_develop" name="Develop" parent="menu_root" sequence="1"/>
     <menuitem id="menu_techpacks" name="Tech Packs" parent="menu_develop" action="action_techpacks" sequence="1"/>
     <menuitem id="menu_samples" name="Samples" parent="menu_develop" action="action_samples" sequence="2"/>
+    <menuitem id="menu_tna" name="Time &amp; Action" parent="menu_develop" action="action_tp_tna" sequence="3"/>
+
+    <menuitem id="menu_merchandising" name="Merchandising" parent="menu_root" sequence="2"/>
+    <menuitem id="menu_inquiries" name="Buyer Inquiries" parent="menu_merchandising" action="action_tp_inquiries" sequence="0"/>
+    <menuitem id="menu_order_breakdown" name="Order Breakdown" parent="menu_merchandising" action="action_tp_order_breakdown" sequence="1"/>
+    <menuitem id="menu_bookings" name="Material Bookings" parent="menu_merchandising" action="action_bookings" sequence="1"/>
+    <menuitem id="menu_material_status" name="Material Status" parent="menu_merchandising" action="action_tp_material_status" sequence="2"/>
 
     <menuitem id="menu_reporting" name="Reporting" parent="menu_root" sequence="80"/>
     <menuitem id="menu_report_costing" name="Style Costing" parent="menu_reporting" action="action_tp_costing" sequence="1"/>
     <menuitem id="menu_report_techpacks" name="Tech Pack Analysis" parent="menu_reporting" action="action_tp_techpack_window" sequence="2"/>
     <menuitem id="menu_report_samples" name="Sample Analysis" parent="menu_reporting" action="action_tp_sample_window" sequence="3"/>
 
+    <menuitem id="menu_crm_inquiry_funnel" name="Garment Inquiry Funnel" parent="crm.crm_menu_report"
+              action="action_tp_inquiries" sequence="50"/>
+
     <menuitem id="menu_config" name="Configuration" parent="menu_root" sequence="90" groups="techpack_modern.group_techpack_manager"/>
     <menuitem id="menu_garment_types" name="Garment Types &amp; Templates" parent="menu_config" action="action_tp_garment_type" sequence="1"/>
     <menuitem id="menu_size_ranges" name="Size Ranges" parent="menu_config" action="action_tp_size_range" sequence="2"/>
     <menuitem id="menu_seasons" name="Seasons" parent="menu_config" action="action_tp_season" sequence="3"/>
     <menuitem id="menu_machines" name="Machine Types" parent="menu_config" action="action_tp_machine_type" sequence="4"/>
+    <menuitem id="menu_tna_tasks" name="TNA Tasks" parent="menu_config" action="action_tp_tna_template" sequence="5"/>
 </odoo>

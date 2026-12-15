@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_form_commercial" model="ir.ui.view">
+        <field name="name">sale.order.form.commercial_modern</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='other_information']//field[@name='client_order_ref']" position="after">
+                <field name="cm_export_lc_id" options="{'no_create': True}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="purchase_order_form_commercial" model="ir.ui.view">
+        <field name="name">purchase.order.form.commercial_modern</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_cm_view_pi" type="object" class="oe_stat_button" icon="fa-file-o"
+                        invisible="not cm_pi_count" groups="commercial_modern.group_commercial_user">
+                    <field name="cm_pi_count" widget="statinfo" string="PI"/>
+                </button>
+            </xpath>
+            <xpath expr="//header" position="inside">
+                <button name="action_cm_new_pi" type="object" string="Register PI"
+                        invisible="state not in ('purchase', 'done') or cm_pi_count"
+                        groups="commercial_modern.group_commercial_user"/>
+            </xpath>
+            <xpath expr="//field[@name='partner_ref']" position="after">
+                <field name="cm_btb_lc_ids" widget="many2many_tags" invisible="not cm_btb_lc_ids"
+                       groups="commercial_modern.group_commercial_user"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

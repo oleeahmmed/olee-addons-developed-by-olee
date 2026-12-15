@@ -21,6 +21,12 @@
         <field name="path">maintenance-machines</field>
     </record>
 
+    <record id="action_needles" model="ir.actions.client">
+        <field name="name">Needle Register</field>
+        <field name="tag">modern_maintenance.needles</field>
+        <field name="path">needle-register</field>
+    </record>
+
     <!-- Downtime analysis: Odoo's pivot / graph of breakdowns -->
     <record id="action_downtime" model="ir.actions.act_window">
         <field name="name">Downtime Analysis</field>

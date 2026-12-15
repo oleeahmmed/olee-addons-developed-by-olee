@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_requisitions" model="ir.actions.client">
+        <field name="name">Requisitions</field>
+        <field name="tag">production_modern.requisitions</field>
+        <field name="path">store-requisitions</field>
+    </record>
+    <record id="action_cuttings" model="ir.actions.client">
+        <field name="name">Cutting</field>
+        <field name="tag">production_modern.cuttings</field>
+        <field name="path">cutting</field>
+    </record>
+    <record id="action_scan_station" model="ir.actions.client">
+        <field name="name">Scan Station</field>
+        <field name="tag">production_modern.scan_station</field>
+        <field name="path">sewing-scan</field>
+    </record>
+    <record id="action_line_boards" model="ir.actions.client">
+        <field name="name">Line Boards</field>
+        <field name="tag">production_modern.line_boards</field>
+        <field name="path">sewing-boards</field>
+    </record>
+    <record id="action_line_plans" model="ir.actions.client">
+        <field name="name">Line Plan</field>
+        <field name="tag">production_modern.line_plans</field>
+        <field name="path">line-plan</field>
+    </record>
+    <record id="action_finishing" model="ir.actions.client">
+        <field name="name">Finishing Output</field>
+        <field name="tag">production_modern.finishing</field>
+        <field name="path">finishing</field>
+    </record>
+    <record id="action_packing_lists" model="ir.actions.client">
+        <field name="name">Packing Lists</field>
+        <field name="tag">production_modern.packing_lists</field>
+        <field name="path">packing-lists</field>
+    </record>
+</odoo>

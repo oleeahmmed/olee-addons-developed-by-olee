@@ -1,0 +1,429 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ============================================================ sewing lines (Modern Quality's lines) -->
+    <record id="qm_line_view_list_sewing" model="ir.ui.view">
+        <field name="name">qm.line.list.sewing</field>
+        <field name="model">qm.line</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="floor"/>
+                <field name="supervisor_id" widget="many2one_avatar_user"/>
+                <field name="gp_operators" sum="Operators"/>
+                <field name="gp_helpers" sum="Helpers"/>
+                <field name="gp_work_hours"/>
+                <field name="gp_start_hour" widget="float_time"/>
+                <field name="gp_output_mode"/>
+                <field name="target_dhu" optional="show"/>
+                <field name="gp_running_plan_id" optional="show"/>
+                <field name="gp_wip_qty" optional="show"/>
+                <field name="line_type" column_invisible="1"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="active" widget="boolean_toggle" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_gp_sewing_lines" model="ir.actions.act_window">
+        <field name="name">Sewing Lines</field>
+        <field name="res_model">qm.line</field>
+        <field name="view_mode">list</field>
+        <field name="path">sewing-lines</field>
+        <field name="domain">[('line_type', '=', 'sewing')]</field>
+        <field name="context">{'default_line_type': 'sewing'}</field>
+        <field name="view_id" ref="qm_line_view_list_sewing"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add your sewing lines</p>
+            <p>Manpower, working hours and how the hourly output is taken: bundle scan, written, or both.
+               The same lines are used by Modern Quality for inline / end-line DHU.</p>
+        </field>
+    </record>
+
+    <!-- ============================================================ line plan -->
+    <record id="gp_line_plan_view_list" model="ir.ui.view">
+        <field name="name">gp.line.plan.list</field>
+        <field name="model">gp.line.plan</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state in ('done', 'cancel')" decoration-info="state == 'running'">
+                <field name="line_id"/>
+                <field name="style_no"/>
+                <field name="buyer_id" optional="show"/>
+                <field name="sale_order_id" optional="hide"/>
+                <field name="plan_qty" sum="Plan"/>
+                <field name="smv" optional="show"/>
+                <field name="manpower" optional="hide"/>
+                <field name="efficiency" optional="hide"/>
+                <field name="target_hour" optional="show"/>
+                <field name="target_day"/>
+                <field name="date_start"/>
+                <field name="date_end"/>
+                <field name="sewn_qty" sum="Sewn"/>
+                <field name="progress" widget="progressbar"/>
+                <field name="state" widget="badge" decoration-info="state == 'running'" decoration-success="state == 'done'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="gp_line_plan_view_form" model="ir.ui.view">
+        <field name="name">gp.line.plan.form</field>
+        <field name="model">gp.line.plan</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_start" type="object" string="Start" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_done" type="object" string="Finished" invisible="state != 'running'"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state not in ('draft', 'running')"/>
+                    <button name="action_draft" type="object" string="Back to Planned" invisible="state != 'cancel'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,running,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_boards" type="object" class="oe_stat_button" icon="fa-industry">
+                            <field name="sewn_qty" widget="statinfo" string="Sewn"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="What, where">
+                            <field name="line_id" options="{'no_create': True}"/>
+                            <field name="techpack_id" options="{'no_create': True}"/>
+                            <field name="buyer_id"/>
+                            <field name="sale_order_id" options="{'no_create': True}"/>
+                            <field name="plan_qty"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Capacity">
+                            <field name="smv"/>
+                            <field name="manpower"/>
+                            <field name="efficiency"/>
+                            <field name="work_hours"/>
+                            <field name="target_hour"/>
+                            <field name="target_day"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Dates">
+                            <field name="date_start"/>
+                            <field name="days"/>
+                            <field name="date_end"/>
+                        </group>
+                        <group string="Progress">
+                            <field name="sewn_qty"/>
+                            <field name="balance_qty"/>
+                            <field name="progress" widget="progressbar"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="gp_line_plan_view_search" model="ir.ui.view">
+        <field name="name">gp.line.plan.search</field>
+        <field name="model">gp.line.plan</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="line_id"/>
+                <field name="style_no"/>
+                <field name="buyer_id"/>
+                <field name="sale_order_id"/>
+                <filter string="Running" name="running" domain="[('state', '=', 'running')]"/>
+                <filter string="Planned" name="planned" domain="[('state', '=', 'draft')]"/>
+                <filter string="Open" name="open" domain="[('state', 'in', ('draft', 'running'))]"/>
+                <group>
+                    <filter string="Line" name="group_line" context="{'group_by': 'line_id'}"/>
+                    <filter string="Buyer" name="group_buyer" context="{'group_by': 'buyer_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="gp_line_plan_view_calendar" model="ir.ui.view">
+        <field name="name">gp.line.plan.calendar</field>
+        <field name="model">gp.line.plan</field>
+        <field name="arch" type="xml">
+            <calendar string="Line Plan" date_start="date_start" date_stop="date_end" color="line_id" mode="month"
+                      quick_create="0">
+                <field name="line_id" filters="1"/>
+                <field name="style_no"/>
+                <field name="plan_qty"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="gp_line_plan_view_pivot" model="ir.ui.view">
+        <field name="name">gp.line.plan.pivot</field>
+        <field name="model">gp.line.plan</field>
+        <field name="arch" type="xml">
+            <pivot string="Line Plan">
+                <field name="line_id" type="row"/>
+                <field name="state" type="col"/>
+                <field name="plan_qty" type="measure"/>
+                <field name="sewn_qty" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- ============================================================ line board (one line, one day, one style) -->
+    <record id="gp_sewing_board_view_list" model="ir.ui.view">
+        <field name="name">gp.sewing.board.list</field>
+        <field name="model">gp.sewing.board</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="variance_qty &lt; 0 and worked_hours &gt; 0" decoration-muted="state == 'closed'">
+                <field name="date"/>
+                <field name="line_id"/>
+                <field name="style_no"/>
+                <field name="buyer_id" optional="hide"/>
+                <field name="sale_order_id" optional="hide"/>
+                <field name="smv" optional="show"/>
+                <field name="operators" optional="hide"/>
+                <field name="helpers" optional="hide"/>
+                <field name="target_hour" optional="show"/>
+                <field name="target_qty" sum="Target"/>
+                <field name="scan_qty" sum="Scanned" optional="show"/>
+                <field name="manual_qty" sum="Written" optional="show"/>
+                <field name="output_qty" sum="Output"/>
+                <field name="variance_qty" sum="vs Target" optional="show"/>
+                <field name="efficiency" avg="Efficiency"/>
+                <field name="dhu" optional="show"/>
+                <field name="state" widget="badge" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="gp_sewing_board_view_form" model="ir.ui.view">
+        <field name="name">gp.sewing.board.form</field>
+        <field name="model">gp.sewing.board</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_close" type="object" string="Close the Day" class="btn-primary" invisible="state != 'open'"/>
+                    <button name="action_reopen" type="object" string="Reopen" invisible="state != 'closed'"
+                            groups="production_modern.group_production_manager"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_scans" type="object" class="oe_stat_button" icon="fa-barcode">
+                            <field name="scan_qty" widget="statinfo" string="Scanned"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Line &amp; style">
+                            <field name="date" readonly="state == 'closed'"/>
+                            <field name="line_id" options="{'no_create': True}" readonly="state == 'closed'"/>
+                            <field name="output_mode"/>
+                            <field name="plan_id" options="{'no_create': True}" readonly="state == 'closed'"/>
+                            <field name="techpack_id" options="{'no_create': True}" readonly="state == 'closed'"/>
+                            <field name="sale_order_id" options="{'no_create': True}"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Capacity">
+                            <field name="smv"/>
+                            <field name="operators"/>
+                            <field name="helpers"/>
+                            <field name="efficiency_plan"/>
+                            <field name="start_hour" widget="float_time"/>
+                            <field name="work_hours"/>
+                            <field name="target_hour"/>
+                        </group>
+                    </group>
+                    <field name="hour_ids" readonly="state == 'closed'">
+                        <list editable="bottom" create="0" delete="0"
+                              decoration-danger="qty &lt; target and (qty_scan or qty_manual)"
+                              decoration-success="qty &gt;= target and qty">
+                            <field name="hour_no" readonly="1"/>
+                            <field name="label" readonly="1"/>
+                            <field name="overtime" optional="hide"/>
+                            <field name="target"/>
+                            <field name="qty_scan" readonly="1"/>
+                            <field name="qty_manual"/>
+                            <field name="qty" readonly="1"/>
+                            <field name="variance" readonly="1"/>
+                            <field name="efficiency" readonly="1"/>
+                            <field name="note"/>
+                        </list>
+                    </field>
+                    <group>
+                        <group string="Day">
+                            <field name="target_qty"/>
+                            <field name="scan_qty"/>
+                            <field name="manual_qty"/>
+                            <field name="output_qty"/>
+                            <field name="variance_qty"/>
+                        </group>
+                        <group string="Efficiency &amp; quality">
+                            <field name="worked_hours"/>
+                            <field name="produced_min"/>
+                            <field name="available_min"/>
+                            <field name="efficiency"/>
+                            <field name="checked_qty"/>
+                            <field name="defect_qty"/>
+                            <field name="dhu"/>
+                        </group>
+                    </group>
+                    <field name="note" placeholder="Notes of the day…"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="gp_sewing_board_view_search" model="ir.ui.view">
+        <field name="name">gp.sewing.board.search</field>
+        <field name="model">gp.sewing.board</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="line_id"/>
+                <field name="style_no"/>
+                <field name="buyer_id"/>
+                <field name="sale_order_id"/>
+                <filter string="Today" name="today" domain="[('date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter string="Open" name="open" domain="[('state', '=', 'open')]"/>
+                <separator/>
+                <filter string="Date" name="filter_date" date="date"/>
+                <group>
+                    <filter string="Line" name="group_line" context="{'group_by': 'line_id'}"/>
+                    <filter string="Style" name="group_style" context="{'group_by': 'techpack_id'}"/>
+                    <filter string="Day" name="group_day" context="{'group_by': 'date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="gp_sewing_board_view_pivot" model="ir.ui.view">
+        <field name="name">gp.sewing.board.pivot</field>
+        <field name="model">gp.sewing.board</field>
+        <field name="arch" type="xml">
+            <pivot string="Sewing Output">
+                <field name="line_id" type="row"/>
+                <field name="date" interval="day" type="col"/>
+                <field name="output_qty" type="measure"/>
+                <field name="efficiency" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="gp_sewing_board_view_graph" model="ir.ui.view">
+        <field name="name">gp.sewing.board.graph</field>
+        <field name="model">gp.sewing.board</field>
+        <field name="arch" type="xml">
+            <graph string="Sewing Output" type="bar">
+                <field name="date" interval="day"/>
+                <field name="line_id"/>
+                <field name="output_qty" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- ============================================================ hours (analysis) and scans -->
+    <record id="gp_sewing_hour_view_pivot" model="ir.ui.view">
+        <field name="name">gp.sewing.hour.pivot</field>
+        <field name="model">gp.sewing.hour</field>
+        <field name="arch" type="xml">
+            <pivot string="Hourly Output">
+                <field name="line_id" type="row"/>
+                <field name="hour_no" type="col"/>
+                <field name="qty" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="gp_sewing_hour_view_list" model="ir.ui.view">
+        <field name="name">gp.sewing.hour.list</field>
+        <field name="model">gp.sewing.hour</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="date"/>
+                <field name="line_id"/>
+                <field name="techpack_id"/>
+                <field name="label"/>
+                <field name="target" sum="Target"/>
+                <field name="qty_scan" sum="Scanned"/>
+                <field name="qty_manual" sum="Written"/>
+                <field name="qty" sum="Output"/>
+                <field name="efficiency" avg="Efficiency"/>
+                <field name="note"/>
+            </list>
+        </field>
+    </record>
+    <record id="gp_sewing_hour_view_search" model="ir.ui.view">
+        <field name="name">gp.sewing.hour.search</field>
+        <field name="model">gp.sewing.hour</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="line_id"/>
+                <field name="techpack_id"/>
+                <filter string="Date" name="filter_date" date="date"/>
+                <filter string="With output" name="with_output" domain="[('qty', '!=', 0)]"/>
+                <group>
+                    <filter string="Line" name="group_line" context="{'group_by': 'line_id'}"/>
+                    <filter string="Hour" name="group_hour" context="{'group_by': 'hour_no'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_gp_hourly_report" model="ir.actions.act_window">
+        <field name="name">Hourly Output</field>
+        <field name="res_model">gp.sewing.hour</field>
+        <field name="view_mode">pivot,list</field>
+        <field name="path">sewing-hourly</field>
+        <field name="context">{'search_default_with_output': 1}</field>
+    </record>
+    <record id="action_gp_sewing_report" model="ir.actions.act_window">
+        <field name="name">Sewing Analysis</field>
+        <field name="res_model">gp.sewing.board</field>
+        <field name="view_mode">pivot,graph,list,form</field>
+        <field name="path">sewing-analysis</field>
+    </record>
+
+    <record id="gp_sewing_output_view_list" model="ir.ui.view">
+        <field name="name">gp.sewing.output.list</field>
+        <field name="model">gp.sewing.output</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="scan_date"/>
+                <field name="line_id"/>
+                <field name="kind" widget="badge" decoration-info="kind == 'input'" decoration-success="kind == 'output'"/>
+                <field name="bundle_id"/>
+                <field name="techpack_id" optional="show"/>
+                <field name="colorway_id" optional="show"/>
+                <field name="size_id"/>
+                <field name="qty" sum="Pieces"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
+                <button name="action_undo" type="object" string="Undo" icon="fa-undo"
+                        confirm="Undo this scan? The bundle goes back where it was."/>
+            </list>
+        </field>
+    </record>
+    <record id="gp_sewing_output_view_search" model="ir.ui.view">
+        <field name="name">gp.sewing.output.search</field>
+        <field name="model">gp.sewing.output</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="bundle_id"/>
+                <field name="line_id"/>
+                <field name="techpack_id"/>
+                <filter string="Input" name="input" domain="[('kind', '=', 'input')]"/>
+                <filter string="Output" name="output" domain="[('kind', '=', 'output')]"/>
+                <filter string="Date" name="filter_date" date="scan_date"/>
+                <group>
+                    <filter string="Line" name="group_line" context="{'group_by': 'line_id'}"/>
+                    <filter string="Size" name="group_size" context="{'group_by': 'size_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_gp_scans" model="ir.actions.act_window">
+        <field name="name">Bundle Scans</field>
+        <field name="res_model">gp.sewing.output</field>
+        <field name="view_mode">list</field>
+        <field name="path">sewing-scans</field>
+    </record>
+</odoo>

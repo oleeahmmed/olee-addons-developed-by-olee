@@ -100,6 +100,7 @@ Modern Theme turns the Odoo 19 backend into a clean shadcn/ui admin dashboard:
             "modern_theme/static/src/scss/apps/quality.scss",
             "modern_theme/static/src/scss/apps/techpack.scss",
             "modern_theme/static/src/scss/apps/maintenance.scss",
+            "modern_theme/static/src/scss/apps/production.scss",
             "modern_theme/static/src/scss/apps/sales.scss",
             "modern_theme/static/src/scss/apps/sales_report.scss",
             "modern_theme/static/src/scss/apps/product.scss",

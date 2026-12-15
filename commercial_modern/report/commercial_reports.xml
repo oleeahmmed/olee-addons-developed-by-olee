@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_commercial_invoice" model="ir.actions.report">
+        <field name="name">Commercial Invoice</field>
+        <field name="model">cm.export.invoice</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">commercial_modern.report_commercial_invoice</field>
+        <field name="report_file">commercial_modern.report_commercial_invoice</field>
+        <field name="print_report_name">'Commercial Invoice - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_cm_export_invoice"/>
+        <field name="binding_type">report</field>
+    </record>
+    <record id="action_report_packing_list" model="ir.actions.report">
+        <field name="name">Packing List</field>
+        <field name="model">cm.export.invoice</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">commercial_modern.report_packing_list</field>
+        <field name="report_file">commercial_modern.report_packing_list</field>
+        <field name="print_report_name">'Packing List - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_cm_export_invoice"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- shared head: parties and shipment (wkhtmltopdf: tables only) -->
+    <template id="report_export_head">
+        <table class="table table-sm table-bordered" style="font-size: 11px;">
+            <tr>
+                <td style="width: 50%;">
+                    <strong>Shipper / Exporter</strong><br/>
+                    <span t-out="doc.company_id.name or ''"/><br/>
+                    <span t-out="doc.company_id.partner_id._display_address(without_company=True) or ''"
+                          style="white-space: pre-line;"/>
+                </td>
+                <td>
+                    <strong>Invoice No.:</strong> <span t-out="doc.name or ''"/><br/>
+                    <strong>Date:</strong> <span t-out="doc.invoice_date or ''"/><br/>
+                    <strong>EXP No.:</strong> <span t-out="doc.exp_no or ''"/>
+                    <t t-if="doc.exp_date"> · <span t-out="doc.exp_date"/></t><br/>
+                    <t t-if="doc.export_lc_id">
+                        <strong t-out="doc.export_lc_id.lc_type == 'contract' and 'Sales Contract No.:' or 'L/C No.:'"/>
+                        <span t-out="doc.export_lc_id.lc_no or ''"/> · <span t-out="doc.export_lc_id.lc_date or ''"/><br/>
+                        <strong>Issuing Bank:</strong> <span t-out="doc.export_lc_id.issuing_bank_id.name or ''"/><br/>
+                    </t>
+                    <strong>Buyer Orders:</strong>
+                    <span t-out="', '.join(o.client_order_ref or o.name for o in doc.sale_order_ids) or ''"/>
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <strong>Consignee</strong><br/>
+                    <t t-set="consignee" t-value="doc.consignee_id or doc.partner_id"/>
+                    <span t-out="consignee.name or ''"/><br/>
+                    <span t-out="consignee._display_address(without_company=True) or ''" style="white-space: pre-line;"/>
+                </td>
+                <td>
+                    <strong>Notify Party</strong><br/>
+                    <span t-out="doc.notify_party_id.name or 'Same as consignee'"/><br/>
+                    <span t-if="doc.notify_party_id" t-out="doc.notify_party_id._display_address(without_company=True) or ''"
+                          style="white-space: pre-line;"/>
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <strong>Port of Loading:</strong> <span t-out="doc.port_of_loading_id.name or ''"/><br/>
+                    <strong>Port of Discharge:</strong> <span t-out="doc.port_of_discharge or ''"/><br/>
+                    <strong>Final Destination:</strong> <span t-out="doc.destination_country_id.name or ''"/>
+                </td>
+                <td>
+                    <strong>Ship Mode:</strong> <span t-field="doc.ship_mode"/> ·
+                    <strong>Terms:</strong> <span t-out="doc.incoterm_id.code or ''"/><br/>
+                    <strong>Vessel / Flight:</strong> <span t-out="doc.vessel or ''"/> <span t-out="doc.voyage or ''"/><br/>
+                    <strong>B/L or AWB:</strong> <span t-out="doc.bl_no or ''"/>
+                    <t t-if="doc.bl_date"> · <span t-out="doc.bl_date"/></t><br/>
+                    <strong>Container:</strong> <span t-out="doc.container_no or ''"/>
+                </td>
+            </tr>
+        </table>
+    </template>
+
+    <template id="report_commercial_invoice">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h3 style="text-align: center; letter-spacing: 2px;">COMMERCIAL INVOICE</h3>
+                        <t t-call="commercial_modern.report_export_head"/>
+                        <table class="table table-sm table-bordered" style="font-size: 11px;">
+                            <thead>
+                                <tr>
+                                    <th>Buyer PO</th>
+                                    <th>Style</th>
+                                    <th>Description of Goods</th>
+                                    <th>HS Code</th>
+                                    <th style="text-align: right;">Qty (pcs)</th>
+                                    <th style="text-align: right;">Unit Price</th>
+                                    <th style="text-align: right;">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="doc.line_ids" t-as="line">
+                                    <td><span t-out="line.buyer_po or ''"/></td>
+                                    <td><span t-out="line.style_no or ''"/></td>
+                                    <td><span t-out="line.name or ''"/></td>
+                                    <td><span t-out="line.hs_code or ''"/></td>
+                                    <td style="text-align: right;"><span t-out="'{:,.0f}'.format(line.quantity)"/></td>
+                                    <td style="text-align: right;"><span t-field="line.price_unit"/></td>
+                                    <td style="text-align: right;"><span t-field="line.amount"/></td>
+                                </tr>
+                                <tr>
+                                    <td colspan="4" style="text-align: right;"><strong>Total</strong></td>
+                                    <td style="text-align: right;"><strong t-out="'{:,.0f}'.format(doc.total_qty)"/></td>
+                                    <td/>
+                                    <td style="text-align: right;"><strong t-field="doc.amount_total"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p style="font-size: 11px;">
+                            <strong>Amount in words:</strong>
+                            <span t-out="doc.currency_id.amount_to_text(doc.amount_total) or ''"/>
+                        </p>
+                        <table class="table table-sm" style="font-size: 11px; width: 60%;">
+                            <tr><td>Total cartons</td><td><span t-out="doc.total_cartons or 0"/></td></tr>
+                            <tr><td>Net weight</td><td><span t-out="'{:,.2f}'.format(doc.net_weight)"/> kg</td></tr>
+                            <tr><td>Gross weight</td><td><span t-out="'{:,.2f}'.format(doc.gross_weight)"/> kg</td></tr>
+                            <tr><td>Country of origin</td><td>Bangladesh</td></tr>
+                        </table>
+                        <p style="font-size: 11px; margin-top: 40px;">
+                            We certify that the goods are of Bangladesh origin and the invoice is true and correct.
+                        </p>
+                        <table style="width: 100%; margin-top: 50px; font-size: 11px;">
+                            <tr>
+                                <td style="width: 60%;"/>
+                                <td style="border-top: 1px solid #333; text-align: center;">Authorised Signature</td>
+                            </tr>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <template id="report_packing_list">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h3 style="text-align: center; letter-spacing: 2px;">PACKING LIST</h3>
+                        <t t-call="commercial_modern.report_export_head"/>
+                        <table class="table table-sm table-bordered" style="font-size: 11px;">
+                            <thead>
+                                <tr>
+                                    <th>Carton No.</th>
+                                    <th>Buyer PO</th>
+                                    <th>Style</th>
+                                    <th>Description</th>
+                                    <th style="text-align: right;">Cartons</th>
+                                    <th style="text-align: right;">Qty (pcs)</th>
+                                    <th style="text-align: right;">N.W. (kg)</th>
+                                    <th style="text-align: right;">G.W. (kg)</th>
+                                    <th style="text-align: right;">CBM</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="doc.line_ids" t-as="line">
+                                    <td>
+                                        <t t-if="line.carton_from"><span t-out="line.carton_from"/> – <span t-out="line.carton_to or ''"/></t>
+                                    </td>
+                                    <td><span t-out="line.buyer_po or ''"/></td>
+                                    <td><span t-out="line.style_no or ''"/></td>
+                                    <td><span t-out="line.name or ''"/></td>
+                                    <td style="text-align: right;"><span t-out="line.cartons or 0"/></td>
+                                    <td style="text-align: right;"><span t-out="'{:,.0f}'.format(line.quantity)"/></td>
+                                    <td style="text-align: right;"><span t-out="'{:,.2f}'.format(line.net_weight)"/></td>
+                                    <td style="text-align: right;"><span t-out="'{:,.2f}'.format(line.gross_weight)"/></td>
+                                    <td style="text-align: right;"><span t-out="'{:,.3f}'.format(line.cbm)"/></td>
+                                </tr>
+                                <tr>
+                                    <td colspan="4" style="text-align: right;"><strong>Total</strong></td>
+                                    <td style="text-align: right;"><strong t-out="doc.total_cartons or 0"/></td>
+                                    <td style="text-align: right;"><strong t-out="'{:,.0f}'.format(doc.total_qty)"/></td>
+                                    <td style="text-align: right;"><strong t-out="'{:,.2f}'.format(doc.net_weight)"/></td>
+                                    <td style="text-align: right;"><strong t-out="'{:,.2f}'.format(doc.gross_weight)"/></td>
+                                    <td style="text-align: right;"><strong t-out="'{:,.3f}'.format(doc.cbm)"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <table style="width: 100%; margin-top: 60px; font-size: 11px;">
+                            <tr>
+                                <td style="width: 60%;"/>
+                                <td style="border-top: 1px solid #333; text-align: center;">Authorised Signature</td>
+                            </tr>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

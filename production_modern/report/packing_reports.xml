@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paperformat_packing_list" model="report.paperformat">
+        <field name="name">Packing List (A4 landscape)</field>
+        <field name="format">A4</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">10</field>
+        <field name="margin_bottom">10</field>
+        <field name="margin_left">8</field>
+        <field name="margin_right">8</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <record id="action_report_packing_list" model="ir.actions.report">
+        <field name="name">Packing List</field>
+        <field name="model">gp.packing.list</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">production_modern.report_packing_list</field>
+        <field name="report_file">production_modern.report_packing_list</field>
+        <field name="print_report_name">'Packing List - %s' % object.name</field>
+        <field name="paperformat_id" ref="paperformat_packing_list"/>
+        <field name="binding_model_id" ref="model_gp_packing_list"/>
+        <field name="binding_type">report</field>
+    </record>
+    <record id="action_report_carton_labels" model="ir.actions.report">
+        <field name="name">Carton Labels</field>
+        <field name="model">gp.carton</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">production_modern.report_carton_labels</field>
+        <field name="report_file">production_modern.report_carton_labels</field>
+        <field name="paperformat_id" ref="paperformat_bundle_card"/>
+        <field name="binding_model_id" ref="model_gp_carton"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- packing list: one row per run of identical cartons (CTN 1-25), then colour × size totals -->
+    <template id="report_packing_list">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="pl">
+                <div class="page" style="font-size: 11px;">
+                    <table style="width: 100%; margin-bottom: 8px;">
+                        <tr>
+                            <td style="width: 50%;">
+                                <div style="font-size: 18px; font-weight: bold;">PACKING LIST</div>
+                                <div t-out="pl.company_id.name or ''"/>
+                            </td>
+                            <td style="text-align: right;">
+                                <div>No.: <strong t-out="pl.name"/></div>
+                                <div>Date: <span t-out="pl.ship_date or ''"/></div>
+                            </td>
+                        </tr>
+                    </table>
+                    <table style="width: 100%; border-collapse: collapse; margin-bottom: 8px;">
+                        <tr>
+                            <td style="border: 1px solid #999; padding: 4px; width: 25%;">Buyer<br/><strong t-out="pl.buyer_id.commercial_partner_id.name or ''"/></td>
+                            <td style="border: 1px solid #999; padding: 4px; width: 25%;">Buyer PO<br/><strong t-out="pl.buyer_po or ''"/></td>
+                            <td style="border: 1px solid #999; padding: 4px; width: 25%;">Style<br/><strong t-out="pl.style_no or ''"/> <span t-out="pl.techpack_id.style_name or ''"/></td>
+                            <td style="border: 1px solid #999; padding: 4px; width: 25%;">Destination<br/><strong t-out="pl.destination_id.name or ''"/></td>
+                        </tr>
+                        <tr>
+                            <td style="border: 1px solid #999; padding: 4px;">Order / Job<br/><strong t-out="pl.sale_order_id.tp_job_no or pl.sale_order_id.name or ''"/></td>
+                            <td style="border: 1px solid #999; padding: 4px;">Assortment<br/><span t-out="dict(pl._fields['assortment'].selection).get(pl.assortment) or ''"/></td>
+                            <td style="border: 1px solid #999; padding: 4px;">Carton (cm)<br/><span t-out="'%g × %g × %g' % (pl.carton_length, pl.carton_width, pl.carton_height)"/></td>
+                            <td style="border: 1px solid #999; padding: 4px;">Pcs / carton<br/><span t-out="pl.pcs_per_carton"/></td>
+                        </tr>
+                    </table>
+
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <thead>
+                            <tr style="background: #eee;">
+                                <th style="border: 1px solid #999; padding: 4px;">CTN No.</th>
+                                <th style="border: 1px solid #999; padding: 4px; text-align: right;">CTNs</th>
+                                <th style="border: 1px solid #999; padding: 4px;">Colour</th>
+                                <th style="border: 1px solid #999; padding: 4px;">Size × Pcs per carton</th>
+                                <th style="border: 1px solid #999; padding: 4px; text-align: right;">Pcs / CTN</th>
+                                <th style="border: 1px solid #999; padding: 4px; text-align: right;">Total Pcs</th>
+                                <th style="border: 1px solid #999; padding: 4px; text-align: right;">N.W. (kg)</th>
+                                <th style="border: 1px solid #999; padding: 4px; text-align: right;">G.W. (kg)</th>
+                                <th style="border: 1px solid #999; padding: 4px; text-align: right;">CBM</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="pl._gp_carton_ranges()" t-as="r">
+                                <td style="border: 1px solid #999; padding: 4px;" t-out="'%s - %s' % (r['from'], r['to']) if r['to'] != r['from'] else r['from']"/>
+                                <td style="border: 1px solid #999; padding: 4px; text-align: right;" t-out="r['count']"/>
+                                <td style="border: 1px solid #999; padding: 4px;" t-out="r['colours'] or ''"/>
+                                <td style="border: 1px solid #999; padding: 4px;" t-out="r['sizes'] or ''"/>
+                                <td style="border: 1px solid #999; padding: 4px; text-align: right;" t-out="r['per_carton']"/>
+                                <td style="border: 1px solid #999; padding: 4px; text-align: right;" t-out="r['qty']"/>
+                                <td style="border: 1px solid #999; padding: 4px; text-align: right;" t-out="'%.2f' % r['net']"/>
+                                <td style="border: 1px solid #999; padding: 4px; text-align: right;" t-out="'%.2f' % r['gross']"/>
+                                <td style="border: 1px solid #999; padding: 4px; text-align: right;" t-out="'%.3f' % r['cbm']"/>
+                            </tr>
+                            <tr style="font-weight: bold;">
+                                <td style="border: 1px solid #999; padding: 4px;">Total</td>
+                                <td style="border: 1px solid #999; padding: 4px; text-align: right;" t-out="pl.carton_count"/>
+                                <td style="border: 1px solid #999; padding: 4px;" colspan="3"/>
+                                <td style="border: 1px solid #999; padding: 4px; text-align: right;" t-out="pl.total_qty"/>
+                                <td style="border: 1px solid #999; padding: 4px; text-align: right;" t-out="'%.2f' % pl.net_weight"/>
+                                <td style="border: 1px solid #999; padding: 4px; text-align: right;" t-out="'%.2f' % pl.gross_weight"/>
+                                <td style="border: 1px solid #999; padding: 4px; text-align: right;" t-out="'%.3f' % pl.cbm"/>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <t t-set="summary" t-value="pl._gp_size_summary()"/>
+                    <div style="margin-top: 10px; font-weight: bold;">Colour × size summary (pcs)</div>
+                    <table style="border-collapse: collapse; margin-top: 4px;">
+                        <tr style="background: #eee;">
+                            <th style="border: 1px solid #999; padding: 4px;">Colour</th>
+                            <th t-foreach="summary[0]" t-as="size" style="border: 1px solid #999; padding: 4px; text-align: right;" t-out="size.name"/>
+                            <th style="border: 1px solid #999; padding: 4px; text-align: right;">Total</th>
+                        </tr>
+                        <tr t-foreach="summary[1].items()" t-as="row">
+                            <td style="border: 1px solid #999; padding: 4px;" t-out="row[0].name"/>
+                            <td t-foreach="summary[0]" t-as="size" style="border: 1px solid #999; padding: 4px; text-align: right;"
+                                t-out="str(row[1].get(size, 0))"/>
+                            <td style="border: 1px solid #999; padding: 4px; text-align: right; font-weight: bold;" t-out="sum(row[1].values())"/>
+                        </tr>
+                    </table>
+                    <div t-if="pl.shipping_mark" style="margin-top: 10px;">
+                        <strong>Shipping mark</strong>
+                        <div style="white-space: pre-line;" t-out="pl.shipping_mark"/>
+                    </div>
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <!-- carton labels (shipping marks): two per row, with the carton barcode scanned when packed -->
+    <template id="report_carton_labels">
+        <t t-call="web.html_container">
+            <div class="page">
+                <table style="width: 100%; border-collapse: separate; border-spacing: 6px;">
+                    <t t-foreach="[docs[i:i + 2] for i in range(0, len(docs), 2)]" t-as="pair">
+                        <tr>
+                            <t t-foreach="pair" t-as="c">
+                                <t t-set="pl" t-value="c.packing_list_id"/>
+                                <td style="width: 50%; border: 2px solid #222; padding: 8px; font-size: 12px; vertical-align: top;">
+                                    <table style="width: 100%;">
+                                        <tr>
+                                            <td><strong style="font-size: 15px;" t-out="pl.buyer_id.commercial_partner_id.name or ''"/></td>
+                                            <td style="text-align: right;">PO <strong t-out="pl.buyer_po or ''"/></td>
+                                        </tr>
+                                        <tr>
+                                            <td>Style: <strong t-out="pl.style_no or ''"/></td>
+                                            <td style="text-align: right;">Dest.: <span t-out="pl.destination_id.name or ''"/></td>
+                                        </tr>
+                                        <tr>
+                                            <td colspan="2" style="padding-top: 4px;">
+                                                <t t-foreach="c.line_ids" t-as="l">
+                                                    <span t-out="l.colorway_id.name"/> · <strong t-out="l.size_id.name"/> × <span t-out="l.qty"/><br/>
+                                                </t>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>Qty: <strong t-out="c.qty"/> pcs</td>
+                                            <td style="text-align: right; font-size: 15px;">CTN <strong t-out="c.carton_no"/> / <span t-out="pl.carton_count"/></td>
+                                        </tr>
+                                        <tr>
+                                            <td>N.W. <span t-out="'%.2f' % c.net_weight"/> kg · G.W. <span t-out="'%.2f' % c.gross_weight"/> kg</td>
+                                            <td style="text-align: right;" t-out="'%g×%g×%g cm' % (pl.carton_length, pl.carton_width, pl.carton_height)"/>
+                                        </tr>
+                                        <tr>
+                                            <td colspan="2" style="text-align: center; padding-top: 4px;">
+                                                <img t-att-src="'/report/barcode/?barcode_type=%s&amp;value=%s&amp;width=%s&amp;height=%s&amp;humanreadable=1' % ('Code128', c.name, 600, 90)"
+                                                     style="width: 90%; height: 45px;"/>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </t>
+                            <td t-if="len(pair) == 1" style="width: 50%;"/>
+                        </tr>
+                    </t>
+                </table>
+            </div>
+        </t>
+    </template>
+</odoo>

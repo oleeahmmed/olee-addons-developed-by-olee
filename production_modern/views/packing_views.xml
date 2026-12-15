@@ -1,0 +1,347 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ============================================================ finishing output -->
+    <record id="gp_finishing_entry_view_list" model="ir.ui.view">
+        <field name="name">gp.finishing.entry.list</field>
+        <field name="model">gp.finishing.entry</field>
+        <field name="arch" type="xml">
+            <list editable="top">
+                <field name="date"/>
+                <field name="process"/>
+                <field name="section_id" optional="show" options="{'no_create': True}"/>
+                <field name="techpack_id" options="{'no_create': True}"/>
+                <field name="sale_order_id" optional="show" options="{'no_create': True}"/>
+                <field name="colorway_id" options="{'no_create': True}"/>
+                <field name="size_id" options="{'no_create': True}"/>
+                <field name="qty" sum="Good"/>
+                <field name="reject_qty" sum="Rejected"/>
+                <field name="alter_qty" sum="Alter" optional="show"/>
+                <field name="bundle_id" optional="hide"/>
+                <field name="user_id" optional="hide" widget="many2one_avatar_user"/>
+                <field name="note" optional="hide"/>
+                <field name="company_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="gp_finishing_entry_view_search" model="ir.ui.view">
+        <field name="name">gp.finishing.entry.search</field>
+        <field name="model">gp.finishing.entry</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="techpack_id"/>
+                <field name="sale_order_id"/>
+                <field name="colorway_id"/>
+                <field name="size_id"/>
+                <field name="section_id"/>
+                <filter string="Today" name="today" domain="[('date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter string="Received" name="receive" domain="[('process', '=', 'receive')]"/>
+                <filter string="Ironing" name="iron" domain="[('process', '=', 'iron')]"/>
+                <filter string="Polybag" name="poly" domain="[('process', '=', 'poly')]"/>
+                <separator/>
+                <filter string="Date" name="filter_date" date="date"/>
+                <group>
+                    <filter string="Process" name="group_process" context="{'group_by': 'process'}"/>
+                    <filter string="Style" name="group_style" context="{'group_by': 'techpack_id'}"/>
+                    <filter string="Colour" name="group_colour" context="{'group_by': 'colorway_id'}"/>
+                    <filter string="Day" name="group_day" context="{'group_by': 'date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="gp_finishing_entry_view_pivot" model="ir.ui.view">
+        <field name="name">gp.finishing.entry.pivot</field>
+        <field name="model">gp.finishing.entry</field>
+        <field name="arch" type="xml">
+            <pivot string="Finishing Status">
+                <field name="techpack_id" type="row"/>
+                <field name="colorway_id" type="row"/>
+                <field name="process" type="col"/>
+                <field name="qty" type="measure"/>
+                <field name="reject_qty" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="gp_finishing_entry_view_graph" model="ir.ui.view">
+        <field name="name">gp.finishing.entry.graph</field>
+        <field name="model">gp.finishing.entry</field>
+        <field name="arch" type="xml">
+            <graph string="Finishing Output" type="bar">
+                <field name="date" interval="day"/>
+                <field name="process"/>
+                <field name="qty" type="measure"/>
+            </graph>
+        </field>
+    </record>
+    <record id="action_gp_finishing_status" model="ir.actions.act_window">
+        <field name="name">Finishing Status</field>
+        <field name="res_model">gp.finishing.entry</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="path">finishing-status</field>
+    </record>
+
+    <!-- bundles: received in finishing -->
+    <record id="action_server_receive_finishing" model="ir.actions.server">
+        <field name="name">Receive in Finishing</field>
+        <field name="model_id" ref="model_gp_bundle"/>
+        <field name="binding_model_id" ref="model_gp_bundle"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">records.action_gp_receive_finishing()</field>
+    </record>
+
+    <!-- ============================================================ packing list & cartons -->
+    <record id="gp_packing_list_view_list" model="ir.ui.view">
+        <field name="name">gp.packing.list.list</field>
+        <field name="model">gp.packing.list</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state in ('shipped', 'cancel')">
+                <field name="name"/>
+                <field name="sale_order_id"/>
+                <field name="buyer_id" optional="show"/>
+                <field name="buyer_po" optional="show"/>
+                <field name="style_no"/>
+                <field name="ship_date" optional="show"/>
+                <field name="carton_count" sum="Cartons"/>
+                <field name="total_qty" sum="Pieces"/>
+                <field name="packed_qty" sum="Packed" optional="show"/>
+                <field name="gross_weight" sum="G.W." optional="show"/>
+                <field name="cbm" sum="CBM" optional="show"/>
+                <field name="picking_id" optional="hide"/>
+                <field name="state" widget="badge" decoration-info="state == 'packing'"
+                       decoration-warning="state == 'packed'" decoration-success="state == 'shipped'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="gp_packing_list_view_form" model="ir.ui.view">
+        <field name="name">gp.packing.list.form</field>
+        <field name="model">gp.packing.list</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_generate_cartons" type="object" string="Make Cartons" class="btn-primary"
+                            invisible="state not in ('draft', 'packing')"/>
+                    <button name="action_pack_all" type="object" string="All Packed" invisible="state != 'packing'"
+                            confirm="Mark every carton of the list packed?"/>
+                    <button name="action_post_finished" type="object" string="Post to Stock"
+                            invisible="state not in ('packing', 'packed') or packed_qty == stocked_qty"
+                            help="Packed cartons to the Finished Goods floor (done automatically when the list is fully packed)"/>
+                    <button name="action_ship" type="object" string="Ship (Delivery)" class="btn-primary"
+                            invisible="state not in ('packing', 'packed')"/>
+                    <button name="action_print" type="object" string="Packing List" invisible="not carton_count"/>
+                    <button name="action_print_labels" type="object" string="Carton Labels" invisible="not carton_count"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state in ('shipped', 'cancel')"/>
+                    <button name="action_draft" type="object" string="Back to Draft" invisible="state != 'cancel'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,packing,packed,shipped"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_cartons" type="object" class="oe_stat_button" icon="fa-archive">
+                            <field name="carton_count" widget="statinfo" string="Cartons"/>
+                        </button>
+                        <button name="action_view_productions" type="object" class="oe_stat_button" icon="fa-cubes"
+                                invisible="not production_count">
+                            <field name="production_count" widget="statinfo" string="Stock Posts"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Order">
+                            <field name="sale_order_id" options="{'no_create': True}" readonly="state != 'draft'"/>
+                            <field name="techpack_id" options="{'no_create': True}" readonly="state != 'draft'"/>
+                            <field name="buyer_id"/>
+                            <field name="buyer_po"/>
+                            <field name="destination_id"/>
+                            <field name="ship_date"/>
+                            <field name="picking_id" invisible="not picking_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Packing">
+                            <field name="assortment" readonly="state not in ('draft', 'packing')"/>
+                            <field name="pcs_per_carton" readonly="state not in ('draft', 'packing')"/>
+                            <field name="fold_method"/>
+                            <field name="polybag"/>
+                            <label for="carton_length" string="Carton L × W × H (cm)"/>
+                            <div class="o_row">
+                                <field name="carton_length"/> × <field name="carton_width"/> × <field name="carton_height"/>
+                            </div>
+                            <field name="carton_weight"/>
+                            <field name="piece_weight"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Totals">
+                            <field name="total_qty"/>
+                            <field name="packed_count"/>
+                            <field name="packed_qty"/>
+                            <field name="stocked_qty"/>
+                        </group>
+                        <group string="Weight &amp; volume">
+                            <field name="net_weight"/>
+                            <field name="gross_weight"/>
+                            <field name="cbm"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Cartons" name="cartons">
+                            <field name="carton_ids" readonly="state in ('shipped', 'cancel')">
+                                <list editable="bottom" decoration-success="state == 'packed'">
+                                    <field name="carton_no"/>
+                                    <field name="name" optional="hide"/>
+                                    <field name="content"/>
+                                    <field name="qty" sum="Pieces"/>
+                                    <field name="net_weight" sum="N.W."/>
+                                    <field name="gross_weight" sum="G.W."/>
+                                    <field name="cbm" optional="hide" sum="CBM"/>
+                                    <field name="state" widget="badge" decoration-success="state == 'packed'"/>
+                                    <field name="packed_by" optional="hide"/>
+                                    <field name="stocked" optional="show"/>
+                                    <button name="action_pack" type="object" string="Packed" icon="fa-check"
+                                            invisible="state != 'planned'"/>
+                                    <button name="action_unpack" type="object" string="Open" icon="fa-undo"
+                                            invisible="state != 'packed' or stocked"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Order Check" name="check">
+                            <field name="check_html" nolabel="1"/>
+                        </page>
+                        <page string="Shipping Mark" name="mark">
+                            <field name="shipping_mark" placeholder="Buyer, PO, style, colour, size, qty, CTN No. … of …"/>
+                            <field name="note" placeholder="Notes…"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="gp_packing_list_view_search" model="ir.ui.view">
+        <field name="name">gp.packing.list.search</field>
+        <field name="model">gp.packing.list</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="sale_order_id"/>
+                <field name="style_no"/>
+                <field name="buyer_id"/>
+                <filter string="Packing" name="packing" domain="[('state', '=', 'packing')]"/>
+                <filter string="Ready to ship" name="packed" domain="[('state', '=', 'packed')]"/>
+                <filter string="Shipped" name="shipped" domain="[('state', '=', 'shipped')]"/>
+                <separator/>
+                <filter string="Ship Date" name="filter_ship" date="ship_date"/>
+                <group>
+                    <filter string="Buyer" name="group_buyer" context="{'group_by': 'buyer_id'}"/>
+                    <filter string="Order" name="group_order" context="{'group_by': 'sale_order_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="gp_carton_view_list" model="ir.ui.view">
+        <field name="name">gp.carton.list</field>
+        <field name="model">gp.carton</field>
+        <field name="arch" type="xml">
+            <list create="0" decoration-success="state == 'packed'">
+                <field name="packing_list_id"/>
+                <field name="carton_no"/>
+                <field name="name"/>
+                <field name="techpack_id" optional="show"/>
+                <field name="content"/>
+                <field name="qty" sum="Pieces"/>
+                <field name="gross_weight" sum="G.W."/>
+                <field name="state" widget="badge" decoration-success="state == 'packed'"/>
+                <field name="packed_date" optional="hide"/>
+                <button name="action_pack" type="object" string="Packed" icon="fa-check" invisible="state != 'planned'"/>
+            </list>
+        </field>
+    </record>
+    <record id="gp_carton_view_form" model="ir.ui.view">
+        <field name="name">gp.carton.form</field>
+        <field name="model">gp.carton</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_pack" type="object" string="Packed" class="btn-primary" invisible="state != 'planned'"/>
+                    <button name="action_unpack" type="object" string="Open Again" invisible="state != 'packed' or stocked"/>
+                    <field name="stocked" invisible="1"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="packing_list_id" readonly="1"/>
+                            <field name="carton_no"/>
+                            <field name="techpack_id"/>
+                        </group>
+                        <group>
+                            <field name="qty"/>
+                            <field name="net_weight"/>
+                            <field name="gross_weight"/>
+                            <field name="packed_by"/>
+                            <field name="packed_date"/>
+                        </group>
+                    </group>
+                    <field name="line_ids" readonly="state == 'packed'">
+                        <list editable="bottom">
+                            <field name="colorway_id" options="{'no_create': True}"/>
+                            <field name="size_id" options="{'no_create': True}"/>
+                            <field name="qty" sum="Pieces"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="gp_carton_view_search" model="ir.ui.view">
+        <field name="name">gp.carton.search</field>
+        <field name="model">gp.carton</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="packing_list_id"/>
+                <field name="sale_order_id"/>
+                <filter string="To pack" name="planned" domain="[('state', '=', 'planned')]"/>
+                <filter string="Packed" name="packed_f" domain="[('state', '=', 'packed')]"/>
+                <group>
+                    <filter string="Packing List" name="group_list" context="{'group_by': 'packing_list_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ============================================================ sales order & delivery -->
+    <record id="view_order_form_packing" model="ir.ui.view">
+        <field name="name">sale.order.form.packing</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="techpack_modern.view_order_form_garment"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_gp_view_packing" type="object" class="oe_stat_button" icon="fa-archive"
+                        invisible="not tp_is_garment or state != 'sale'" groups="production_modern.group_production_user">
+                    <field name="gp_packing_count" widget="statinfo" string="Packing Lists"/>
+                </button>
+            </xpath>
+            <xpath expr="//field[@name='tp_produced_qty']" position="before">
+                <field name="gp_finished_qty"/>
+                <field name="gp_packed_qty"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_picking_form_packing" model="ir.ui.view">
+        <field name="name">stock.picking.form.packing</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='origin']" position="after">
+                <field name="gp_packing_list_ids" widget="many2many_tags" invisible="not gp_packing_list_ids"
+                       readonly="1" string="Packing Lists" groups="production_modern.group_production_user"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

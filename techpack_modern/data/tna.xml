@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Standard TNA calendar, planned back from the ex-factory date (change it in Configuration ▸ TNA Tasks). -->
+    <data noupdate="1">
+        <record id="tna_order_confirm" model="tp.tna.template">
+            <field name="sequence">10</field>
+            <field name="code">order_confirm</field>
+            <field name="name">Order confirmed / PO received</field>
+            <field name="days_before">90</field>
+        </record>
+        <record id="tna_techpack_approval" model="tp.tna.template">
+            <field name="sequence">20</field>
+            <field name="code">techpack_approval</field>
+            <field name="name">Tech pack approved by buyer</field>
+            <field name="days_before">85</field>
+        </record>
+        <record id="tna_lab_dip" model="tp.tna.template">
+            <field name="sequence">30</field>
+            <field name="code">lab_dip</field>
+            <field name="name">Lab dips approved</field>
+            <field name="days_before">75</field>
+        </record>
+        <record id="tna_fabric_booking" model="tp.tna.template">
+            <field name="sequence">40</field>
+            <field name="code">fabric_booking</field>
+            <field name="name">Fabric &amp; trims booked</field>
+            <field name="days_before">70</field>
+        </record>
+        <record id="tna_fit_sample" model="tp.tna.template">
+            <field name="sequence">50</field>
+            <field name="code">fit_sample</field>
+            <field name="name">Fit sample approved</field>
+            <field name="days_before">65</field>
+        </record>
+        <record id="tna_trims_approval" model="tp.tna.template">
+            <field name="sequence">60</field>
+            <field name="code">trims_approval</field>
+            <field name="name">Trims &amp; accessories approved</field>
+            <field name="days_before">55</field>
+        </record>
+        <record id="tna_size_set" model="tp.tna.template">
+            <field name="sequence">70</field>
+            <field name="code">size_set</field>
+            <field name="name">Size set sample approved</field>
+            <field name="days_before">50</field>
+        </record>
+        <record id="tna_fabric_inhouse" model="tp.tna.template">
+            <field name="sequence">80</field>
+            <field name="code">fabric_inhouse</field>
+            <field name="name">Fabric in-house</field>
+            <field name="days_before">40</field>
+        </record>
+        <record id="tna_trims_inhouse" model="tp.tna.template">
+            <field name="sequence">90</field>
+            <field name="code">trims_inhouse</field>
+            <field name="name">Trims &amp; accessories in-house</field>
+            <field name="days_before">35</field>
+        </record>
+        <record id="tna_pp_sample" model="tp.tna.template">
+            <field name="sequence">100</field>
+            <field name="code">pp_sample</field>
+            <field name="name">PP sample approved</field>
+            <field name="days_before">30</field>
+        </record>
+        <record id="tna_pp_meeting" model="tp.tna.template">
+            <field name="sequence">110</field>
+            <field name="code">pp_meeting</field>
+            <field name="name">PP meeting</field>
+            <field name="days_before">25</field>
+        </record>
+        <record id="tna_cutting" model="tp.tna.template">
+            <field name="sequence">120</field>
+            <field name="code">cutting</field>
+            <field name="name">Cutting start</field>
+            <field name="days_before">22</field>
+        </record>
+        <record id="tna_sewing" model="tp.tna.template">
+            <field name="sequence">130</field>
+            <field name="code">sewing</field>
+            <field name="name">Sewing start</field>
+            <field name="days_before">18</field>
+        </record>
+        <record id="tna_inline" model="tp.tna.template">
+            <field name="sequence">140</field>
+            <field name="code">inline</field>
+            <field name="name">Inline inspection</field>
+            <field name="days_before">12</field>
+        </record>
+        <record id="tna_sewing_end" model="tp.tna.template">
+            <field name="sequence">150</field>
+            <field name="code">sewing_end</field>
+            <field name="name">Sewing finish</field>
+            <field name="days_before">7</field>
+        </record>
+        <record id="tna_packing" model="tp.tna.template">
+            <field name="sequence">160</field>
+            <field name="code">packing</field>
+            <field name="name">Finishing &amp; packing finish</field>
+            <field name="days_before">4</field>
+        </record>
+        <record id="tna_final" model="tp.tna.template">
+            <field name="sequence">170</field>
+            <field name="code">final</field>
+            <field name="name">Final inspection</field>
+            <field name="days_before">2</field>
+        </record>
+        <record id="tna_ex_factory" model="tp.tna.template">
+            <field name="sequence">180</field>
+            <field name="code">ex_factory</field>
+            <field name="name">Ex-factory</field>
+            <field name="days_before">0</field>
+        </record>
+    </data>
+</odoo>

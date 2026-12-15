@@ -53,6 +53,21 @@
         <field name="tag">quality_modern.stage_packing</field>
         <field name="path">quality-packing</field>
     </record>
+    <record id="action_metal" model="ir.actions.client">
+        <field name="name">Metal Detection</field>
+        <field name="tag">quality_modern.metal</field>
+        <field name="path">metal-detection</field>
+    </record>
+    <record id="action_third_party" model="ir.actions.client">
+        <field name="name">Third-party Inspections</field>
+        <field name="tag">quality_modern.third_party</field>
+        <field name="path">third-party-inspections</field>
+    </record>
+    <record id="action_audits" model="ir.actions.client">
+        <field name="name">Compliance Audits</field>
+        <field name="tag">quality_modern.audits</field>
+        <field name="path">compliance-audits</field>
+    </record>
     <record id="action_alerts" model="ir.actions.client">
         <field name="name">Quality Alerts</field>
         <field name="tag">quality_modern.alerts</field>

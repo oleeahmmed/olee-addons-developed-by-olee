@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="production_modern.ScanStation">
+        <div class="o_gp gps">
+            <div class="gps-head">
+                <div class="gps-title">
+                    <i class="fa fa-barcode" aria-hidden="true"/>
+                    <div>
+                        <h1>Sewing Scan Station</h1>
+                        <p>Bundle cards in / out of the line, into finishing; carton labels when packed.</p>
+                    </div>
+                </div>
+                <div class="gps-controls">
+                    <select class="form-select gps-line" t-on-change="onLine" aria-label="Line">
+                        <option t-if="!state.lines.length" value="">No sewing line with scans</option>
+                        <t t-foreach="state.lines" t-as="line" t-key="line.id">
+                            <option t-att-value="line.id" t-att-selected="line.id === state.lineId">
+                                <t t-esc="line.name"/><t t-if="line.floor"> · <t t-esc="line.floor"/></t>
+                            </option>
+                        </t>
+                    </select>
+                    <div class="btn-group gps-kind" role="group">
+                        <button type="button" t-attf-class="btn {{ state.kind === 'input' ? 'btn-primary' : 'btn-outline-secondary' }}"
+                                t-on-click="() => this.setKind('input')"><i class="fa fa-sign-in me-1"/>In</button>
+                        <button type="button" t-attf-class="btn {{ state.kind === 'output' ? 'btn-primary' : 'btn-outline-secondary' }}"
+                                t-on-click="() => this.setKind('output')"><i class="fa fa-sign-out me-1"/>Out</button>
+                        <button type="button" t-attf-class="btn {{ state.kind === 'finishing' ? 'btn-primary' : 'btn-outline-secondary' }}"
+                                t-on-click="() => this.setKind('finishing')"><i class="fa fa-magic me-1"/>Finishing</button>
+                        <button type="button" t-attf-class="btn {{ state.kind === 'carton' ? 'btn-primary' : 'btn-outline-secondary' }}"
+                                t-on-click="() => this.setKind('carton')"><i class="fa fa-archive me-1"/>Carton</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="gps-main">
+                <section class="gps-scan">
+                    <label class="gps-kind-label" for="gps_code"><t t-esc="kindLabel"/></label>
+                    <input id="gps_code" t-ref="code" class="form-control gps-input" t-model="state.code"
+                           t-on-keydown="onKeydown" t-att-placeholder="state.kind === 'carton' ? 'Scan the carton label, then Enter' : 'Scan or type the bundle code, then Enter'"
+                           autocomplete="off" t-att-disabled="needsLine and !state.lineId"/>
+                    <div t-if="state.result" t-attf-class="gps-result {{ state.result.ok ? 'gps-ok' : 'gps-err' }}">
+                        <i t-attf-class="fa {{ state.result.ok ? 'fa-check-circle' : 'fa-times-circle' }}" aria-hidden="true"/>
+                        <div>
+                            <strong t-esc="state.result.message"/>
+                            <div t-if="state.result.ok and state.result.bundle" class="gps-sub">
+                                <t t-esc="state.result.bundle.style"/> · <t t-esc="state.result.bundle.colour"/>
+                            </div>
+                        </div>
+                    </div>
+                    <ul t-if="state.history.length" class="gps-history">
+                        <li t-foreach="state.history" t-as="item" t-key="item_index" t-attf-class="{{ item.ok ? '' : 'gps-err-text' }}">
+                            <i t-attf-class="fa {{ item.kind === 'input' ? 'fa-sign-in' : 'fa-sign-out' }} me-1"/>
+                            <t t-esc="item.message"/>
+                        </li>
+                    </ul>
+                </section>
+
+                <section class="gps-board">
+                    <t t-if="state.board">
+                        <div class="gps-board-head">
+                            <div>
+                                <h2 t-esc="state.board.name"/>
+                                <a href="#" t-on-click.prevent="openBoard">Open the line board (write hourly output)</a>
+                            </div>
+                        </div>
+                        <div class="gps-stats">
+                            <div><span>Target / hr</span><strong t-esc="state.board.target_hour"/></div>
+                            <div><span>This hour</span><strong><t t-esc="currentHour ? currentHour.qty : 0"/></strong></div>
+                            <div><span>Today</span><strong><t t-esc="state.board.output"/></strong></div>
+                            <div><span>Efficiency</span><strong><t t-esc="state.board.efficiency"/>%</strong></div>
+                            <div><span>Line WIP</span><strong t-esc="state.board.wip"/></div>
+                        </div>
+                        <table class="gps-hours">
+                            <thead>
+                                <tr><th>Hour</th><th>Target</th><th>Scanned</th><th>Written</th><th>Output</th><th class="gps-bar-col"/></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="state.board.hours" t-as="hour" t-key="hour.no" t-att-class="hourClass(hour)">
+                                    <td><t t-esc="hour.label"/><span t-if="hour.overtime" class="gps-ot">OT</span></td>
+                                    <td t-esc="hour.target"/>
+                                    <td t-esc="hour.scan"/>
+                                    <td t-esc="hour.manual"/>
+                                    <td><strong t-esc="hour.qty"/></td>
+                                    <td class="gps-bar-col"><div class="gps-bar"><div t-att-style="barWidth(hour)"/></div></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </t>
+                    <div t-else="" class="gps-empty">
+                        <i class="fa fa-industry" aria-hidden="true"/>
+                        <p>No output on this line today. The first bundle scanned out opens today's board.</p>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </t>
+</templates>

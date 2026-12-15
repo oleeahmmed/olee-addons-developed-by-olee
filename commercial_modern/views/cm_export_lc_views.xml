@@ -1,0 +1,296 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="cm_export_lc_view_list" model="ir.ui.view">
+        <field name="name">cm.export.lc.list</field>
+        <field name="model">cm.export.lc</field>
+        <field name="arch" type="xml">
+            <list string="Export LCs" sample="1">
+                <field name="name" optional="hide"/>
+                <field name="lc_no"/>
+                <field name="lc_type" optional="show"/>
+                <field name="partner_id"/>
+                <field name="lc_date" optional="show"/>
+                <field name="advising_bank_id" optional="hide"/>
+                <field name="last_shipment_date" optional="show"/>
+                <field name="expiry_date" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="lc_value" sum="Total"/>
+                <field name="btb_value" sum="Total" optional="show"/>
+                <field name="btb_used_pct" widget="progressbar" optional="show"/>
+                <field name="shipped_value" sum="Total" optional="show"/>
+                <field name="balance_value" sum="Total" optional="show"/>
+                <field name="realized_value" sum="Total" optional="hide"/>
+                <field name="state" widget="badge" decoration-success="state == 'open'" decoration-info="state == 'draft'"
+                       decoration-muted="state in ('closed', 'cancel')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="cm_export_lc_view_kanban" model="ir.ui.view">
+        <field name="name">cm.export.lc.kanban</field>
+        <field name="model">cm.export.lc</field>
+        <field name="arch" type="xml">
+            <kanban sample="1" default_group_by="state" quick_create="false">
+                <field name="currency_id"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field name="lc_no" class="fw-bold"/>
+                            <field name="lc_type" class="small text-muted"/>
+                        </div>
+                        <field name="partner_id" class="small"/>
+                        <div class="d-flex justify-content-between mt-1">
+                            <field name="lc_value" widget="monetary" class="fw-bold"/>
+                            <span class="small text-muted">Exp. <field name="expiry_date"/></span>
+                        </div>
+                        <div class="small text-muted mt-1">BTB used</div>
+                        <field name="btb_used_pct" widget="progressbar"/>
+                        <div class="small text-muted">Shipped</div>
+                        <field name="shipped_pct" widget="progressbar"/>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="cm_export_lc_view_search" model="ir.ui.view">
+        <field name="name">cm.export.lc.search</field>
+        <field name="model">cm.export.lc</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="lc_no"/>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="sale_order_ids" string="Buyer Order"/>
+                <field name="advising_bank_id"/>
+                <filter name="running" string="Running" domain="[('state', '=', 'open')]"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="closed" string="Closed" domain="[('state', '=', 'closed')]"/>
+                <separator/>
+                <filter name="master_lc" string="Master LC" domain="[('lc_type', '=', 'lc')]"/>
+                <filter name="contract" string="Sales Contract" domain="[('lc_type', '=', 'contract')]"/>
+                <separator/>
+                <filter name="lc_date" string="Issue Date" date="lc_date"/>
+                <filter name="expiry" string="Expiry Date" date="expiry_date"/>
+                <group>
+                    <filter name="group_buyer" string="Buyer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_bank" string="Lien Bank" context="{'group_by': 'advising_bank_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_month" string="Issue Month" context="{'group_by': 'lc_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="cm_export_lc_view_form" model="ir.ui.view">
+        <field name="name">cm.export.lc.form</field>
+        <field name="model">cm.export.lc</field>
+        <field name="arch" type="xml">
+            <form string="Export LC">
+                <header>
+                    <button name="action_open" type="object" string="Mark Running" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_new_amendment" type="object" string="Amendment" invisible="state != 'open'"/>
+                    <button name="action_close" type="object" string="Close" invisible="state != 'open'"
+                            confirm="Close this LC? No more shipments go under it."/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state not in ('draft', 'open')"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state not in ('cancel', 'closed')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,open,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_orders" type="object" class="oe_stat_button" icon="fa-shopping-cart">
+                            <field name="order_count" widget="statinfo" string="Buyer Orders"/>
+                        </button>
+                        <button name="action_view_btb" type="object" class="oe_stat_button" icon="fa-exchange">
+                            <field name="btb_count" widget="statinfo" string="BTB LCs"/>
+                        </button>
+                        <button name="action_view_ud" type="object" class="oe_stat_button" icon="fa-certificate">
+                            <field name="ud_count" widget="statinfo" string="UD / UP"/>
+                        </button>
+                        <button name="action_view_invoices" type="object" class="oe_stat_button" icon="fa-ship">
+                            <field name="invoice_count" widget="statinfo" string="Shipments"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <label for="lc_no"/>
+                        <h1><field name="lc_no" placeholder="e.g. 0123ILC260045"/></h1>
+                        <div class="text-muted"><field name="name" readonly="1" class="oe_inline"/></div>
+                    </div>
+                    <group>
+                        <group string="LC">
+                            <field name="lc_type" widget="radio" options="{'horizontal': true}"/>
+                            <field name="partner_id" options="{'no_quick_create': True}"/>
+                            <field name="lc_date"/>
+                            <field name="issuing_bank_id"/>
+                            <field name="advising_bank_id"/>
+                            <field name="user_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Value">
+                            <field name="currency_id" options="{'no_create': True}"/>
+                            <field name="lc_value"/>
+                            <field name="tolerance_pct"/>
+                            <field name="max_value"/>
+                            <field name="payment_term"/>
+                            <field name="tenor_days" invisible="payment_term != 'usance'"/>
+                            <field name="tenor_from" invisible="payment_term != 'usance'"/>
+                        </group>
+                    </group>
+                    <group string="Position">
+                        <group>
+                            <field name="order_value"/>
+                            <field name="shipped_value"/>
+                            <field name="shipped_pct" widget="progressbar"/>
+                            <field name="balance_value" decoration-danger="balance_value &lt; 0"/>
+                            <field name="realized_value"/>
+                        </group>
+                        <group>
+                            <field name="btb_limit_pct"/>
+                            <field name="btb_limit"/>
+                            <field name="btb_value"/>
+                            <field name="btb_used_pct" widget="progressbar"/>
+                            <field name="btb_available" decoration-danger="btb_available &lt; 0"
+                                   decoration-success="btb_available &gt; 0"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Shipment Terms" name="terms">
+                            <group>
+                                <group>
+                                    <field name="incoterm_id"/>
+                                    <field name="port_of_loading_id"/>
+                                    <field name="port_of_discharge"/>
+                                    <field name="destination_country_id"/>
+                                </group>
+                                <group>
+                                    <field name="last_shipment_date"/>
+                                    <field name="expiry_date"/>
+                                    <field name="days_left" invisible="not expiry_date or state != 'open'"
+                                           decoration-danger="days_left &lt; 15"/>
+                                    <field name="presentation_days"/>
+                                    <field name="partial_shipment"/>
+                                    <field name="transhipment"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Buyer Orders" name="orders">
+                            <field name="sale_order_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="client_order_ref" string="Buyer PO"/>
+                                    <field name="date_order"/>
+                                    <field name="commitment_date" optional="show"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="amount_total" sum="Total"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                            <div class="text-muted small">Set the LC on the sales order (Other Info tab) to list it here.</div>
+                        </page>
+                        <page string="Back-to-Back LCs" name="btb">
+                            <field name="btb_lc_ids" readonly="1">
+                                <list>
+                                    <field name="lc_no"/>
+                                    <field name="partner_id"/>
+                                    <field name="lc_date"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="maturity_date"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Shipments" name="shipments">
+                            <field name="invoice_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="exp_no"/>
+                                    <field name="bl_no"/>
+                                    <field name="invoice_date"/>
+                                    <field name="total_qty" sum="Total"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="amount_total" sum="Total"/>
+                                    <field name="realized_amount" sum="Total"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Amendments" name="amendments">
+                            <field name="amendment_ids" readonly="1">
+                                <list>
+                                    <field name="number"/>
+                                    <field name="date"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="value_change" sum="Total"/>
+                                    <field name="new_last_shipment_date"/>
+                                    <field name="new_expiry_date"/>
+                                    <field name="note"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Special Conditions" name="note">
+                            <field name="note" placeholder="Documents required, special clauses, buyer instructions…"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="cm_export_lc_amendment_view_form" model="ir.ui.view">
+        <field name="name">cm.export.lc.amendment.form</field>
+        <field name="model">cm.export.lc.amendment</field>
+        <field name="arch" type="xml">
+            <form string="LC Amendment">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="lc_id" readonly="1"/>
+                            <field name="date"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="value_change"/>
+                        </group>
+                        <group>
+                            <field name="new_last_shipment_date"/>
+                            <field name="new_expiry_date"/>
+                        </group>
+                    </group>
+                    <field name="note" placeholder="What the amendment changes…"/>
+                </sheet>
+                <footer>
+                    <button name="action_apply" type="object" string="Apply to LC" class="btn-primary"/>
+                    <button string="Discard" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="cm_export_lc_view_pivot" model="ir.ui.view">
+        <field name="name">cm.export.lc.pivot</field>
+        <field name="model">cm.export.lc</field>
+        <field name="arch" type="xml">
+            <pivot string="LC Position" sample="1">
+                <field name="partner_id" type="row"/>
+                <field name="lc_value" type="measure"/>
+                <field name="btb_value" type="measure"/>
+                <field name="shipped_value" type="measure"/>
+                <field name="balance_value" type="measure"/>
+                <field name="realized_value" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="cm_export_lc_view_graph" model="ir.ui.view">
+        <field name="name">cm.export.lc.graph</field>
+        <field name="model">cm.export.lc</field>
+        <field name="arch" type="xml">
+            <graph string="LC Position" type="bar" sample="1">
+                <field name="partner_id"/>
+                <field name="lc_value" type="measure"/>
+                <field name="shipped_value" type="measure"/>
+            </graph>
+        </field>
+    </record>
+</odoo>

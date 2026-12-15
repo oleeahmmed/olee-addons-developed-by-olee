@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- roll details while receiving fabric (detailed operations of a move) -->
+    <record id="view_stock_move_operations_rolls" model="ir.ui.view">
+        <field name="name">stock.move.operations.rolls</field>
+        <field name="model">stock.move</field>
+        <field name="inherit_id" ref="stock.view_stock_move_operations"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='product_id']" position="after">
+                <field name="gp_is_fabric" invisible="1"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_stock_move_line_operation_tree_rolls" model="ir.ui.view">
+        <field name="name">stock.move.line.operations.rolls</field>
+        <field name="model">stock.move.line</field>
+        <field name="inherit_id" ref="stock.view_stock_move_line_operation_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='lot_name']" position="after">
+                <field name="gp_shade" column_invisible="not parent.gp_is_fabric"/>
+                <field name="gp_dye_lot" column_invisible="not parent.gp_is_fabric" optional="hide"/>
+                <field name="gp_width" column_invisible="not parent.gp_is_fabric"/>
+                <field name="gp_gsm" column_invisible="not parent.gp_is_fabric"/>
+                <field name="gp_length" column_invisible="not parent.gp_is_fabric"/>
+                <field name="gp_weight" column_invisible="not parent.gp_is_fabric"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- rolls = lots of fabric -->
+    <record id="view_production_lot_form_roll" model="ir.ui.view">
+        <field name="name">stock.lot.form.roll</field>
+        <field name="model">stock.lot</field>
+        <field name="inherit_id" ref="stock.view_production_lot_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='description']" position="before">
+                <group string="Fabric Roll" name="roll" invisible="not gp_is_roll">
+                    <group>
+                        <field name="gp_is_roll" invisible="1"/>
+                        <field name="gp_techpack_id"/>
+                        <field name="gp_shade"/>
+                        <field name="gp_dye_lot"/>
+                        <field name="gp_width"/>
+                        <field name="gp_gsm"/>
+                    </group>
+                    <group>
+                        <field name="gp_length"/>
+                        <field name="gp_weight"/>
+                        <field name="gp_result" widget="badge" decoration-success="gp_result == 'pass'"
+                               decoration-danger="gp_result == 'fail'"/>
+                        <field name="gp_inspected_length"/>
+                        <field name="gp_points_per_100"/>
+                        <field name="gp_used_length"/>
+                        <field name="gp_balance_length"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="gp_roll_view_list" model="ir.ui.view">
+        <field name="name">stock.lot.list.roll</field>
+        <field name="model">stock.lot</field>
+        <field name="priority">40</field>
+        <field name="arch" type="xml">
+            <list string="Fabric Rolls" create="0">
+                <field name="name" string="Roll No."/>
+                <field name="product_id"/>
+                <field name="gp_techpack_id" optional="show"/>
+                <field name="gp_shade"/>
+                <field name="gp_dye_lot" optional="hide"/>
+                <field name="gp_width" optional="show"/>
+                <field name="gp_gsm" optional="show"/>
+                <field name="gp_length" sum="Total"/>
+                <field name="gp_weight" sum="Total"/>
+                <field name="product_qty" string="In Stock" sum="Total"/>
+                <field name="product_uom_id" string="Unit" optional="show"/>
+                <field name="location_id" optional="show"/>
+                <field name="gp_points_per_100" optional="show"/>
+                <field name="gp_result" widget="badge" decoration-success="gp_result == 'pass'" decoration-danger="gp_result == 'fail'"/>
+            </list>
+        </field>
+    </record>
+    <record id="gp_roll_view_search" model="ir.ui.view">
+        <field name="name">stock.lot.search.roll</field>
+        <field name="model">stock.lot</field>
+        <field name="priority">40</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" string="Roll No."/>
+                <field name="product_id"/>
+                <field name="gp_techpack_id"/>
+                <field name="gp_shade"/>
+                <field name="gp_dye_lot"/>
+                <filter name="in_stock" string="In Stock" domain="[('product_qty', '&gt;', 0)]"/>
+                <filter name="not_inspected" string="Not Inspected" domain="[('gp_result', '=', 'pending')]"/>
+                <filter name="rejected" string="Rejected" domain="[('gp_result', '=', 'fail')]"/>
+                <group>
+                    <filter name="group_style" string="Style" context="{'group_by': 'gp_techpack_id'}"/>
+                    <filter name="group_product" string="Fabric" context="{'group_by': 'product_id'}"/>
+                    <filter name="group_shade" string="Shade" context="{'group_by': 'gp_shade'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_gp_rolls" model="ir.actions.act_window">
+        <field name="name">Fabric Rolls</field>
+        <field name="res_model">stock.lot</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="gp_roll_view_list"/>
+        <field name="search_view_id" ref="gp_roll_view_search"/>
+        <field name="domain">[('gp_is_roll', '=', True)]</field>
+        <field name="context">{'search_default_in_stock': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No fabric roll yet</p>
+            <p>Receive fabric: each roll is a lot with its shade, width, GSM, length and weight.
+               The 4-point fabric inspection fills its points and result.</p>
+        </field>
+    </record>
+
+    <!-- store ledger: every done move of garment materials -->
+    <record id="action_gp_store_ledger" model="ir.actions.act_window">
+        <field name="name">Store Ledger</field>
+        <field name="res_model">stock.move.line</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="domain">[('state', '=', 'done'), ('product_id.product_tmpl_id.tp_item_type', 'in', ('fabric', 'yarn', 'trims', 'accessories', 'packing'))]</field>
+        <field name="context">{'search_default_groupby_product_id': 1}</field>
+    </record>
+
+    <!-- left over: garment material still in the stores -->
+    <record id="action_gp_leftover" model="ir.actions.act_window">
+        <field name="name">Material Stock &amp; Left Over</field>
+        <field name="res_model">stock.quant</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="domain">[('location_id.usage', '=', 'internal'), ('quantity', '&gt;', 0), ('product_id.product_tmpl_id.tp_item_type', 'in', ('fabric', 'yarn', 'trims', 'accessories', 'packing'))]</field>
+        <field name="context">{'group_by': ['location_id']}</field>
+    </record>
+</odoo>

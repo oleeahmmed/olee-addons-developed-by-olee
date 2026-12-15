@@ -26,6 +26,12 @@
     <menuitem id="menu_shipment" name="Shipment" parent="menu_root" sequence="30"/>
     <menuitem id="menu_final" name="Final Inspection (AQL)" parent="menu_shipment" action="action_final" sequence="1"/>
     <menuitem id="menu_packing" name="Packing &amp; Shipment" parent="menu_shipment" action="action_packing" sequence="2"/>
+    <menuitem id="menu_metal" name="Metal Detection" parent="menu_shipment" action="action_metal" sequence="3"/>
+    <menuitem id="menu_third_party" name="Third-party Inspections" parent="menu_shipment" action="action_third_party" sequence="4"/>
+
+    <menuitem id="menu_compliance" name="Compliance" parent="menu_root" sequence="35"/>
+    <menuitem id="menu_audits" name="Compliance Audits" parent="menu_compliance" action="action_audits" sequence="1"/>
+    <menuitem id="menu_cap" name="CAP Tracker" parent="menu_compliance" action="action_qm_audit_findings" sequence="2"/>
 
     <menuitem id="menu_act" name="Act" parent="menu_root" sequence="40"/>
     <menuitem id="menu_alerts" name="Quality Alerts" parent="menu_act" action="action_alerts" sequence="1"/>

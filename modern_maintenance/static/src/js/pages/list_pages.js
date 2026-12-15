@@ -127,7 +127,38 @@ class MachinesPage extends MaintenanceSummaryPage {
     ];
 }
 
+class NeedlesPage extends MaintenanceSummaryPage {
+    static title = _t("Needle Register");
+    static subtitle = _t("A new needle only against the old one — a missing piece holds the garments");
+    static icon = "fa-thumb-tack";
+    static newLabel = _t("New needle change");
+    static emptyTitle = _t("No needle change yet");
+    static emptyText = _t("Record each change: machine, operator, needle, and what came back of the old one.");
+    static resModel = "mx.needle";
+    static prefix = "needle";
+    static types = ["list", "pivot", "graph"];
+    static stateField = "state";
+    static states = ["draft", "missing", "cleared"];
+    static statFields = ["qty", "date", "reason"];
+    static tileNote = (rows) => _t("%s needles", sum(rows, "qty"));
+    static tiles = [
+        { key: "all", label: _t("All"), icon: "fa-thumb-tack", tone: "ink" },
+        { key: "missing", label: _t("Piece missing"), icon: "fa-exclamation-triangle", tone: "danger", domain: () => [["state", "=", "missing"]], test: (r) => r.state === "missing" },
+        { key: "requested", label: _t("Requested"), icon: "fa-hand-paper-o", tone: "warning", domain: () => [["state", "=", "draft"]], test: (r) => r.state === "draft" },
+        {
+            key: "today",
+            label: _t("Today"),
+            icon: "fa-calendar-check-o",
+            tone: "info",
+            domain: (now) => [["date", ">=", startOfDay(now)], ["date", "<=", endOfDay(now)]],
+            test: (r, now) => r.date && local(r.date).hasSame(now, "day"),
+        },
+        { key: "broken", label: _t("Broken"), icon: "fa-chain-broken", tone: "muted", domain: () => [["reason", "=", "broken"]], test: (r) => r.reason === "broken" },
+    ];
+}
+
 const actions = registry.category("actions");
+actions.add("modern_maintenance.needles", NeedlesPage);
 actions.add("modern_maintenance.breakdowns", BreakdownsPage);
 actions.add("modern_maintenance.preventive", PreventivePage);
 actions.add("modern_maintenance.machines", MachinesPage);

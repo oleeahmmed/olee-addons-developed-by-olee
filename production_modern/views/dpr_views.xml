@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="gp_dpr_view_form" model="ir.ui.view">
+        <field name="name">gp.dpr.form</field>
+        <field name="model">gp.dpr</field>
+        <field name="arch" type="xml">
+            <form string="Daily Production Report">
+                <header>
+                    <button name="action_previous_day" type="object" string="Previous Day" icon="fa-chevron-left"/>
+                    <button name="action_next_day" type="object" string="Next Day" icon="fa-chevron-right"/>
+                    <button name="action_print" type="object" string="Print PDF" icon="fa-print" class="btn-primary"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="date"/>
+                        </group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                        </group>
+                    </group>
+                    <field name="report_html" nolabel="1" readonly="1"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_gp_dpr" model="ir.actions.act_window">
+        <field name="name">Daily Production Report</field>
+        <field name="res_model">gp.dpr</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+        <field name="path">daily-production-report</field>
+    </record>
+</odoo>

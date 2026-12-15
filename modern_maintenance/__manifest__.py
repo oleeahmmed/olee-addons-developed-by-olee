@@ -15,16 +15,24 @@ accessories factories (sewing lines, cutting, finishing, button / snap / rivet m
 
 Built only on Odoo's maintenance.request / maintenance.equipment: Odoo's stages, teams,
 recurring preventive maintenance, MTBF / MTTR, calendar, rights and record rules stay as they are.
+
+* Spare parts on a request: the mechanic lists the parts (needle, bobbin case, belt, motor…),
+  the store presses "Issue parts" — a done stock move to "Maintenance consumption", so the
+  store stock goes down — and the parts cost adds up per request and per machine.
+* Needle register: a new needle only against the old one, per machine and operator. A broken
+  needle with a piece missing holds the garments (bundle) for the metal detector and alerts
+  the maintenance managers until it is cleared.
     """,
-    'version': '19.0.1.1.0',
+    'version': '19.0.1.3.0',
     'category': 'Supply Chain/Maintenance',
     'author': 'Olee',
     'license': 'LGPL-3',
-    'depends': ['modern_theme', 'maintenance', 'mail'],
+    'depends': ['modern_theme', 'maintenance', 'stock_maintenance', 'mail', 'hr'],
     'data': [
         'security/ir.model.access.csv',
         'data/data.xml',
         'views/maintenance_views.xml',
+        'views/mx_needle_views.xml',
         'views/modern_maintenance_actions.xml',
         'views/modern_maintenance_menus.xml',
         'report/machine_qr.xml',

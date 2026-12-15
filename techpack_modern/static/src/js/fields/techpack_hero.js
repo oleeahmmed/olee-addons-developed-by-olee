@@ -173,6 +173,13 @@ export class TechpackHero extends Component {
             note = _t("%s days ago", -days);
             tone = ["approved", "production"].includes(this.data.state) ? "muted" : "danger";
         }
+        // the TNA plan says more than the date alone
+        if (this.data.tna_late_count) {
+            note = _t("%s TNA tasks late", this.data.tna_late_count);
+            tone = "danger";
+        } else if (this.data.tna_next) {
+            note = _t("next: %s", this.data.tna_next);
+        }
         return { value: formatDate(date), note, tone };
     }
     get kpis() {
@@ -192,7 +199,7 @@ export class TechpackHero extends Component {
                 note: d.order_qty ? _t("pcs · %s", this.money(d.order_value)) : _t("pieces"),
                 page: "costing",
             },
-            { key: "ex", icon: "fa-truck", label: _t("Ex-factory"), value: ex.value, note: ex.note, tone: ex.tone },
+            { key: "ex", icon: "fa-truck", label: _t("Ex-factory"), value: ex.value, note: ex.note, tone: ex.tone, page: "tna" },
             {
                 key: "fob",
                 icon: "fa-usd",
@@ -264,5 +271,7 @@ registry.category("view_widgets").add("tp_techpack_hero", {
         { name: "pending_approvals", type: "integer" },
         { name: "completeness", type: "integer" },
         { name: "section_data", type: "json" },
+        { name: "tna_late_count", type: "integer" },
+        { name: "tna_next", type: "char" },
     ],
 });

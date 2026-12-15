@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="cm_port_view_list" model="ir.ui.view">
+        <field name="name">cm.port.list</field>
+        <field name="model">cm.port</field>
+        <field name="arch" type="xml">
+            <list string="Ports" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="kind"/>
+                <field name="country_id"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_cm_port" model="ir.actions.act_window">
+        <field name="name">Ports</field>
+        <field name="res_model">cm.port</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
+    </record>
+
+    <record id="view_res_bank_form_commercial" model="ir.ui.view">
+        <field name="name">res.bank.form.commercial</field>
+        <field name="model">res.bank</field>
+        <field name="inherit_id" ref="base.view_res_bank_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='bic']" position="after">
+                <field name="cm_branch"/>
+                <field name="cm_ad_code"/>
+                <field name="cm_routing_no"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_res_bank_list_commercial" model="ir.ui.view">
+        <field name="name">res.bank.list.commercial</field>
+        <field name="model">res.bank</field>
+        <field name="inherit_id" ref="base.view_res_bank_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='bic']" position="after">
+                <field name="cm_branch" optional="show"/>
+                <field name="cm_ad_code" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.commercial_modern</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Commercial" string="Commercial" name="commercial_modern"
+                     groups="commercial_modern.group_commercial_manager">
+                    <block title="Export &amp; Import" name="cm_settings">
+                        <setting id="cm_btb_limit" string="Back-to-back limit"
+                                 help="Share of an export LC value that back-to-back LCs may use. New export LCs start with it.">
+                            <field name="cm_btb_limit_pct"/> %
+                        </setting>
+                        <setting id="cm_incentive_rate" string="Cash incentive rate"
+                                 help="Default rate on the net realized FOB value of a new claim.">
+                            <field name="cm_incentive_rate"/> %
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+    <record id="action_cm_settings" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="context">{'module': 'commercial_modern', 'bin_size': False}</field>
+    </record>
+</odoo>

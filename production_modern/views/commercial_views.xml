@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- export invoice: goods, cartons, weights and volume from the packed cartons -->
+    <record id="cm_export_invoice_view_form_packing" model="ir.ui.view">
+        <field name="name">cm.export.invoice.form.packing</field>
+        <field name="model">cm.export.invoice</field>
+        <field name="inherit_id" ref="commercial_modern.cm_export_invoice_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_load_orders']" position="before">
+                <button name="action_gp_load_packing" type="object" string="Load from Packing Lists" class="btn-primary"
+                        invisible="state != 'draft' or not gp_packing_list_ids"
+                        confirm="Replace the goods with the packed cartons of the packing lists?"/>
+            </xpath>
+            <xpath expr="//field[@name='sale_order_ids']" position="after">
+                <field name="gp_packing_list_ids" widget="many2many_tags" options="{'no_create': True}"
+                       readonly="state != 'draft'" groups="production_modern.group_production_user"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- packing list: its export invoice -->
+    <record id="gp_packing_list_view_form_commercial" model="ir.ui.view">
+        <field name="name">gp.packing.list.form.commercial</field>
+        <field name="model">gp.packing.list</field>
+        <field name="inherit_id" ref="gp_packing_list_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_print']" position="before">
+                <button name="action_cm_export_invoice" type="object" string="Export Invoice"
+                        invisible="state not in ('packed', 'shipped') or cm_export_invoice_id"
+                        groups="commercial_modern.group_commercial_user"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_cm_view_export_invoice" type="object" class="oe_stat_button" icon="fa-file-text-o"
+                        invisible="not cm_export_invoice_id" groups="commercial_modern.group_commercial_user">
+                    <div class="o_stat_info">
+                        <span class="o_stat_value"><field name="cm_export_invoice_id" readonly="1" options="{'no_open': True}"/></span>
+                        <span class="o_stat_text">Export Invoice</span>
+                    </div>
+                </button>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="gp_packing_list_view_list_commercial" model="ir.ui.view">
+        <field name="name">gp.packing.list.list.commercial</field>
+        <field name="model">gp.packing.list</field>
+        <field name="inherit_id" ref="gp_packing_list_view_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='picking_id']" position="after">
+                <field name="cm_export_invoice_id" optional="show" groups="commercial_modern.group_commercial_user"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_server_cm_export_invoice" model="ir.actions.server">
+        <field name="name">Create Export Invoice</field>
+        <field name="model_id" ref="model_gp_packing_list"/>
+        <field name="binding_model_id" ref="model_gp_packing_list"/>
+        <field name="binding_view_types">list</field>
+        <field name="group_ids" eval="[Command.link(ref('commercial_modern.group_commercial_user'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_cm_export_invoice()</field>
+    </record>
+</odoo>

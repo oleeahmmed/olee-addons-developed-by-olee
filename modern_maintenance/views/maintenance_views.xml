@@ -17,6 +17,27 @@
                 <field name="mx_running_at" invisible="maintenance_type != 'corrective' or not mx_running_at"/>
                 <field name="mx_downtime" invisible="maintenance_type != 'corrective' or not mx_running_at"/>
             </xpath>
+            <!-- spare parts: the mechanic lists them, the store issues them -->
+            <xpath expr="//header" position="inside">
+                <button name="action_mx_issue_parts" type="object" string="Issue parts" class="btn-primary"
+                        groups="stock.group_stock_user" invisible="not mx_parts_to_issue"/>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Spare Parts" name="mx_parts">
+                    <field name="mx_parts_to_issue" invisible="1"/>
+                    <field name="mx_part_ids">
+                        <list editable="bottom">
+                            <field name="product_id" readonly="state == 'issued'"/>
+                            <field name="qty" readonly="state == 'issued'"/>
+                            <field name="uom_id" optional="show"/>
+                            <field name="cost" sum="Total"/>
+                            <field name="state" widget="badge" decoration-success="state == 'issued'"
+                                   decoration-warning="state == 'draft'"/>
+                        </list>
+                    </field>
+                    <div class="text-muted small">List the parts you need — the store issues them with “Issue parts” and the stock goes down.</div>
+                </page>
+            </xpath>
         </field>
     </record>
 
@@ -30,6 +51,9 @@
                 <field name="mx_problem_id" optional="show"/>
                 <field name="mx_stopped_at" optional="hide"/>
                 <field name="mx_downtime" optional="show" sum="Downtime"/>
+            </xpath>
+            <xpath expr="//field[@name='stage_id']" position="before">
+                <field name="mx_parts_cost" optional="hide" sum="Total"/>
             </xpath>
         </field>
     </record>
@@ -66,6 +90,7 @@
         <field name="arch" type="xml">
             <xpath expr="/pivot" position="inside">
                 <field name="mx_downtime" type="measure"/>
+                <field name="mx_parts_cost" type="measure"/>
             </xpath>
         </field>
     </record>
@@ -86,6 +111,7 @@
                     <group>
                         <field name="mx_breakdown_count"/>
                         <field name="mx_downtime_total" string="Total downtime (min)"/>
+                        <field name="mx_parts_cost"/>
                     </group>
                     <group>
                         <field name="mx_mttr" string="MTTR — average repair (min)"/>

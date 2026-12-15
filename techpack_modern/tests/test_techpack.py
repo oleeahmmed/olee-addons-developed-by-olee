@@ -163,7 +163,8 @@ class TestTechPack(TransactionCase):
         self.assertEqual(order.techpack_count, 1)
         self.assertEqual(order.action_view_techpacks()['res_id'], tp.id)
         tp.action_create_product()
-        self.assertEqual(tp.product_tmpl_id.default_code, 'TST-001')
+        codes = tp.product_tmpl_id.product_variant_ids.mapped('default_code')
+        self.assertTrue(codes and all(code.startswith('TST-001') for code in codes))
 
     def test_reports_render(self):
         tp = self._techpack(colorway_ids=[Command.create({'name': 'Navy', 'hex_color': '#1f3a93', 'qty': 600})],

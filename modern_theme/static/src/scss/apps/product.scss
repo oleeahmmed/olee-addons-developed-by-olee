@@ -563,6 +563,31 @@ html[data-mt-theme] .o_web_client .o_action_manager > .o_pd.o_pd_directory_page 
 $pd-form: 'html[data-mt-theme] .o_web_client > .o_action_manager > .o_form_view.pd-profile:not(#mt-df):not(#mt-fg):not(#pd-pf)';
 $pd-radius: 1rem;
 
+// ---------------------------------------------------------------- header grid (desktop)
+// doc_lanes.scss "Header v2" puts the smart buttons in a narrow auto column beside the
+// breadcrumb; the tiles below then fit one per line and the header grows tall. The
+// product page gives them a row of their own:
+//   [+ New] ‹ Products / Chocolate Bar                                1/8 ‹ ›
+//   [On hand][Forecasted][BoM][Purchased][Sold][Min/Max][In/Out][More]
+//   [Update Quantity] [Replenish] [Print Labels]
+@media (min-width: 992px) {
+    #{$pd-form}:not(#pd-h1):not(#pd-h2) .o_control_panel {
+        > .o_control_panel_main {
+            grid-template-columns: minmax(0, 1fr) auto !important;
+            grid-template-areas: "crumbs nav" "box box" "acts acts" !important;
+            align-items: center !important;
+        }
+        .o_control_panel_actions > .o-form-buttonbox {
+            grid-area: box !important;
+            justify-self: stretch !important;
+            align-self: start;
+            padding-top: 0.625rem;
+            border-top: 1px solid #{$pd-line};
+        }
+        .o_control_panel_breadcrumbs { align-self: center; }
+    }
+}
+
 // ---------------------------------------------------------------- top bar: smart buttons as tiles
 #{$pd-form} .o_control_panel {
     .o_control_panel_main { flex-wrap: wrap !important; row-gap: 0.625rem !important; }

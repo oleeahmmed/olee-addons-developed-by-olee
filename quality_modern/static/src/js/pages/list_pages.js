@@ -292,5 +292,90 @@ class AlertsPage extends QualityPage {
     }
 }
 
+// --------------------------------------------------------------------------- compliance
+
+class MetalPage extends QualityPage {
+    static title = _t("Metal Detection");
+    static subtitle = _t("Detector calibration every hour (Fe · non-Fe · stainless) and the garments passed");
+    static icon = "fa-magnet";
+    static newLabel = _t("New check");
+    static emptyTitle = _t("No metal detector check yet");
+    static emptyText = _t("Log each calibration with the test cards, then the garments and cartons passed.");
+    static resModel = "qm.metal.check";
+    static prefix = "metal";
+    static types = ["list", "pivot", "graph"];
+    static states = ["draft", "done"];
+    static statFields = ["result", "checked_qty", "detected_qty", "found_qty"];
+    static tileNote = (rows) => _t("%s garments passed", fmt(sum(rows, "checked_qty"), 0));
+    static tiles = [
+        { key: "all", label: _t("All checks"), icon: "fa-magnet", tone: "ink" },
+        { key: "today", label: _t("Today"), icon: "fa-calendar-check-o", tone: "info", domain: (now) => [["date", ">=", startOfToday(now)]], test: (r, now) => r.date && r.date >= startOfToday(now) },
+        { key: "fail", label: _t("Calibration failed"), icon: "fa-times-circle", tone: "danger", domain: () => [["result", "=", "fail"]], test: (r) => r.result === "fail" },
+        { key: "hold", label: _t("Garments held"), icon: "fa-pause-circle", tone: "warning", domain: () => [["result", "=", "hold"]], test: (r) => r.result === "hold" },
+        { key: "pass", label: _t("Passed"), icon: "fa-check-circle-o", tone: "success", domain: () => [["result", "=", "pass"]], test: (r) => r.result === "pass" },
+    ];
+}
+
+class ThirdPartyPage extends QualityPage {
+    static title = _t("Third-party Inspections");
+    static subtitle = _t("Buyer QA and agencies (SGS, Intertek, BV, QIMA…): booking, result, report, re-inspection");
+    static icon = "fa-user-secret";
+    static newLabel = _t("New inspection");
+    static emptyTitle = _t("No third-party inspection yet");
+    static emptyText = _t("Book the buyer's inspections here and keep their results and reports.");
+    static resModel = "qm.third.party";
+    static prefix = "third_party";
+    static types = ["list", "pivot"];
+    static states = ["draft", "booked", "done"];
+    static statFields = ["result", "inspection_date", "offered_qty"];
+    static tileNote = (rows) => _t("%s pcs offered", fmt(sum(rows, "offered_qty"), 0));
+    static tiles = [
+        { key: "all", label: _t("All"), icon: "fa-user-secret", tone: "ink" },
+        { key: "to_book", label: _t("To book"), icon: "fa-calendar-plus-o", tone: "warning", domain: () => [["state", "=", "draft"]], test: (r) => r.state === "draft" },
+        {
+            key: "upcoming",
+            label: _t("Booked"),
+            icon: "fa-calendar",
+            tone: "info",
+            domain: () => [["state", "=", "booked"]],
+            test: (r) => r.state === "booked",
+        },
+        { key: "fail", label: _t("Failed"), icon: "fa-times-circle", tone: "danger", domain: () => [["result", "=", "fail"]], test: (r) => r.result === "fail" },
+        { key: "pass", label: _t("Passed"), icon: "fa-check-circle-o", tone: "success", domain: () => [["result", "=", "pass"]], test: (r) => r.result === "pass" },
+    ];
+}
+
+class AuditsPage extends QualityPage {
+    static title = _t("Compliance Audits");
+    static subtitle = _t("Social, safety, environment and buyer audits — findings and the corrective action plan to closure");
+    static icon = "fa-shield";
+    static newLabel = _t("New audit");
+    static emptyTitle = _t("No compliance audit yet");
+    static emptyText = _t("Record each audit (BSCI, WRAP, SMETA, fire, Higg…), its findings and who fixes what by when.");
+    static resModel = "qm.audit";
+    static prefix = "audit";
+    static types = ["list", "pivot"];
+    static states = ["draft", "cap", "closed"];
+    static statFields = ["result", "open_count", "valid_until"];
+    static tileNote = (rows) => _t("%s open findings", fmt(sum(rows, "open_count"), 0));
+    static tiles = [
+        { key: "all", label: _t("All audits"), icon: "fa-shield", tone: "ink" },
+        { key: "planned", label: _t("Planned"), icon: "fa-calendar", tone: "info", domain: () => [["state", "=", "draft"]], test: (r) => r.state === "draft" },
+        { key: "cap", label: _t("CAP open"), icon: "fa-wrench", tone: "warning", domain: () => [["state", "=", "cap"]], test: (r) => r.state === "cap" },
+        {
+            key: "expiring",
+            label: _t("Expiring in 60 days"),
+            icon: "fa-hourglass-end",
+            tone: "danger",
+            domain: (now) => [["valid_until", "!=", false], ["valid_until", "<=", day(now.plus({ days: 60 }))]],
+            test: (r, now) => r.valid_until && r.valid_until <= day(now.plus({ days: 60 })),
+        },
+        { key: "closed", label: _t("Closed"), icon: "fa-check-circle-o", tone: "success", domain: () => [["state", "=", "closed"]], test: (r) => r.state === "closed" },
+    ];
+}
+
+registry.category("actions").add("quality_modern.metal", MetalPage);
+registry.category("actions").add("quality_modern.third_party", ThirdPartyPage);
+registry.category("actions").add("quality_modern.audits", AuditsPage);
 registry.category("actions").add("quality_modern.plans", PlansPage);
 registry.category("actions").add("quality_modern.alerts", AlertsPage);

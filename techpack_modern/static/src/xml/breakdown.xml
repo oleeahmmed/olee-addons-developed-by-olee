@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="techpack_modern.BreakdownField">
+        <div class="o_tp_spec o_tp_bd">
+            <div t-if="!sizes.length or !colors.length" class="o_tp_spec_empty">
+                <i class="fa fa-th"/>
+                <div>
+                    <b>Colour × size breakdown</b>
+                    <div>Add the colours above and the sizes on the Spec Sheet tab: then enter the pieces of each colour per size here.</div>
+                </div>
+            </div>
+            <t t-else="">
+                <div class="o_tp_spec_tools">
+                    <div class="o_tp_spec_info">
+                        <b t-esc="fmt(grandTotal) or 0"/> pcs · <t t-esc="colors.length"/> colours · <t t-esc="sizes.length"/> sizes
+                        <t t-if="unsaved"> · <span class="text-warning">save to fill new colours</span></t>
+                    </div>
+                    <div class="o_tp_spec_actions" t-if="!readonly">
+                        <button type="button" class="btn btn-sm btn-secondary" t-on-click="spreadAll"
+                                title="Fill every colour's sizes from its total and the size ratio">
+                            <i class="fa fa-random me-1"/>Spread all by ratio
+                        </button>
+                    </div>
+                </div>
+                <div class="o_tp_spec_wrap">
+                    <table class="o_tp_spec_table o_tp_bd_table">
+                        <thead>
+                            <tr>
+                                <th class="o_tp_bd_color">Colour</th>
+                                <t t-foreach="sizes" t-as="size" t-key="size.id">
+                                    <th class="o_tp_c_size" t-esc="size.name"/>
+                                </t>
+                                <th class="o_tp_c_num">Total</th>
+                                <th t-if="!readonly" class="o_tp_bd_spread">Colour qty → spread</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="o_tp_bd_ratio">
+                                <td class="o_tp_bd_color"><i class="fa fa-balance-scale me-1"/>Size ratio</td>
+                                <t t-foreach="sizes" t-as="size" t-key="size.id">
+                                    <td class="o_tp_c_num">
+                                        <input t-if="!readonly" class="o_tp_in o_tp_in_num" inputmode="numeric"
+                                               t-att-value="value.ratio[size.id] or ''" placeholder="–"
+                                               t-on-change="(ev) => this.setRatio(size.id, ev)"/>
+                                        <span t-else="" t-esc="value.ratio[size.id] or ''"/>
+                                        <div class="o_tp_bd_pct" t-esc="ratioShare(size.id)"/>
+                                    </td>
+                                </t>
+                                <td class="o_tp_c_num"><span class="o_tp_in_muted" t-esc="ratioTotal or ''"/></td>
+                                <td t-if="!readonly"/>
+                            </tr>
+                            <t t-foreach="colors" t-as="color" t-key="color.id or color_index">
+                                <tr>
+                                    <td class="o_tp_bd_color">
+                                        <span class="o_tp_bd_swatch" t-attf-style="background: #{color.swatch or 'transparent'}"/>
+                                        <t t-esc="color.name"/>
+                                    </td>
+                                    <t t-foreach="sizes" t-as="size" t-key="size.id">
+                                        <td class="o_tp_c_num">
+                                            <t t-if="color.id and !readonly">
+                                                <input class="o_tp_in o_tp_in_num" inputmode="numeric"
+                                                       t-att-value="fmt(cell(color.id, size.id))"
+                                                       t-on-change="(ev) => this.setCell(color.id, size.id, ev)"/>
+                                            </t>
+                                            <span t-elif="color.id" t-esc="fmt(cell(color.id, size.id))"/>
+                                        </td>
+                                    </t>
+                                    <td class="o_tp_c_num"><b t-if="color.id" t-esc="fmt(rowTotal(color.id))"/></td>
+                                    <td t-if="!readonly" class="o_tp_bd_spread">
+                                        <div t-if="color.id" class="o_tp_bd_spread_box">
+                                            <input class="o_tp_in o_tp_in_num" inputmode="numeric" placeholder="pcs"
+                                                   t-att-value="totalInput(color.id)"
+                                                   t-on-change="(ev) => this.setTotal(color.id, ev)"/>
+                                            <button type="button" class="btn btn-sm btn-link" title="Spread by the size ratio"
+                                                    t-on-click="() => this.spread(color.id)"><i class="fa fa-random"/></button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </t>
+                        </tbody>
+                        <tfoot>
+                            <tr class="o_tp_bd_total">
+                                <td class="o_tp_bd_color">Total</td>
+                                <t t-foreach="sizes" t-as="size" t-key="size.id">
+                                    <td class="o_tp_c_num">
+                                        <b t-esc="fmt(sizeTotal(size.id))"/>
+                                        <div class="o_tp_bd_pct" t-esc="share(size.id)"/>
+                                    </td>
+                                </t>
+                                <td class="o_tp_c_num"><b t-esc="fmt(grandTotal)"/></td>
+                                <td t-if="!readonly"/>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                <div class="o_tp_spec_hint">
+                    Type the pieces per size, or a colour's total and <i class="fa fa-random"/> to spread it by the size ratio.
+                    Saving sets the colour quantities and the order quantity.
+                </div>
+            </t>
+        </div>
+    </t>
+
+</templates>

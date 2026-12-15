@@ -22,6 +22,11 @@ for (const [xmlid, icon] of Object.entries({
     "quality_modern.menu_shipment": "fa-truck",
     "quality_modern.menu_final": "fa-search",
     "quality_modern.menu_packing": "fa-archive",
+    "quality_modern.menu_metal": "fa-magnet",
+    "quality_modern.menu_third_party": "fa-user-secret",
+    "quality_modern.menu_compliance": "fa-shield",
+    "quality_modern.menu_audits": "fa-shield",
+    "quality_modern.menu_cap": "fa-tasks",
     "quality_modern.menu_act": "fa-bolt",
     "quality_modern.menu_alerts": "fa-bell",
     "quality_modern.menu_reporting": "fa-bar-chart",
@@ -52,6 +57,7 @@ registry.category("modern_theme.sidebar_apps").add(APP_XMLID, {
         "quality_modern.menu_materials",
         "quality_modern.menu_production",
         "quality_modern.menu_shipment",
+        "quality_modern.menu_compliance",
         "quality_modern.menu_act",
     ],
     icons: menuIcons,
@@ -71,6 +77,13 @@ badges.add("quality_modern.menu_plans", (env) =>
 );
 badges.add("quality_modern.menu_alerts", (env) =>
     env.services.orm.searchCount("qm.alert", [["done", "=", false]]).catch(() => null)
+);
+
+badges.add("quality_modern.menu_third_party", (env) =>
+    env.services.orm.searchCount("qm.third.party", [["state", "in", ["draft", "booked"]]]).catch(() => null)
+);
+badges.add("quality_modern.menu_cap", (env) =>
+    env.services.orm.searchCount("qm.audit.finding", [["state", "!=", "verified"]]).catch(() => null)
 );
 
 // Ctrl+K palette

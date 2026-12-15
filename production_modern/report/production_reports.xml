@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paperformat_bundle_card" model="report.paperformat">
+        <field name="name">Bundle Cards (A4, 2 columns)</field>
+        <field name="format">A4</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">8</field>
+        <field name="margin_bottom">8</field>
+        <field name="margin_left">8</field>
+        <field name="margin_right">8</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <record id="action_report_bundle_cards" model="ir.actions.report">
+        <field name="name">Bundle Cards</field>
+        <field name="model">gp.bundle</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">production_modern.report_bundle_cards</field>
+        <field name="report_file">production_modern.report_bundle_cards</field>
+        <field name="paperformat_id" ref="paperformat_bundle_card"/>
+        <field name="binding_model_id" ref="model_gp_bundle"/>
+        <field name="binding_type">report</field>
+    </record>
+    <record id="action_report_lay_sheet" model="ir.actions.report">
+        <field name="name">Lay Sheet</field>
+        <field name="model">gp.cutting</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">production_modern.report_lay_sheet</field>
+        <field name="report_file">production_modern.report_lay_sheet</field>
+        <field name="print_report_name">'Lay Sheet - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_gp_cutting"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- bundle tickets: two per row, cut along the border; the barcode is scanned at sewing input -->
+    <template id="report_bundle_cards">
+        <t t-call="web.html_container">
+            <div class="page">
+                <table style="width: 100%; border-collapse: separate; border-spacing: 6px;">
+                    <t t-foreach="[docs[i:i + 2] for i in range(0, len(docs), 2)]" t-as="pair">
+                        <tr>
+                            <t t-foreach="pair" t-as="b">
+                                <td style="width: 50%; border: 1px dashed #555; padding: 6px; font-size: 11px; vertical-align: top;">
+                                    <table style="width: 100%;">
+                                        <tr>
+                                            <td><strong style="font-size: 14px;" t-out="b.style_no or ''"/></td>
+                                            <td style="text-align: right;">Bundle <strong t-out="b.bundle_no"/></td>
+                                        </tr>
+                                        <tr>
+                                            <td>Buyer: <span t-out="b.buyer_id.name or ''"/></td>
+                                            <td style="text-align: right;">Cut: <span t-out="b.cutting_id.name or ''"/></td>
+                                        </tr>
+                                        <tr>
+                                            <td>Colour: <strong t-out="b.colorway_id.name or ''"/></td>
+                                            <td style="text-align: right;">Size: <strong style="font-size: 16px;" t-out="b.size_id.name or ''"/></td>
+                                        </tr>
+                                        <tr>
+                                            <td>Shade: <strong t-out="b.shade or '-'"/> · Roll: <span t-out="b.lot_id.name or '-'"/></td>
+                                            <td style="text-align: right;">Pcs <span t-out="b.serial_from"/>–<span t-out="b.serial_to"/> (<strong t-out="b.qty"/>)</td>
+                                        </tr>
+                                        <tr>
+                                            <td colspan="2" style="text-align: center; padding-top: 4px;">
+                                                <img t-att-src="'/report/barcode/?barcode_type=%s&amp;value=%s&amp;width=%s&amp;height=%s&amp;humanreadable=1' % ('Code128', b.name, 500, 90)"
+                                                     style="width: 90%; height: 45px;"/>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td colspan="2" style="font-size: 9px; color: #555;">
+                                                Order: <span t-out="b.sale_order_id.client_order_ref or b.sale_order_id.name or ''"/>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </t>
+                            <td t-if="len(pair) == 1" style="width: 50%;"/>
+                        </tr>
+                    </t>
+                </table>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_lay_sheet">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h3 style="text-align: center;">LAY SHEET · <span t-out="doc.name"/></h3>
+                        <table class="table table-sm table-bordered" style="font-size: 11px;">
+                            <tr>
+                                <td><strong>Style:</strong> <span t-out="doc.style_no or ''"/></td>
+                                <td><strong>Buyer:</strong> <span t-out="doc.buyer_id.name or ''"/></td>
+                                <td><strong>Colour:</strong> <span t-out="doc.colorway_id.name or ''"/></td>
+                                <td><strong>Date:</strong> <span t-out="doc.date or ''"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Marker:</strong> <span t-out="doc.marker_no or ''"/></td>
+                                <td><strong>Length:</strong> <span t-out="'%.3f' % doc.marker_length"/> yd</td>
+                                <td><strong>Width:</strong> <span t-out="'%.2f' % doc.marker_width"/> in</td>
+                                <td><strong>Efficiency:</strong> <span t-out="'%.1f' % doc.marker_efficiency"/> %</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Table:</strong> <span t-out="doc.table_no or ''"/></td>
+                                <td><strong>Master:</strong> <span t-out="doc.master_id.name or ''"/></td>
+                                <td colspan="2"><strong>Ratio:</strong>
+                                    <span t-out="', '.join('%s×%s' % (r.size_id.name, r.ratio) for r in doc.ratio_ids if r.ratio) or ''"/></td>
+                            </tr>
+                        </table>
+                        <table class="table table-sm table-bordered" style="font-size: 11px;">
+                            <thead>
+                                <tr>
+                                    <th>Roll</th><th>Shade</th>
+                                    <th style="text-align: right;">Roll (yd)</th>
+                                    <th style="text-align: right;">Plies</th>
+                                    <th style="text-align: right;">Pieces</th>
+                                    <th style="text-align: right;">Used (yd)</th>
+                                    <th style="text-align: right;">End Bit</th>
+                                    <th style="text-align: right;">Balance</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="doc.lay_ids" t-as="lay">
+                                    <td><span t-out="lay.roll_no or ''"/></td>
+                                    <td><span t-out="lay.shade or ''"/></td>
+                                    <td style="text-align: right;"><span t-out="'%.2f' % lay.roll_length"/></td>
+                                    <td style="text-align: right;"><span t-out="lay.plies or 0"/></td>
+                                    <td style="text-align: right;"><span t-out="lay.pieces or 0"/></td>
+                                    <td style="text-align: right;"><span t-out="'%.2f' % lay.used_length"/></td>
+                                    <td style="text-align: right;"><span t-out="'%.2f' % lay.end_bit"/></td>
+                                    <td style="text-align: right;"><span t-out="'%.2f' % lay.balance"/></td>
+                                </tr>
+                                <tr>
+                                    <td colspan="3" style="text-align: right;"><strong>Total</strong></td>
+                                    <td style="text-align: right;"><strong t-out="doc.total_plies or 0"/></td>
+                                    <td style="text-align: right;"><strong t-out="doc.cut_qty or 0"/></td>
+                                    <td style="text-align: right;"><strong t-out="'%.2f' % doc.fabric_used"/></td>
+                                    <td style="text-align: right;"><strong t-out="'%.2f' % doc.end_bits"/></td>
+                                    <td/>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <table class="table table-sm" style="font-size: 11px; width: 60%;">
+                            <tr><td>Cut by size</td><td><span t-out="doc.size_summary or ''"/></td></tr>
+                            <tr><td>Fabric used</td><td><span t-out="'%.2f' % doc.fabric_used_kg"/> kg</td></tr>
+                            <tr><td>Consumption / dz (actual vs costed)</td>
+                                <td><span t-out="'%.3f' % doc.cons_dz_actual"/> vs <span t-out="'%.3f' % doc.cons_dz_costed"/> kg</td></tr>
+                        </table>
+                        <table style="width: 100%; margin-top: 50px; font-size: 11px;">
+                            <tr>
+                                <td style="width: 30%; border-top: 1px solid #333; text-align: center;">Cutting Master</td>
+                                <td style="width: 5%;"/>
+                                <td style="width: 30%; border-top: 1px solid #333; text-align: center;">Cutting In-charge</td>
+                                <td style="width: 5%;"/>
+                                <td style="width: 30%; border-top: 1px solid #333; text-align: center;">Production Manager</td>
+                            </tr>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

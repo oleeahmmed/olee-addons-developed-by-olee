@@ -1,0 +1,301 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="tp_booking_view_list" model="ir.ui.view">
+        <field name="name">tp.booking.list</field>
+        <field name="model">tp.booking</field>
+        <field name="arch" type="xml">
+            <list string="Bookings" sample="1">
+                <header>
+                    <button name="action_create_po" type="object" string="Create Purchase Orders"/>
+                </header>
+                <field name="name"/>
+                <field name="date"/>
+                <field name="booking_type"/>
+                <field name="booking_kind" widget="badge" decoration-warning="booking_kind == 'short'"
+                       decoration-info="booking_kind == 'sample'"/>
+                <field name="service_kind" optional="hide"/>
+                <field name="techpack_id"/>
+                <field name="buyer_id" optional="show"/>
+                <field name="partner_id"/>
+                <field name="inhouse_date" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="amount_total" sum="Total"/>
+                <field name="purchase_order_id" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'ordered'" decoration-info="state == 'confirmed'"
+                       decoration-muted="state == 'cancel'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="tp_booking_view_kanban" model="ir.ui.view">
+        <field name="name">tp.booking.kanban</field>
+        <field name="model">tp.booking</field>
+        <field name="arch" type="xml">
+            <kanban sample="1" default_group_by="state" quick_create="false">
+                <field name="currency_id"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field name="name" class="fw-bold"/>
+                            <field name="booking_type" class="small text-muted"/>
+                        </div>
+                        <field name="techpack_id" class="small"/>
+                        <field name="partner_id" class="small text-muted"/>
+                        <div class="d-flex justify-content-between mt-1">
+                            <field name="amount_total" widget="monetary" class="fw-bold"/>
+                            <field name="booking_kind" class="small"/>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="tp_booking_view_search" model="ir.ui.view">
+        <field name="name">tp.booking.search</field>
+        <field name="model">tp.booking</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="techpack_id"/>
+                <field name="style_no"/>
+                <field name="buyer_id"/>
+                <field name="partner_id"/>
+                <field name="sale_order_ids" string="Buyer Order"/>
+                <filter name="fabric" string="Fabric" domain="[('booking_type', '=', 'fabric')]"/>
+                <filter name="trims" string="Trims" domain="[('booking_type', '=', 'trims')]"/>
+                <filter name="yarn" string="Yarn" domain="[('booking_type', '=', 'yarn')]"/>
+                <filter name="service" string="Service" domain="[('booking_type', '=', 'service')]"/>
+                <separator/>
+                <filter name="main" string="Main" domain="[('booking_kind', '=', 'main')]"/>
+                <filter name="short" string="Short" domain="[('booking_kind', '=', 'short')]"/>
+                <filter name="sample" string="Sample" domain="[('booking_kind', '=', 'sample')]"/>
+                <separator/>
+                <filter name="no_po" string="No Purchase Order" domain="[('state', 'in', ('draft', 'confirmed'))]"/>
+                <group>
+                    <filter name="group_style" string="Style" context="{'group_by': 'techpack_id'}"/>
+                    <filter name="group_type" string="Booking" context="{'group_by': 'booking_type'}"/>
+                    <filter name="group_supplier" string="Supplier" context="{'group_by': 'partner_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="tp_booking_view_form" model="ir.ui.view">
+        <field name="name">tp.booking.form</field>
+        <field name="model">tp.booking</field>
+        <field name="arch" type="xml">
+            <form string="Booking">
+                <header>
+                    <button name="action_confirm" type="object" string="Confirm" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_create_po" type="object" string="Create Purchase Order" class="btn-primary"
+                            invisible="state not in ('draft', 'confirmed')" groups="purchase.group_purchase_user"/>
+                    <button name="action_print" type="object" string="Print" icon="fa-print"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state == 'cancel'"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'cancel'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,ordered"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_po" type="object" class="oe_stat_button" icon="fa-shopping-cart"
+                                invisible="not purchase_order_id">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Purchase Order</span>
+                                <field name="purchase_state" class="o_stat_value"/>
+                            </div>
+                        </button>
+                    </div>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="booking_type" readonly="state != 'draft'"/>
+                            <field name="service_kind" invisible="booking_type != 'service'" required="booking_type == 'service'"/>
+                            <field name="booking_kind" widget="radio" options="{'horizontal': true}" readonly="state != 'draft'"/>
+                            <field name="short_reason" invisible="booking_kind != 'short'" required="booking_kind == 'short'"/>
+                            <field name="techpack_id" options="{'no_create': True}" readonly="state != 'draft'"/>
+                            <field name="buyer_id"/>
+                            <field name="sale_order_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="partner_id" string="Supplier / Subcontractor" readonly="state == 'ordered'"/>
+                            <field name="date"/>
+                            <field name="inhouse_date"/>
+                            <field name="user_id"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="amount_total"/>
+                            <field name="purchase_order_id" invisible="not purchase_order_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Materials" name="lines">
+                            <field name="line_ids" readonly="state == 'ordered'">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="product_id"/>
+                                    <field name="name"/>
+                                    <field name="colorway_id" optional="hide" domain="[('techpack_id', '=', parent.techpack_id)]"/>
+                                    <field name="color" optional="show"/>
+                                    <field name="gsm" optional="show"/>
+                                    <field name="width" optional="hide"/>
+                                    <field name="garment_qty" optional="show"/>
+                                    <field name="qty_per_pc" optional="show"/>
+                                    <field name="process_loss" optional="hide"/>
+                                    <field name="required_qty" sum="Total"/>
+                                    <field name="qty" sum="Total"/>
+                                    <field name="uom_id"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="price_unit"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="bom_line_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Material Status" name="status" invisible="state != 'ordered'">
+                            <field name="line_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="color"/>
+                                    <field name="qty" string="Booked"/>
+                                    <field name="ordered_qty"/>
+                                    <field name="received_qty"/>
+                                    <field name="balance_qty"/>
+                                    <field name="issued_qty"/>
+                                    <field name="leftover_qty"/>
+                                    <field name="uom_id"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes"><field name="note"/></page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- material position of a style: required → booked → ordered → in-house → issued → left over -->
+    <record id="tp_booking_line_view_status" model="ir.ui.view">
+        <field name="name">tp.booking.line.status</field>
+        <field name="model">tp.booking.line</field>
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <list string="Material Status" create="0" edit="0">
+                <field name="techpack_id"/>
+                <field name="booking_id"/>
+                <field name="booking_type" optional="hide"/>
+                <field name="booking_kind" optional="show"/>
+                <field name="name"/>
+                <field name="color" optional="show"/>
+                <field name="required_qty" sum="Total"/>
+                <field name="qty" string="Booked" sum="Total"/>
+                <field name="ordered_qty"/>
+                <field name="received_qty" decoration-success="received_qty &gt;= qty" decoration-warning="received_qty &lt; qty"/>
+                <field name="balance_qty"/>
+                <field name="issued_qty"/>
+                <field name="leftover_qty"/>
+                <field name="uom_id"/>
+            </list>
+        </field>
+    </record>
+    <record id="tp_booking_line_view_search" model="ir.ui.view">
+        <field name="name">tp.booking.line.search</field>
+        <field name="model">tp.booking.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="techpack_id"/>
+                <field name="booking_id"/>
+                <field name="product_id"/>
+                <filter name="active_bookings" string="Not Cancelled" domain="[('state', '!=', 'cancel')]"/>
+                <group>
+                    <filter name="group_style" string="Style" context="{'group_by': 'techpack_id'}"/>
+                    <filter name="group_type" string="Booking" context="{'group_by': 'booking_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_tp_material_status" model="ir.actions.act_window">
+        <field name="name">Material Status</field>
+        <field name="res_model">tp.booking.line</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="tp_booking_line_view_status"/>
+        <field name="search_view_id" ref="tp_booking_line_view_search"/>
+        <field name="context">{'search_default_active_bookings': 1, 'search_default_group_style': 1}</field>
+    </record>
+
+    <record id="action_report_booking" model="ir.actions.report">
+        <field name="name">Booking Sheet</field>
+        <field name="model">tp.booking</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">techpack_modern.report_booking</field>
+        <field name="report_file">techpack_modern.report_booking</field>
+        <field name="print_report_name">'Booking - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_tp_booking"/>
+        <field name="binding_type">report</field>
+    </record>
+    <template id="report_booking">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h3 style="text-align: center;">
+                            <span t-field="doc.booking_type"/> Booking · <span t-field="doc.booking_kind"/>
+                        </h3>
+                        <table class="table table-sm table-bordered" style="font-size: 11px;">
+                            <tr>
+                                <td><strong>Booking No.:</strong> <span t-out="doc.name or ''"/></td>
+                                <td><strong>Date:</strong> <span t-out="doc.date or ''"/></td>
+                                <td><strong>In-house:</strong> <span t-out="doc.inhouse_date or ''"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Supplier:</strong> <span t-out="doc.partner_id.name or ''"/></td>
+                                <td><strong>Buyer:</strong> <span t-out="doc.buyer_id.name or ''"/></td>
+                                <td><strong>Style:</strong> <span t-out="doc.style_no or ''"/></td>
+                            </tr>
+                            <tr>
+                                <td colspan="3"><strong>Buyer Orders:</strong>
+                                    <span t-out="', '.join(o.client_order_ref or o.name for o in doc.sale_order_ids) or ''"/></td>
+                            </tr>
+                        </table>
+                        <table class="table table-sm table-bordered" style="font-size: 11px;">
+                            <thead>
+                                <tr>
+                                    <th>Material</th><th>Colour</th><th>GSM</th><th>Width</th>
+                                    <th style="text-align: right;">Garment Qty</th>
+                                    <th style="text-align: right;">Booked</th><th>Unit</th>
+                                    <th style="text-align: right;">Price</th><th style="text-align: right;">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="doc.line_ids" t-as="line">
+                                    <td><span t-out="line.name or ''"/></td>
+                                    <td><span t-out="line.color or ''"/></td>
+                                    <td><span t-out="line.gsm and '%g' % line.gsm or ''"/></td>
+                                    <td><span t-out="line.width or ''"/></td>
+                                    <td style="text-align: right;"><span t-out="line.garment_qty or 0"/></td>
+                                    <td style="text-align: right;"><span t-out="'{:,.2f}'.format(line.qty)"/></td>
+                                    <td><span t-out="line.uom_id.name or ''"/></td>
+                                    <td style="text-align: right;"><span t-field="line.price_unit"/></td>
+                                    <td style="text-align: right;"><span t-field="line.amount"/></td>
+                                </tr>
+                                <tr>
+                                    <td colspan="8" style="text-align: right;"><strong>Total</strong></td>
+                                    <td style="text-align: right;"><strong t-field="doc.amount_total"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p t-if="doc.note" style="font-size: 11px;"><strong>Note:</strong> <span t-out="doc.note"/></p>
+                        <table style="width: 100%; margin-top: 60px; font-size: 11px;">
+                            <tr>
+                                <td style="width: 30%; border-top: 1px solid #333; text-align: center;">Merchandiser</td>
+                                <td style="width: 5%;"/>
+                                <td style="width: 30%; border-top: 1px solid #333; text-align: center;">Merchandising Manager</td>
+                                <td style="width: 5%;"/>
+                                <td style="width: 30%; border-top: 1px solid #333; text-align: center;">Supplier</td>
+                            </tr>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

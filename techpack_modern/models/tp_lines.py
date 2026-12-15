@@ -1,6 +1,11 @@
 from odoo import api, fields, models
+from odoo.exceptions import UserError
 
-from .constants import APPROVAL_STATES, ARTWORK_KINDS, BOM_CATEGORIES, CONS_BASIS, SECTIONS
+from .constants import (
+    APPROVAL_STATES, ARTWORK_KINDS, BOM_CATEGORIES, CONS_BASIS, FABRIC_ALLOW_LENGTH, FABRIC_ALLOW_WIDTH, SECTIONS,
+)
+
+INCH = 2.54
 
 
 class TpBomLine(models.Model):
@@ -25,13 +30,24 @@ class TpBomLine(models.Model):
     supplier_id = fields.Many2one('res.partner', string='Supplier')
     nominated = fields.Boolean('Buyer Nominated', help='The buyer chose the supplier')
     uom_id = fields.Many2one('uom.uom', string='Unit')
-    consumption = fields.Float(digits=(16, 3))
-    cons_basis = fields.Selection(CONS_BASIS, default='pcs', string='Basis', required=True)
+    consumption = fields.Float(digits=(16, 3), compute='_compute_fabric_consumption', store=True, readonly=False)
+    cons_basis = fields.Selection(CONS_BASIS, string='Basis', required=True,
+                                  compute='_compute_fabric_consumption', store=True, readonly=False)
+    # knit fabric calculator: kg / dz = length × width × 2 × GSM × 12 ÷ 10,000,000
+    cons_length = fields.Float('Length (cm)', digits=(16, 1),
+                               help='Body length + sleeve length + allowance for hems and seams')
+    cons_width = fields.Float('Width (cm)', digits=(16, 1), help='Half chest + allowance for side seams')
+    # fabric price per kg, the way a composite mill quotes it
+    yarn_price = fields.Monetary('Yarn / kg', currency_field='currency_id')
+    knit_charge = fields.Monetary('Knitting / kg', currency_field='currency_id')
+    dye_charge = fields.Monetary('Dyeing / kg', currency_field='currency_id')
+    finish_charge = fields.Monetary('Finishing, AOP / kg', currency_field='currency_id')
     wastage = fields.Float('Wastage %', digits=(16, 1))
     qty_per_pc = fields.Float('Qty / pc', compute='_compute_cost', store=True, digits=(16, 4),
                               help='Consumption of one garment, wastage included')
     currency_id = fields.Many2one(related='techpack_id.currency_id')
-    unit_price = fields.Monetary('Unit Price', currency_field='currency_id')
+    unit_price = fields.Monetary('Unit Price', currency_field='currency_id',
+                                 compute='_compute_fabric_price', store=True, readonly=False)
     cost_dozen = fields.Monetary('Cost / dz', compute='_compute_cost', store=True, currency_field='currency_id')
     approval_state = fields.Selection(APPROVAL_STATES, default='pending', string='Approval')
     note = fields.Char()
@@ -44,6 +60,50 @@ class TpBomLine(models.Model):
             line.qty_per_pc = per_pc
             line.cost_dozen = per_pc * 12 * line.unit_price
 
+    @api.depends('cons_length', 'cons_width', 'gsm', 'category')
+    def _compute_fabric_consumption(self):
+        for line in self:
+            if line.cons_length > 0 and line.cons_width > 0 and line.gsm > 0:
+                line.consumption = round(line.cons_length * line.cons_width * 2 * line.gsm * 12 / 10_000_000, 3)
+                line.cons_basis = 'dozen'
+            else:
+                line.consumption = line.consumption
+                line.cons_basis = line.cons_basis or ('dozen' if line.category == 'fabric' else 'pcs')
+
+    @api.depends('yarn_price', 'knit_charge', 'dye_charge', 'finish_charge')
+    def _compute_fabric_price(self):
+        for line in self:
+            built = line.yarn_price + line.knit_charge + line.dye_charge + line.finish_charge
+            line.unit_price = built if built > 0 else line.unit_price
+
+    def action_open_fabric_calc(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': self.env._('Fabric · %s', self.name),
+            'res_model': 'tp.bom.line',
+            'res_id': self.id,
+            'views': [[self.env.ref('techpack_modern.tp_bom_line_view_form_fabric').id, 'form']],
+            'target': 'new',
+        }
+
+    def action_fabric_from_spec(self):
+        """Length and width from the spec sheet: body length + sleeve length and half chest of the
+        order's average size (by the colour / size breakdown, else the base size), plus allowances."""
+        for line in self:
+            tp = line.techpack_id
+            body = tp._spec_average(('body length', 'front length', 'length from hps', 'total length'))
+            chest = tp._spec_average(('chest', 'body width'))
+            if not body or not chest:
+                raise UserError(self.env._('The spec sheet needs a body length and a chest width to calculate fabric.'))
+            sleeve = tp._spec_average(('sleeve length',)) or 0.0
+            factor = INCH if tp.spec_unit == 'inch' else 1.0
+            line.write({
+                'cons_length': round((body + sleeve) * factor + FABRIC_ALLOW_LENGTH, 1),
+                'cons_width': round(chest * factor + FABRIC_ALLOW_WIDTH, 1),
+            })
+        return self.action_open_fabric_calc() if len(self) == 1 else True
+
     @api.onchange('product_id')
     def _onchange_product_id(self):
         product = self.product_id
@@ -54,11 +114,6 @@ class TpBomLine(models.Model):
                 self.unit_price = product.standard_price
             if product.seller_ids and not self.supplier_id:
                 self.supplier_id = product.seller_ids[:1].partner_id
-
-    @api.onchange('category')
-    def _onchange_category(self):
-        if self.category == 'fabric' and self.cons_basis != 'dozen' and not self.consumption:
-            self.cons_basis = 'dozen'
 
 
 class TpOperation(models.Model):

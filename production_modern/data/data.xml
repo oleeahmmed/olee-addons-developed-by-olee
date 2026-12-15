@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="seq_packing_list" model="ir.sequence">
+            <field name="name">Packing List</field>
+            <field name="code">gp.packing.list</field>
+            <field name="prefix">PL%(y)s</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_requisition" model="ir.sequence">
+            <field name="name">Store Requisition</field>
+            <field name="code">gp.requisition</field>
+            <field name="prefix">REQ/%(year)s/</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_cutting" model="ir.sequence">
+            <field name="name">Cutting Order</field>
+            <field name="code">gp.cutting</field>
+            <field name="prefix">CUT/%(year)s/</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_bundle" model="ir.sequence">
+            <field name="name">Cut Bundle</field>
+            <field name="code">gp.bundle</field>
+            <field name="prefix">B</field>
+            <field name="padding">7</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_subcontract" model="ir.sequence">
+            <field name="name">Subcontract Challan</field>
+            <field name="code">gp.subcontract</field>
+            <field name="prefix">SC/%(year)s/</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_subcontract_receipt" model="ir.sequence">
+            <field name="name">Subcontract Return</field>
+            <field name="code">gp.subcontract.receipt</field>
+            <field name="prefix">SCR/%(year)s/</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+    </data>
+    <!-- fabric / trims store, cutting, sewing, finishing, finished goods in every warehouse -->
+    <function model="stock.location" name="_gp_ensure_floors"/>
+</odoo>

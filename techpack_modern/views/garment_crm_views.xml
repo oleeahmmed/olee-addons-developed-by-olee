@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ================================================== CRM: buyer inquiry → costing → quote → order -->
+    <record id="crm_lead_view_form_garment" model="ir.ui.view">
+        <field name="name">crm.lead.form.garment</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_tp_new_techpack" type="object" string="New Costing"
+                        invisible="not active or tp_funnel_stage in ('ordered', 'lost')"
+                        groups="techpack_modern.group_techpack_user"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_tp_view_techpacks" type="object" class="oe_stat_button" icon="fa-file-text-o"
+                        invisible="not tp_techpack_count" groups="techpack_modern.group_techpack_user">
+                    <field name="tp_techpack_count" widget="statinfo" string="Costings"/>
+                </button>
+            </xpath>
+            <xpath expr="//page[@name='internal_notes']" position="before">
+                <page string="Garment Inquiry" name="tp_inquiry">
+                    <group>
+                        <group string="Style asked">
+                            <field name="tp_style_ref" placeholder="Buyer's style no."/>
+                            <field name="tp_garment_type_id"/>
+                            <field name="tp_department"/>
+                            <field name="tp_season_id"/>
+                            <field name="tp_inquiry_date"/>
+                        </group>
+                        <group string="Buyer's target">
+                            <field name="tp_target_qty"/>
+                            <field name="company_currency" invisible="1"/>
+                            <field name="tp_target_fob"/>
+                            <field name="tp_ship_date"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Funnel">
+                            <field name="tp_funnel_stage" widget="badge"
+                                   decoration-info="tp_funnel_stage in ('inquiry', 'costing')"
+                                   decoration-warning="tp_funnel_stage == 'quoted'"
+                                   decoration-success="tp_funnel_stage == 'ordered'"
+                                   decoration-danger="tp_funnel_stage == 'lost'"/>
+                            <field name="tp_quoted_fob" invisible="not tp_quoted_fob"/>
+                            <field name="tp_ordered_amount" invisible="not tp_ordered_amount"/>
+                        </group>
+                    </group>
+                    <field name="tp_techpack_ids" readonly="1" invisible="not tp_techpack_ids">
+                        <list>
+                            <field name="name"/>
+                            <field name="style_no"/>
+                            <field name="style_name"/>
+                            <field name="order_qty"/>
+                            <field name="currency_id" column_invisible="1"/>
+                            <field name="target_fob"/>
+                            <field name="fob_pc"/>
+                            <field name="state" widget="badge"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="crm_lead_view_list_garment" model="ir.ui.view">
+        <field name="name">crm.lead.list.garment</field>
+        <field name="model">crm.lead</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list string="Buyer Inquiries">
+                <field name="tp_inquiry_date"/>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="tp_style_ref"/>
+                <field name="tp_garment_type_id" optional="show"/>
+                <field name="tp_season_id" optional="hide"/>
+                <field name="tp_target_qty" sum="Qty"/>
+                <field name="company_currency" column_invisible="1"/>
+                <field name="tp_target_fob" optional="show"/>
+                <field name="tp_quoted_fob" optional="show"/>
+                <field name="tp_ordered_amount" sum="Ordered" optional="show"/>
+                <field name="tp_ship_date" optional="hide"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="tp_funnel_stage" widget="badge"
+                       decoration-info="tp_funnel_stage in ('inquiry', 'costing')"
+                       decoration-warning="tp_funnel_stage == 'quoted'"
+                       decoration-success="tp_funnel_stage == 'ordered'"
+                       decoration-danger="tp_funnel_stage == 'lost'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="crm_lead_view_kanban_garment" model="ir.ui.view">
+        <field name="name">crm.lead.kanban.garment</field>
+        <field name="model">crm.lead</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="tp_funnel_stage" group_create="0" group_delete="0" group_edit="0"
+                    records_draggable="0" quick_create="0">
+                <field name="company_currency"/>
+                <templates>
+                    <t t-name="card">
+                        <field name="name" class="fw-bold"/>
+                        <field name="partner_id" class="text-muted"/>
+                        <div class="d-flex gap-2 small">
+                            <span t-if="record.tp_style_ref.raw_value"><field name="tp_style_ref"/></span>
+                            <span t-if="record.tp_target_qty.raw_value"><field name="tp_target_qty"/> pcs</span>
+                        </div>
+                        <footer class="pt-1">
+                            <field name="tp_quoted_fob" widget="monetary" invisible="not tp_quoted_fob"/>
+                            <field name="user_id" widget="many2one_avatar_user" class="ms-auto"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="crm_lead_view_search_garment" model="ir.ui.view">
+        <field name="name">crm.lead.search.garment</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.view_crm_case_opportunities_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="tp_style_ref"/>
+            </xpath>
+            <xpath expr="//search" position="inside">
+                <filter string="Garment Funnel" name="group_tp_funnel" context="{'group_by': 'tp_funnel_stage'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="crm_lead_view_graph_garment" model="ir.ui.view">
+        <field name="name">crm.lead.graph.garment</field>
+        <field name="model">crm.lead</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <graph string="Inquiry Funnel" type="bar">
+                <field name="tp_funnel_stage"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="crm_lead_view_pivot_garment" model="ir.ui.view">
+        <field name="name">crm.lead.pivot.garment</field>
+        <field name="model">crm.lead</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <pivot string="Inquiry Funnel">
+                <field name="partner_id" type="row"/>
+                <field name="tp_funnel_stage" type="col"/>
+                <field name="tp_target_qty" type="measure"/>
+                <field name="tp_ordered_amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="action_tp_inquiries" model="ir.actions.act_window">
+        <field name="name">Buyer Inquiries</field>
+        <field name="res_model">crm.lead</field>
+        <field name="view_mode">kanban,list,graph,pivot,form</field>
+        <field name="path">buyer-inquiries</field>
+        <field name="context">{'active_test': False, 'default_type': 'opportunity'}</field>
+        <field name="domain">['|', ('active', '=', True), ('probability', '=', 0)]</field>
+        <field name="view_ids" eval="[Command.clear(),
+            Command.create({'view_mode': 'kanban', 'view_id': ref('crm_lead_view_kanban_garment')}),
+            Command.create({'view_mode': 'list', 'view_id': ref('crm_lead_view_list_garment')}),
+            Command.create({'view_mode': 'graph', 'view_id': ref('crm_lead_view_graph_garment')}),
+            Command.create({'view_mode': 'pivot', 'view_id': ref('crm_lead_view_pivot_garment')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No buyer inquiry yet</p>
+            <p>Each inquiry moves by itself: costing when a tech pack is made from it, quoted when the price
+               goes to the buyer, ordered when the sales order is confirmed.</p>
+        </field>
+    </record>
+
+    <!-- tech pack: which inquiry it answers -->
+    <record id="tp_techpack_view_form_lead" model="ir.ui.view">
+        <field name="name">tp.techpack.form.lead</field>
+        <field name="model">tp.techpack</field>
+        <field name="inherit_id" ref="tp_techpack_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="lead_id" domain="[('partner_id', 'child_of', partner_id)]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ================================================== order analytic account / P&L -->
+    <record id="view_order_form_garment_analytic" model="ir.ui.view">
+        <field name="name">sale.order.form.garment.analytic</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="view_order_form_garment"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_tp_view_pl" type="object" class="oe_stat_button" icon="fa-line-chart"
+                        invisible="not tp_analytic_account_id" groups="account.group_account_readonly">
+                    <div class="o_stat_info">
+                        <span class="o_stat_value"><field name="tp_pl_margin" widget="monetary"/></span>
+                        <span class="o_stat_text">Order P&amp;L</span>
+                    </div>
+                </button>
+            </xpath>
+            <xpath expr="//field[@name='tp_job_no']" position="after">
+                <field name="tp_analytic_account_id" invisible="not tp_analytic_account_id" readonly="1"
+                       groups="analytic.group_analytic_accounting"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
