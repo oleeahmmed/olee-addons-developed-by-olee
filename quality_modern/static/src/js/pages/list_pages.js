@@ -1,135 +1,270 @@
-import { serializeDate } from "@web/core/l10n/dates";
+import { serializeDate, serializeDateTime } from "@web/core/l10n/dates";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
-import { ListPage } from "@modern_theme/js/app_kit/list_page";
 import { SummaryListPage } from "@modern_theme/js/app_kit/summary_page";
 
 /**
- * Pages of Modern Quality: the shared modern page of modern_theme (header, summary tiles
- * that are also filters, then Odoo's own control panel and views). Records open in the
- * module's own forms (views/qm_*_views.xml).
+ * Pages of Modern Quality: the shared full page design of modern_theme (`.mt-pro`: header,
+ * stat tiles that are also filters, one card with Odoo's own control panel and views).
+ * Step 1 is the Quality Plans page; steps 2-9 are one page per inspection stage, each with
+ * its own list columns (qm.inspection get_page_view_ids) and summary line.
  */
-const PAGE = { cssPrefix: "qm", storagePrefix: "quality_modern" };
 const sum = (rows, field) => rows.reduce((s, r) => s + (r[field] || 0), 0);
 const fmt = (value, digits = 2) => (Number(value) || 0).toFixed(digits);
 const day = (dt) => serializeDate(dt);
+const startOfToday = (now) => serializeDateTime(now.startOf("day"));
 
-class QualitySummaryPage extends SummaryListPage {
-    static cssPrefix = PAGE.cssPrefix;
-    static storagePrefix = PAGE.storagePrefix;
+class QualityPage extends SummaryListPage {
+    static cssPrefix = "qm";
+    static storagePrefix = "quality_modern";
+    static pro = true;
 }
 
-// --------------------------------------------------------------------------- inspections
+// --------------------------------------------------------------------------- 1. plans
+
+class PlansPage extends QualityPage {
+    static title = _t("Quality Plans");
+    static subtitle = _t("Step 1 · the buyer's requirements per order, and where every order stands from fabric to shipment");
+    static icon = "fa-file-text-o";
+    static newLabel = _t("New plan");
+    static emptyTitle = _t("No quality plan yet");
+    static emptyText = _t("Open a plan from a sales order (Plan Quality) or here: it copies the buyer's standard.");
+    static resModel = "qm.plan";
+    static prefix = "plan";
+    static types = ["list", "kanban"];
+    static states = ["draft", "approved", "running", "done"];
+    static statFields = ["ship_date", "has_failure", "shipment_status", "order_qty"];
+    static tileNote = (rows) => _t("%s pcs", sum(rows, "order_qty").toLocaleString());
+    static tiles = [
+        { key: "all", label: _t("All plans"), icon: "fa-file-text-o", tone: "ink" },
+        {
+            key: "draft",
+            label: _t("To approve"),
+            icon: "fa-pencil",
+            tone: "muted",
+            domain: () => [["state", "=", "draft"]],
+            test: (r) => r.state === "draft",
+        },
+        {
+            key: "running",
+            label: _t("In production"),
+            icon: "fa-industry",
+            tone: "info",
+            domain: () => [["state", "in", ["approved", "running"]]],
+            test: (r) => ["approved", "running"].includes(r.state),
+        },
+        {
+            key: "risk",
+            label: _t("Failing stage"),
+            icon: "fa-exclamation-triangle",
+            tone: "danger",
+            domain: () => [["state", "in", ["approved", "running"]], ["has_failure", "=", true]],
+            test: (r) => ["approved", "running"].includes(r.state) && r.has_failure,
+        },
+        {
+            key: "soon",
+            label: _t("Ships ≤ 14 days"),
+            icon: "fa-calendar",
+            tone: "warning",
+            domain: (now) => [["state", "in", ["approved", "running"]], ["ship_date", "<=", day(now.plus({ days: 14 }))]],
+            test: (r, now) => ["approved", "running"].includes(r.state) && r.ship_date && r.ship_date <= day(now.plus({ days: 14 })),
+        },
+        {
+            key: "cleared",
+            label: _t("Cleared to ship"),
+            icon: "fa-check-circle-o",
+            tone: "success",
+            domain: () => [["state", "in", ["approved", "running"]], ["shipment_status", "=", "cleared"]],
+            test: (r) => ["approved", "running"].includes(r.state) && r.shipment_status === "cleared",
+        },
+    ];
+}
+
+// --------------------------------------------------------------------------- 2-9. stages
 
 const dhuNote = (rows) => {
-    const checked = sum(rows, "checked_qty");
+    const checked = sum(rows, "total_checked");
     return checked ? _t("DHU %s · %s pcs", fmt((sum(rows, "total_defects") * 100) / checked), checked) : _t("No piece checked");
 };
+const NOTES = {
+    incoming: (rows) => _t("%s materials · %s rejected", sum(rows, "item_count"), sum(rows, "item_rejected")),
+    fabric: (rows) => _t("%s rolls · %s yd", sum(rows, "roll_count"), fmt(sum(rows, "total_length"), 0)),
+    cutting: (rows) => {
+        const checked = sum(rows, "total_checked");
+        return checked ? _t("Defective %s %% · %s panels", fmt((sum(rows, "total_defective") * 100) / checked, 1), checked) : _t("No panel checked");
+    },
+    inline: (rows) => _t("%s red · ", sum(rows, "red_count")) + dhuNote(rows),
+    endline: dhuNote,
+    finishing: dhuNote,
+    final: (rows) => _t("%s pcs sampled · %s defects", sum(rows, "total_checked"), sum(rows, "total_defects")),
+    packing: (rows) => _t("%s cartons · %s not OK", sum(rows, "cartons_checked"), sum(rows, "cartons_failed")),
+};
+const STAT_FIELDS = [
+    "result", "date", "total_checked", "total_defects", "total_defective", "item_count", "item_rejected",
+    "roll_count", "total_length", "red_count", "cartons_checked", "cartons_failed",
+];
 
-class InspectionsPage extends QualitySummaryPage {
-    static title = _t("Inspections");
-    static subtitle = _t("AQL final and incoming inspections, inline and end-line DHU checks");
-    static icon = "fa-search";
-    static newLabel = _t("New inspection");
-    static emptyTitle = _t("No inspection yet");
-    static emptyText = _t("Final / pre-shipment inspections follow AQL; inline and end-line follow the line's DHU.");
-    static resModel = "qm.inspection";
-    static prefix = "inspection";
-    static types = ["list", "kanban", "pivot", "graph"];
-    static states = ["draft", "progress", "done"];
-    static statFields = ["inspection_type", "result", "total_defects", "checked_qty"];
-    static tileNote = dhuNote;
-    static tiles = [
-        { key: "all", label: _t("All"), icon: "fa-search", tone: "ink" },
+function stageTiles(stage) {
+    const tiles = [
+        { key: "all", label: _t("All"), icon: "fa-list", tone: "ink" },
         {
-            key: "inline",
-            label: _t("Inline / End-line"),
-            icon: "fa-random",
+            key: "open",
+            label: _t("To do"),
+            icon: "fa-hourglass-half",
+            tone: "warning",
+            domain: () => [["state", "in", ["draft", "progress"]]],
+            test: (r) => ["draft", "progress"].includes(r.state),
+        },
+        {
+            key: "today",
+            label: _t("Today"),
+            icon: "fa-calendar-check-o",
             tone: "info",
-            domain: () => [["inspection_type", "in", ["inline", "endline"]]],
-            test: (r) => ["inline", "endline"].includes(r.inspection_type),
+            domain: (now) => [["date", ">=", startOfToday(now)]],
+            test: (r, now) => r.date && r.date >= startOfToday(now),
         },
         {
-            key: "final",
-            label: _t("Final / Pre-final"),
-            icon: "fa-truck",
-            tone: "muted",
-            domain: () => [["inspection_type", "in", ["pre_final", "final"]]],
-            test: (r) => ["pre_final", "final"].includes(r.inspection_type),
+            key: "pass",
+            label: _t("Passed"),
+            icon: "fa-check-circle-o",
+            tone: "success",
+            domain: () => [["state", "=", "done"], ["result", "=", "pass"]],
+            test: (r) => r.state === "done" && r.result === "pass",
         },
         {
-            key: "incoming",
-            label: _t("Incoming"),
-            icon: "fa-sign-in",
-            tone: "muted",
-            domain: () => [["inspection_type", "=", "incoming"]],
-            test: (r) => r.inspection_type === "incoming",
+            key: "fail",
+            label: _t("Failed"),
+            icon: "fa-times-circle-o",
+            tone: "danger",
+            domain: () => [["state", "=", "done"], ["result", "=", "fail"]],
+            test: (r) => r.state === "done" && r.result === "fail",
         },
-        { key: "pass", label: _t("Passed"), icon: "fa-check-circle-o", tone: "success", domain: () => [["result", "=", "pass"]], test: (r) => r.result === "pass" },
-        { key: "fail", label: _t("Failed"), icon: "fa-times-circle-o", tone: "danger", domain: () => [["result", "=", "fail"]], test: (r) => r.result === "fail" },
     ];
+    if (stage === "inline") {
+        tiles.splice(3, 0, {
+            key: "red",
+            label: _t("Red operators"),
+            icon: "fa-circle",
+            tone: "danger",
+            domain: () => [["red_count", ">", 0]],
+            test: (r) => r.red_count > 0,
+        });
+    }
+    return tiles;
 }
 
-// --------------------------------------------------------------------------- fabric
+const STAGES = {
+    incoming: {
+        title: _t("Incoming Fabric & Trims"),
+        subtitle: _t("Step 2 · fabric, thread, buttons, zippers, labels and packing material, each on its own AQL sample"),
+        icon: "fa-sign-in",
+        newLabel: _t("New incoming inspection"),
+        emptyTitle: _t("Nothing inspected at the gate yet"),
+        emptyText: _t('Open a receipt and press "Inspect Fabric & Trims": its materials come in by themselves.'),
+    },
+    fabric: {
+        title: _t("Fabric Inspection & Testing"),
+        subtitle: _t("Step 3 · 4-point system roll by roll; GSM, shrinkage, colour fastness and shade tests"),
+        icon: "fa-th",
+        newLabel: _t("New fabric inspection"),
+        emptyTitle: _t("No fabric inspected yet"),
+        emptyText: _t("Inspect the rolls (holes, slubs, shade…) and record the lab tests before the fabric goes to cutting."),
+    },
+    cutting: {
+        title: _t("Cutting Inspection"),
+        subtitle: _t("Step 4 · spreading, marker, panel cutting, numbering and bundling"),
+        icon: "fa-scissors",
+        newLabel: _t("New cutting inspection"),
+        emptyTitle: _t("No cutting inspection yet"),
+        emptyText: _t("Check each lay: spreading, marker, panel accuracy, numbering and bundles."),
+    },
+    inline: {
+        title: _t("Sewing Inline"),
+        subtitle: _t("Step 5 · Traffic Light rounds on the line: green, yellow, red per operator"),
+        icon: "fa-random",
+        newLabel: _t("New inline round"),
+        emptyTitle: _t("No inline round yet"),
+        emptyText: _t("Walk the line, check a few pieces of every operator and give each a colour."),
+    },
+    endline: {
+        title: _t("End-line Inspection"),
+        subtitle: _t("Step 6 · every garment leaving the line, hour by hour: DHU and first pass yield"),
+        icon: "fa-flag-checkered",
+        newLabel: _t("New end-line sheet"),
+        emptyTitle: _t("No end-line sheet yet"),
+        emptyText: _t("One sheet per line and day: pieces checked, defective, reworked and rejected every hour."),
+    },
+    finishing: {
+        title: _t("Finishing Inspection"),
+        subtitle: _t("Step 7 · thread trimming, ironing, measurement, stains and appearance"),
+        icon: "fa-magic",
+        newLabel: _t("New finishing inspection"),
+        emptyTitle: _t("No finishing inspection yet"),
+        emptyText: _t("Check garments after finishing: trimming, pressing, measurements, stains, labels."),
+    },
+    final: {
+        title: _t("Final Inspection (AQL)"),
+        subtitle: _t("Step 8 · the shipment's sample by ISO 2859-1, as the buyer's standard says"),
+        icon: "fa-search",
+        newLabel: _t("New final inspection"),
+        emptyTitle: _t("No final inspection yet"),
+        emptyText: _t("Enter the shipment quantity: the sample, Ac and Re come from the plan's AQL."),
+    },
+    packing: {
+        title: _t("Packing & Shipment"),
+        subtitle: _t("Step 9 · cartons: quantity, size / colour assortment, barcode, shipping marks"),
+        icon: "fa-archive",
+        newLabel: _t("New packing check"),
+        emptyTitle: _t("No packing check yet"),
+        emptyText: _t("Open √ of the cartons and check each one; the delivery waits until it passes."),
+    },
+};
 
-class FabricPage extends QualitySummaryPage {
-    static title = _t("Fabric Inspection");
-    static subtitle = _t("4-point system: points per 100 yd², roll by roll, before cutting");
-    static icon = "fa-th";
-    static newLabel = _t("New fabric inspection");
-    static emptyTitle = _t("No fabric inspected yet");
-    static emptyText = _t("Inspect received fabric rolls with the 4-point system before they go to cutting.");
-    static resModel = "qm.fabric.inspection";
-    static prefix = "fabric";
-    static types = ["list", "pivot"];
-    static states = ["draft", "progress", "done"];
-    static statFields = ["result", "total_length", "roll_count", "rejected_rolls"];
-    static tileNote = (rows) => _t("%s rolls · %s yd", sum(rows, "roll_count"), fmt(sum(rows, "total_length"), 0));
-    static tiles = [
-        { key: "all", label: _t("All"), icon: "fa-th", tone: "ink" },
-        { key: "progress", label: _t("In progress"), icon: "fa-spinner", tone: "info", domain: () => [["state", "=", "progress"]], test: (r) => r.state === "progress" },
-        { key: "pass", label: _t("Accepted"), icon: "fa-check-circle-o", tone: "success", domain: () => [["result", "=", "pass"]], test: (r) => r.result === "pass" },
-        { key: "fail", label: _t("Rejected"), icon: "fa-times-circle-o", tone: "danger", domain: () => [["result", "=", "fail"]], test: (r) => r.result === "fail" },
-    ];
-}
-
-// --------------------------------------------------------------------------- checks
-
-class ChecksPage extends QualitySummaryPage {
-    static title = _t("Quality Checks");
-    static subtitle = _t("Checks of the control points on receipts, deliveries and manufacturing orders");
-    static icon = "fa-check-square-o";
-    static newLabel = _t("New check");
-    static emptyTitle = _t("No quality check");
-    static emptyText = _t("Add control points: checks then appear here on every matching operation.");
-    static resModel = "qm.check";
-    static prefix = "check";
+export class StagePage extends QualityPage {
+    static stage = "";
+    static resModel = "qm.inspection";
+    static viewIds = { model: "qm.inspection", method: "get_page_view_ids" };
     static types = ["list", "kanban", "pivot", "graph"];
-    static stateField = "quality_state";
-    static states = ["none", "pass", "fail"];
-    static statFields = ["control_date"];
-    static tileNote = () => "";
-    static tiles = [
-        { key: "all", label: _t("All"), icon: "fa-check-square-o", tone: "ink" },
-        { key: "todo", label: _t("To do"), icon: "fa-hourglass-half", tone: "warning", domain: () => [["quality_state", "=", "none"]], test: (r) => r.quality_state === "none" },
-        { key: "pass", label: _t("Passed"), icon: "fa-check-circle-o", tone: "success", domain: () => [["quality_state", "=", "pass"]], test: (r) => r.quality_state === "pass" },
-        { key: "fail", label: _t("Failed"), icon: "fa-times-circle-o", tone: "danger", domain: () => [["quality_state", "=", "fail"]], test: (r) => r.quality_state === "fail" },
-    ];
+    static states = ["draft", "progress", "done"];
+    static statFields = STAT_FIELDS;
+
+    get scopeDomain() {
+        return [["stage", "=", this.constructor.stage]];
+    }
+    get context() {
+        return { default_stage: this.constructor.stage };
+    }
+}
+
+for (const [stage, info] of Object.entries(STAGES)) {
+    const Page = class extends StagePage {
+        static stage = stage;
+        static prefix = stage;
+        static title = info.title;
+        static subtitle = info.subtitle;
+        static icon = info.icon;
+        static newLabel = info.newLabel;
+        static emptyTitle = info.emptyTitle;
+        static emptyText = info.emptyText;
+        static tileNote = NOTES[stage];
+        static tiles = stageTiles(stage);
+    };
+    registry.category("actions").add(`quality_modern.stage_${stage}`, Page);
 }
 
 // --------------------------------------------------------------------------- alerts
 
-class AlertsPage extends QualitySummaryPage {
+class AlertsPage extends QualityPage {
     static title = _t("Quality Alerts");
-    static subtitle = _t("Problems to solve: root cause, containment, corrective and preventive action");
+    static subtitle = _t("Failed inspections and problems: root cause, containment, corrective and preventive action");
     static icon = "fa-bell";
     static newLabel = _t("New alert");
     static emptyTitle = _t("No quality alert");
-    static emptyText = _t("Raise an alert from a failed check or inspection, or create one here.");
+    static emptyText = _t("A failed inspection opens an alert by itself; you can also raise one here.");
     static resModel = "qm.alert";
     static prefix = "alert";
     static types = ["kanban", "list", "pivot", "graph", "activity"];
-    static statFields = ["done", "severity", "priority", "date_deadline", "affected_qty"];
+    static statFields = ["done", "severity", "date_deadline", "affected_qty"];
     static tileNote = (rows) => _t("%s pcs affected", fmt(sum(rows, "affected_qty"), 0));
     static tiles = [
         { key: "all", label: _t("All alerts"), icon: "fa-bell", tone: "ink" },
@@ -157,126 +292,5 @@ class AlertsPage extends QualitySummaryPage {
     }
 }
 
-// --------------------------------------------------------------------------- control points
-
-class PointsPage extends ListPage {
-    static title = _t("Control Points");
-    static subtitle = _t("What to check, on which operations and products, and how often");
-    static icon = "fa-crosshairs";
-    static newLabel = _t("New control point");
-    static emptyTitle = _t("No control point yet");
-    static emptyText = _t('E.g. "GSM check" on fabric receipts or "Metal detection" before delivery.');
-    static resModel = "qm.point";
-    static prefix = "point";
-    static types = ["list"];
-    static cssPrefix = PAGE.cssPrefix;
-    static storagePrefix = PAGE.storagePrefix;
-}
-
-// --------------------------------------------------------------------------- floor QC
-
-const today = (now) => day(now);
-
-class TlsPage extends QualitySummaryPage {
-    static title = _t("Traffic Light");
-    static subtitle = _t("Inline QC per operator: green, yellow, red — red twice in a row raises an alert");
-    static icon = "fa-circle";
-    static newLabel = _t("New round");
-    static emptyTitle = _t("No traffic light round yet");
-    static emptyText = _t("Walk the line, check 7 pieces of every operator and give each a colour.");
-    static resModel = "qm.tls.round";
-    static prefix = "tls";
-    static types = ["list", "pivot"];
-    static states = ["draft", "done"];
-    static statFields = ["date", "line_color", "red_count", "repeat_red_count", "operator_count", "total_defects", "checked_qty"];
-    static tileNote = (rows) => {
-        const checked = sum(rows, "checked_qty");
-        return checked ? _t("%s red · DHU %s", sum(rows, "red_count"), fmt((sum(rows, "total_defects") * 100) / checked)) : _t("No piece checked");
-    };
-    static tiles = [
-        { key: "all", label: _t("All rounds"), icon: "fa-circle", tone: "ink" },
-        { key: "today", label: _t("Today"), icon: "fa-calendar-check-o", tone: "info", domain: (now) => [["date", "=", today(now)]], test: (r, now) => r.date === today(now) },
-        { key: "red", label: _t("Red line"), icon: "fa-exclamation-circle", tone: "danger", domain: () => [["line_color", "=", "red"]], test: (r) => r.line_color === "red" },
-        { key: "repeat", label: _t("Red again"), icon: "fa-exclamation-triangle", tone: "warning", domain: () => [["repeat_red_count", ">", 0]], test: (r) => r.repeat_red_count > 0 },
-        { key: "green", label: _t("All green"), icon: "fa-check-circle-o", tone: "success", domain: () => [["line_color", "=", "green"]], test: (r) => r.line_color === "green" },
-    ];
-}
-
-class EndlinePage extends QualitySummaryPage {
-    static title = _t("Hourly End-line");
-    static subtitle = _t("Every hour: pieces checked, defects, rework and rejects — DHU and first pass yield per line");
-    static icon = "fa-clock-o";
-    static newLabel = _t("New end-line sheet");
-    static emptyTitle = _t("No end-line sheet yet");
-    static emptyText = _t("One sheet per line and day: the end-line checker fills one row every hour.");
-    static resModel = "qm.endline.sheet";
-    static prefix = "endline";
-    static types = ["list", "pivot", "graph"];
-    static states = ["draft", "done"];
-    static statFields = ["date", "result", "checked_qty", "defect_count", "defective_qty", "reject_qty"];
-    static tileNote = (rows) => {
-        const checked = sum(rows, "checked_qty");
-        if (!checked) {
-            return _t("No piece checked");
-        }
-        return _t("DHU %s · FPY %s", fmt((sum(rows, "defect_count") * 100) / checked), `${fmt(((checked - sum(rows, "defective_qty")) * 100) / checked, 1)}%`);
-    };
-    static tiles = [
-        { key: "all", label: _t("All sheets"), icon: "fa-clock-o", tone: "ink" },
-        { key: "today", label: _t("Today"), icon: "fa-calendar-check-o", tone: "info", domain: (now) => [["date", "=", today(now)]], test: (r, now) => r.date === today(now) },
-        { key: "pass", label: _t("Within target"), icon: "fa-check-circle-o", tone: "success", domain: () => [["result", "=", "pass"]], test: (r) => r.result === "pass" },
-        { key: "fail", label: _t("Over target"), icon: "fa-times-circle-o", tone: "danger", domain: () => [["result", "=", "fail"]], test: (r) => r.result === "fail" },
-    ];
-}
-
-class NeedlePage extends QualitySummaryPage {
-    static title = _t("Needle Register");
-    static subtitle = _t("Needle policy: every broken needle, its parts, the garment and who verified it");
-    static icon = "fa-thumb-tack";
-    static newLabel = _t("Record broken needle");
-    static emptyTitle = _t("No broken needle recorded");
-    static emptyText = _t("A new needle is issued only against all the parts of the broken one.");
-    static resModel = "qm.needle.log";
-    static prefix = "needle";
-    static types = ["list", "pivot"];
-    static states = ["open", "closed"];
-    static statFields = ["parts_found", "date"];
-    static tileNote = (rows) => _t("%s with a part missing", rows.filter((r) => r.parts_found === "missing").length);
-    static tiles = [
-        { key: "all", label: _t("All"), icon: "fa-thumb-tack", tone: "ink" },
-        { key: "open", label: _t("Open"), icon: "fa-folder-open-o", tone: "info", domain: () => [["state", "=", "open"]], test: (r) => r.state === "open" },
-        { key: "missing", label: _t("Part missing"), icon: "fa-exclamation-triangle", tone: "danger", domain: () => [["parts_found", "=", "missing"]], test: (r) => r.parts_found === "missing" },
-        { key: "closed", label: _t("Verified"), icon: "fa-check-circle-o", tone: "success", domain: () => [["state", "=", "closed"]], test: (r) => r.state === "closed" },
-    ];
-}
-
-class MetalPage extends QualitySummaryPage {
-    static title = _t("Metal Detection");
-    static subtitle = _t("Detector calibration with test cards and every batch of finished garments");
-    static icon = "fa-magnet";
-    static newLabel = _t("New metal check");
-    static emptyTitle = _t("No metal detection yet");
-    static emptyText = _t("Test the detector with the Fe, non-Fe and stainless cards, then pass the garments.");
-    static resModel = "qm.metal.check";
-    static prefix = "metal";
-    static types = ["list"];
-    static states = ["draft", "done"];
-    static statFields = ["result", "checked_qty", "detected_qty"];
-    static tileNote = (rows) => _t("%s pcs · %s detected", sum(rows, "checked_qty"), sum(rows, "detected_qty"));
-    static tiles = [
-        { key: "all", label: _t("All"), icon: "fa-magnet", tone: "ink" },
-        { key: "pass", label: _t("Passed"), icon: "fa-check-circle-o", tone: "success", domain: () => [["result", "=", "pass"]], test: (r) => r.result === "pass" },
-        { key: "fail", label: _t("Failed"), icon: "fa-times-circle-o", tone: "danger", domain: () => [["result", "=", "fail"]], test: (r) => r.result === "fail" },
-    ];
-}
-
-const actions = registry.category("actions");
-actions.add("quality_modern.inspections", InspectionsPage);
-actions.add("quality_modern.fabric", FabricPage);
-actions.add("quality_modern.checks", ChecksPage);
-actions.add("quality_modern.alerts", AlertsPage);
-actions.add("quality_modern.points", PointsPage);
-actions.add("quality_modern.tls", TlsPage);
-actions.add("quality_modern.endline", EndlinePage);
-actions.add("quality_modern.needle", NeedlePage);
-actions.add("quality_modern.metal", MetalPage);
+registry.category("actions").add("quality_modern.plans", PlansPage);
+registry.category("actions").add("quality_modern.alerts", AlertsPage);

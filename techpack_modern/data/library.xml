@@ -1,0 +1,2454 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="season_ss26" model="tp.season">
+        <field name="name">SS26</field>
+        <field name="year">2026</field>
+        <field name="sequence">1</field>
+    </record>
+    <record id="season_aw26" model="tp.season">
+        <field name="name">AW26</field>
+        <field name="year">2026</field>
+        <field name="sequence">2</field>
+    </record>
+    <record id="season_ss27" model="tp.season">
+        <field name="name">SS27</field>
+        <field name="year">2027</field>
+        <field name="sequence">3</field>
+    </record>
+    <record id="season_aw27" model="tp.season">
+        <field name="name">AW27</field>
+        <field name="year">2027</field>
+        <field name="sequence">4</field>
+    </record>
+    <record id="range_adult" model="tp.size.range">
+        <field name="name">Adult Alpha (XS-3XL)</field>
+        <field name="sequence">1</field>
+    </record>
+    <record id="size_adult_xs" model="tp.size">
+        <field name="name">XS</field>
+        <field name="sequence">1</field>
+        <field name="range_id" ref="range_adult"/>
+    </record>
+    <record id="size_adult_s" model="tp.size">
+        <field name="name">S</field>
+        <field name="sequence">2</field>
+        <field name="range_id" ref="range_adult"/>
+    </record>
+    <record id="size_adult_m" model="tp.size">
+        <field name="name">M</field>
+        <field name="sequence">3</field>
+        <field name="range_id" ref="range_adult"/>
+    </record>
+    <record id="size_adult_l" model="tp.size">
+        <field name="name">L</field>
+        <field name="sequence">4</field>
+        <field name="range_id" ref="range_adult"/>
+    </record>
+    <record id="size_adult_xl" model="tp.size">
+        <field name="name">XL</field>
+        <field name="sequence">5</field>
+        <field name="range_id" ref="range_adult"/>
+    </record>
+    <record id="size_adult_xxl" model="tp.size">
+        <field name="name">XXL</field>
+        <field name="sequence">6</field>
+        <field name="range_id" ref="range_adult"/>
+    </record>
+    <record id="size_adult_3xl" model="tp.size">
+        <field name="name">3XL</field>
+        <field name="sequence">7</field>
+        <field name="range_id" ref="range_adult"/>
+    </record>
+    <record id="range_adult" model="tp.size.range">
+        <field name="base_size_id" ref="size_adult_m"/>
+    </record>
+    <record id="range_kids" model="tp.size.range">
+        <field name="name">Kids Age (2-14Y)</field>
+        <field name="sequence">2</field>
+    </record>
+    <record id="size_kids_2y" model="tp.size">
+        <field name="name">2Y</field>
+        <field name="sequence">1</field>
+        <field name="range_id" ref="range_kids"/>
+    </record>
+    <record id="size_kids_3_4y" model="tp.size">
+        <field name="name">3-4Y</field>
+        <field name="sequence">2</field>
+        <field name="range_id" ref="range_kids"/>
+    </record>
+    <record id="size_kids_5_6y" model="tp.size">
+        <field name="name">5-6Y</field>
+        <field name="sequence">3</field>
+        <field name="range_id" ref="range_kids"/>
+    </record>
+    <record id="size_kids_7_8y" model="tp.size">
+        <field name="name">7-8Y</field>
+        <field name="sequence">4</field>
+        <field name="range_id" ref="range_kids"/>
+    </record>
+    <record id="size_kids_9_10y" model="tp.size">
+        <field name="name">9-10Y</field>
+        <field name="sequence">5</field>
+        <field name="range_id" ref="range_kids"/>
+    </record>
+    <record id="size_kids_11_12y" model="tp.size">
+        <field name="name">11-12Y</field>
+        <field name="sequence">6</field>
+        <field name="range_id" ref="range_kids"/>
+    </record>
+    <record id="size_kids_13_14y" model="tp.size">
+        <field name="name">13-14Y</field>
+        <field name="sequence">7</field>
+        <field name="range_id" ref="range_kids"/>
+    </record>
+    <record id="range_kids" model="tp.size.range">
+        <field name="base_size_id" ref="size_kids_7_8y"/>
+    </record>
+    <record id="range_waist" model="tp.size.range">
+        <field name="name">Bottoms Waist (28-40)</field>
+        <field name="sequence">3</field>
+    </record>
+    <record id="size_waist_28" model="tp.size">
+        <field name="name">28</field>
+        <field name="sequence">1</field>
+        <field name="range_id" ref="range_waist"/>
+    </record>
+    <record id="size_waist_30" model="tp.size">
+        <field name="name">30</field>
+        <field name="sequence">2</field>
+        <field name="range_id" ref="range_waist"/>
+    </record>
+    <record id="size_waist_32" model="tp.size">
+        <field name="name">32</field>
+        <field name="sequence">3</field>
+        <field name="range_id" ref="range_waist"/>
+    </record>
+    <record id="size_waist_34" model="tp.size">
+        <field name="name">34</field>
+        <field name="sequence">4</field>
+        <field name="range_id" ref="range_waist"/>
+    </record>
+    <record id="size_waist_36" model="tp.size">
+        <field name="name">36</field>
+        <field name="sequence">5</field>
+        <field name="range_id" ref="range_waist"/>
+    </record>
+    <record id="size_waist_38" model="tp.size">
+        <field name="name">38</field>
+        <field name="sequence">6</field>
+        <field name="range_id" ref="range_waist"/>
+    </record>
+    <record id="size_waist_40" model="tp.size">
+        <field name="name">40</field>
+        <field name="sequence">7</field>
+        <field name="range_id" ref="range_waist"/>
+    </record>
+    <record id="range_waist" model="tp.size.range">
+        <field name="base_size_id" ref="size_waist_32"/>
+    </record>
+    <record id="range_baby" model="tp.size.range">
+        <field name="name">Baby (0-24M)</field>
+        <field name="sequence">4</field>
+    </record>
+    <record id="size_baby_0_3m" model="tp.size">
+        <field name="name">0-3M</field>
+        <field name="sequence">1</field>
+        <field name="range_id" ref="range_baby"/>
+    </record>
+    <record id="size_baby_3_6m" model="tp.size">
+        <field name="name">3-6M</field>
+        <field name="sequence">2</field>
+        <field name="range_id" ref="range_baby"/>
+    </record>
+    <record id="size_baby_6_12m" model="tp.size">
+        <field name="name">6-12M</field>
+        <field name="sequence">3</field>
+        <field name="range_id" ref="range_baby"/>
+    </record>
+    <record id="size_baby_12_18m" model="tp.size">
+        <field name="name">12-18M</field>
+        <field name="sequence">4</field>
+        <field name="range_id" ref="range_baby"/>
+    </record>
+    <record id="size_baby_18_24m" model="tp.size">
+        <field name="name">18-24M</field>
+        <field name="sequence">5</field>
+        <field name="range_id" ref="range_baby"/>
+    </record>
+    <record id="range_baby" model="tp.size.range">
+        <field name="base_size_id" ref="size_baby_6_12m"/>
+    </record>
+    <record id="machine_snls" model="tp.machine.type">
+        <field name="name">Single Needle Lock Stitch</field>
+        <field name="code">SNLS</field>
+        <field name="sequence">1</field>
+    </record>
+    <record id="machine_dnls" model="tp.machine.type">
+        <field name="name">Double Needle Lock Stitch</field>
+        <field name="code">DNLS</field>
+        <field name="sequence">2</field>
+    </record>
+    <record id="machine_ol4" model="tp.machine.type">
+        <field name="name">4-Thread Overlock</field>
+        <field name="code">O/L 4T</field>
+        <field name="sequence">3</field>
+    </record>
+    <record id="machine_ol5" model="tp.machine.type">
+        <field name="name">5-Thread Safety Stitch</field>
+        <field name="code">O/L 5T</field>
+        <field name="sequence">4</field>
+    </record>
+    <record id="machine_fl" model="tp.machine.type">
+        <field name="name">Flatlock / Cover Stitch</field>
+        <field name="code">F/L</field>
+        <field name="sequence">5</field>
+    </record>
+    <record id="machine_flb" model="tp.machine.type">
+        <field name="name">Flatbed Flatlock</field>
+        <field name="code">F/L Bed</field>
+        <field name="sequence">6</field>
+    </record>
+    <record id="machine_kansai" model="tp.machine.type">
+        <field name="name">Multi-needle Chain Stitch (Kansai)</field>
+        <field name="code">Kansai</field>
+        <field name="sequence">7</field>
+    </record>
+    <record id="machine_foa" model="tp.machine.type">
+        <field name="name">Feed-off-the-Arm</field>
+        <field name="code">FOA</field>
+        <field name="sequence">8</field>
+    </record>
+    <record id="machine_bartack" model="tp.machine.type">
+        <field name="name">Bartack</field>
+        <field name="code">B/T</field>
+        <field name="sequence">9</field>
+    </record>
+    <record id="machine_bh" model="tp.machine.type">
+        <field name="name">Buttonhole</field>
+        <field name="code">B/H</field>
+        <field name="sequence">10</field>
+    </record>
+    <record id="machine_bs" model="tp.machine.type">
+        <field name="name">Button Sewing</field>
+        <field name="code">B/S</field>
+        <field name="sequence">11</field>
+    </record>
+    <record id="machine_snap" model="tp.machine.type">
+        <field name="name">Snap / Rivet Press</field>
+        <field name="code">Press</field>
+        <field name="sequence">12</field>
+    </record>
+    <record id="machine_zigzag" model="tp.machine.type">
+        <field name="name">Zigzag</field>
+        <field name="code">Z/Z</field>
+        <field name="sequence">13</field>
+    </record>
+    <record id="machine_fusing" model="tp.machine.type">
+        <field name="name">Fusing Machine</field>
+        <field name="code">Fusing</field>
+        <field name="sequence">14</field>
+    </record>
+    <record id="machine_iron" model="tp.machine.type">
+        <field name="name">Iron / Press</field>
+        <field name="code">Iron</field>
+        <field name="sequence">15</field>
+    </record>
+    <record id="machine_manual" model="tp.machine.type">
+        <field name="name">Helper / Manual</field>
+        <field name="code">Manual</field>
+        <field name="sequence">16</field>
+    </record>
+    <record id="garment_tee" model="tp.garment.type">
+        <field name="name">Basic Crew Neck T-Shirt</field>
+        <field name="sequence">1</field>
+        <field name="fabric_kind">knit</field>
+        <field name="department">men</field>
+        <field name="size_range_id" ref="range_adult"/>
+        <field name="note">Single jersey, 1x1 rib neck, flatlock hems.</field>
+    </record>
+    <record id="garment_tee_pom_1" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">1</field>
+        <field name="code">A</field>
+        <field name="name">Body length from HPS</field>
+        <field name="method">From high point shoulder to bottom edge</field>
+        <field name="tol_minus">1.5</field>
+        <field name="tol_plus">1.5</field>
+        <field name="grade">2</field>
+        <field name="base_value">72</field>
+        <field name="critical" eval="True"/>
+    </record>
+    <record id="garment_tee_pom_2" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">2</field>
+        <field name="code">B</field>
+        <field name="name">Chest width</field>
+        <field name="method">1&quot; below armhole, edge to edge</field>
+        <field name="tol_minus">1</field>
+        <field name="tol_plus">1</field>
+        <field name="grade">2.5</field>
+        <field name="base_value">52</field>
+        <field name="critical" eval="True"/>
+    </record>
+    <record id="garment_tee_pom_3" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">3</field>
+        <field name="code">C</field>
+        <field name="name">Bottom width</field>
+        <field name="method">Along bottom edge, relaxed</field>
+        <field name="tol_minus">1</field>
+        <field name="tol_plus">1</field>
+        <field name="grade">2.5</field>
+        <field name="base_value">51</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_tee_pom_4" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">4</field>
+        <field name="code">D</field>
+        <field name="name">Shoulder width</field>
+        <field name="method">Shoulder point to shoulder point</field>
+        <field name="tol_minus">1</field>
+        <field name="tol_plus">1</field>
+        <field name="grade">1.5</field>
+        <field name="base_value">45</field>
+        <field name="critical" eval="True"/>
+    </record>
+    <record id="garment_tee_pom_5" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">5</field>
+        <field name="code">E</field>
+        <field name="name">Sleeve length</field>
+        <field name="method">From shoulder point to sleeve edge</field>
+        <field name="tol_minus">1</field>
+        <field name="tol_plus">1</field>
+        <field name="grade">1</field>
+        <field name="base_value">21</field>
+        <field name="critical" eval="True"/>
+    </record>
+    <record id="garment_tee_pom_6" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">6</field>
+        <field name="code">F</field>
+        <field name="name">Sleeve opening</field>
+        <field name="method">Edge to edge, relaxed</field>
+        <field name="tol_minus">0.5</field>
+        <field name="tol_plus">0.5</field>
+        <field name="grade">1</field>
+        <field name="base_value">18</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_tee_pom_7" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">7</field>
+        <field name="code">G</field>
+        <field name="name">Armhole straight</field>
+        <field name="method">From shoulder point straight down to underarm</field>
+        <field name="tol_minus">1</field>
+        <field name="tol_plus">1</field>
+        <field name="grade">1</field>
+        <field name="base_value">22</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_tee_pom_8" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">8</field>
+        <field name="code">H</field>
+        <field name="name">Neck width</field>
+        <field name="method">Seam to seam</field>
+        <field name="tol_minus">0.5</field>
+        <field name="tol_plus">0.5</field>
+        <field name="grade">0.5</field>
+        <field name="base_value">18</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_tee_pom_9" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">9</field>
+        <field name="code">I</field>
+        <field name="name">Front neck drop</field>
+        <field name="method">From HPS line to seam</field>
+        <field name="tol_minus">0.5</field>
+        <field name="tol_plus">0.5</field>
+        <field name="grade">0.5</field>
+        <field name="base_value">9</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_tee_pom_10" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">10</field>
+        <field name="code">J</field>
+        <field name="name">Back neck drop</field>
+        <field name="method">From HPS line to seam</field>
+        <field name="tol_minus">0.3</field>
+        <field name="tol_plus">0.3</field>
+        <field name="grade">0</field>
+        <field name="base_value">2.5</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_tee_pom_11" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">11</field>
+        <field name="code">K</field>
+        <field name="name">Neck rib height</field>
+        <field name="method">Finished</field>
+        <field name="tol_minus">0.2</field>
+        <field name="tol_plus">0.2</field>
+        <field name="grade">0</field>
+        <field name="base_value">2</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_tee_pom_12" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">12</field>
+        <field name="code">L</field>
+        <field name="name">Bottom hem height</field>
+        <field name="method">Finished</field>
+        <field name="tol_minus">0.2</field>
+        <field name="tol_plus">0.2</field>
+        <field name="grade">0</field>
+        <field name="base_value">2.5</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_tee_pom_13" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">13</field>
+        <field name="code">M</field>
+        <field name="name">Sleeve hem height</field>
+        <field name="method">Finished</field>
+        <field name="tol_minus">0.2</field>
+        <field name="tol_plus">0.2</field>
+        <field name="grade">0</field>
+        <field name="base_value">2.5</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_tee_op_1" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">1</field>
+        <field name="section">preparation</field>
+        <field name="name">Neck rib join</field>
+        <field name="machine_id" ref="machine_snls"/>
+        <field name="spi">12</field>
+        <field name="smv">0.12</field>
+    </record>
+    <record id="garment_tee_op_2" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">2</field>
+        <field name="section">assembly</field>
+        <field name="name">Shoulder join with tape</field>
+        <field name="machine_id" ref="machine_ol4"/>
+        <field name="seam">Superimposed</field>
+        <field name="spi">12</field>
+        <field name="smv">0.3</field>
+    </record>
+    <record id="garment_tee_op_3" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">3</field>
+        <field name="section">collar</field>
+        <field name="name">Neck rib attach</field>
+        <field name="machine_id" ref="machine_ol4"/>
+        <field name="seam">Superimposed</field>
+        <field name="spi">12</field>
+        <field name="smv">0.35</field>
+    </record>
+    <record id="garment_tee_op_4" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">4</field>
+        <field name="section">collar</field>
+        <field name="name">Back neck tape</field>
+        <field name="machine_id" ref="machine_snls"/>
+        <field name="seam">Lapped</field>
+        <field name="spi">12</field>
+        <field name="smv">0.4</field>
+    </record>
+    <record id="garment_tee_op_5" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">5</field>
+        <field name="section">collar</field>
+        <field name="name">Neck top stitch</field>
+        <field name="machine_id" ref="machine_fl"/>
+        <field name="seam">Cover stitch</field>
+        <field name="spi">12</field>
+        <field name="smv">0.3</field>
+    </record>
+    <record id="garment_tee_op_6" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">6</field>
+        <field name="section">collar</field>
+        <field name="name">Main &amp; size label attach</field>
+        <field name="machine_id" ref="machine_snls"/>
+        <field name="spi">10</field>
+        <field name="smv">0.25</field>
+    </record>
+    <record id="garment_tee_op_7" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">7</field>
+        <field name="section">sleeve</field>
+        <field name="name">Sleeve hem</field>
+        <field name="machine_id" ref="machine_fl"/>
+        <field name="seam">Cover stitch</field>
+        <field name="spi">12</field>
+        <field name="smv">0.3</field>
+    </record>
+    <record id="garment_tee_op_8" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">8</field>
+        <field name="section">sleeve</field>
+        <field name="name">Sleeve attach</field>
+        <field name="machine_id" ref="machine_ol4"/>
+        <field name="seam">Superimposed</field>
+        <field name="spi">12</field>
+        <field name="smv">0.55</field>
+    </record>
+    <record id="garment_tee_op_9" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">9</field>
+        <field name="section">assembly</field>
+        <field name="name">Side seam with care label</field>
+        <field name="machine_id" ref="machine_ol4"/>
+        <field name="seam">Superimposed</field>
+        <field name="spi">12</field>
+        <field name="smv">0.7</field>
+    </record>
+    <record id="garment_tee_op_10" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">10</field>
+        <field name="section">hemming</field>
+        <field name="name">Bottom hem</field>
+        <field name="machine_id" ref="machine_fl"/>
+        <field name="seam">Cover stitch</field>
+        <field name="spi">12</field>
+        <field name="smv">0.4</field>
+    </record>
+    <record id="garment_tee_op_11" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">11</field>
+        <field name="section">hemming</field>
+        <field name="name">Tack at sleeve hem and side</field>
+        <field name="machine_id" ref="machine_snls"/>
+        <field name="spi">10</field>
+        <field name="smv">0.2</field>
+    </record>
+    <record id="garment_tee_op_12" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">12</field>
+        <field name="section">finishing</field>
+        <field name="name">Thread trimming</field>
+        <field name="machine_id" ref="machine_manual"/>
+        <field name="smv">0.3</field>
+    </record>
+    <record id="garment_tee_bom_1" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">1</field>
+        <field name="category">fabric</field>
+        <field name="name">Body fabric</field>
+        <field name="placement">Body &amp; sleeves</field>
+        <field name="composition">100% Cotton</field>
+        <field name="construction">Single Jersey 30/1</field>
+        <field name="gsm">160</field>
+        <field name="uom_id" ref="uom.product_uom_kgm"/>
+        <field name="consumption">2.8</field>
+        <field name="cons_basis">dozen</field>
+        <field name="wastage">8</field>
+    </record>
+    <record id="garment_tee_bom_2" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">2</field>
+        <field name="category">fabric</field>
+        <field name="name">Neck rib</field>
+        <field name="placement">Neck</field>
+        <field name="composition">100% Cotton</field>
+        <field name="construction">1x1 Rib</field>
+        <field name="gsm">200</field>
+        <field name="uom_id" ref="uom.product_uom_kgm"/>
+        <field name="consumption">0.12</field>
+        <field name="cons_basis">dozen</field>
+        <field name="wastage">5</field>
+    </record>
+    <record id="garment_tee_bom_3" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">3</field>
+        <field name="category">thread</field>
+        <field name="name">Sewing thread 40/2</field>
+        <field name="placement">All seams</field>
+        <field name="composition">100% Spun Polyester</field>
+        <field name="construction">40/2</field>
+        <field name="uom_id" ref="uom.product_uom_meter"/>
+        <field name="consumption">180</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">10</field>
+    </record>
+    <record id="garment_tee_bom_4" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">4</field>
+        <field name="category">trim</field>
+        <field name="name">Back neck tape</field>
+        <field name="placement">Inside back neck</field>
+        <field name="composition">100% Cotton</field>
+        <field name="construction">Twill tape 1 cm</field>
+        <field name="uom_id" ref="uom.product_uom_meter"/>
+        <field name="consumption">0.2</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">3</field>
+    </record>
+    <record id="garment_tee_bom_5" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">5</field>
+        <field name="category">label</field>
+        <field name="name">Main label</field>
+        <field name="placement">Centre back neck</field>
+        <field name="construction">Woven</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">1</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">2</field>
+    </record>
+    <record id="garment_tee_bom_6" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">6</field>
+        <field name="category">label</field>
+        <field name="name">Size label</field>
+        <field name="placement">Under main label</field>
+        <field name="construction">Woven</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">1</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">2</field>
+    </record>
+    <record id="garment_tee_bom_7" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">7</field>
+        <field name="category">label</field>
+        <field name="name">Care &amp; content label</field>
+        <field name="placement">Left side seam, 10 cm above hem</field>
+        <field name="construction">Printed satin</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">1</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">2</field>
+    </record>
+    <record id="garment_tee_bom_8" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">8</field>
+        <field name="category">label</field>
+        <field name="name">Hangtag with string</field>
+        <field name="placement">Through main label</field>
+        <field name="construction">Paper</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">1</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">2</field>
+    </record>
+    <record id="garment_tee_bom_9" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">9</field>
+        <field name="category">packing</field>
+        <field name="name">Polybag</field>
+        <field name="placement">Each piece</field>
+        <field name="composition">LDPE</field>
+        <field name="construction">With suffocation warning</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">1</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">2</field>
+    </record>
+    <record id="garment_tee_bom_10" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_tee"/>
+        <field name="sequence">10</field>
+        <field name="category">packing</field>
+        <field name="name">Export carton 5 ply</field>
+        <field name="placement">36 pcs per carton</field>
+        <field name="construction">5 ply</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">0.028</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">1</field>
+    </record>
+    <record id="garment_polo" model="tp.garment.type">
+        <field name="name">Polo Shirt</field>
+        <field name="sequence">2</field>
+        <field name="fabric_kind">knit</field>
+        <field name="department">men</field>
+        <field name="size_range_id" ref="range_adult"/>
+        <field name="note">Pique body, flat knit collar and cuffs, 2-button placket, side vents.</field>
+    </record>
+    <record id="garment_polo_pom_1" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">1</field>
+        <field name="code">A</field>
+        <field name="name">Body length from HPS</field>
+        <field name="method">From high point shoulder to bottom edge (front)</field>
+        <field name="tol_minus">1.5</field>
+        <field name="tol_plus">1.5</field>
+        <field name="grade">2</field>
+        <field name="base_value">72</field>
+        <field name="critical" eval="True"/>
+    </record>
+    <record id="garment_polo_pom_2" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">2</field>
+        <field name="code">B</field>
+        <field name="name">Chest width</field>
+        <field name="method">1&quot; below armhole, edge to edge</field>
+        <field name="tol_minus">1</field>
+        <field name="tol_plus">1</field>
+        <field name="grade">2.5</field>
+        <field name="base_value">54</field>
+        <field name="critical" eval="True"/>
+    </record>
+    <record id="garment_polo_pom_3" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">3</field>
+        <field name="code">C</field>
+        <field name="name">Bottom width</field>
+        <field name="method">Along bottom edge</field>
+        <field name="tol_minus">1</field>
+        <field name="tol_plus">1</field>
+        <field name="grade">2.5</field>
+        <field name="base_value">53</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_polo_pom_4" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">4</field>
+        <field name="code">D</field>
+        <field name="name">Shoulder width</field>
+        <field name="method">Shoulder point to shoulder point</field>
+        <field name="tol_minus">1</field>
+        <field name="tol_plus">1</field>
+        <field name="grade">1.5</field>
+        <field name="base_value">46</field>
+        <field name="critical" eval="True"/>
+    </record>
+    <record id="garment_polo_pom_5" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">5</field>
+        <field name="code">E</field>
+        <field name="name">Sleeve length</field>
+        <field name="method">From shoulder point to cuff edge</field>
+        <field name="tol_minus">1</field>
+        <field name="tol_plus">1</field>
+        <field name="grade">1</field>
+        <field name="base_value">23</field>
+        <field name="critical" eval="True"/>
+    </record>
+    <record id="garment_polo_pom_6" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">6</field>
+        <field name="code">F</field>
+        <field name="name">Cuff opening</field>
+        <field name="method">Edge to edge, relaxed</field>
+        <field name="tol_minus">0.5</field>
+        <field name="tol_plus">0.5</field>
+        <field name="grade">0.6</field>
+        <field name="base_value">17</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_polo_pom_7" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">7</field>
+        <field name="code">G</field>
+        <field name="name">Armhole straight</field>
+        <field name="method">From shoulder point straight down</field>
+        <field name="tol_minus">1</field>
+        <field name="tol_plus">1</field>
+        <field name="grade">1</field>
+        <field name="base_value">23</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_polo_pom_8" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">8</field>
+        <field name="code">H</field>
+        <field name="name">Collar length</field>
+        <field name="method">Point to point along neck edge</field>
+        <field name="tol_minus">0.5</field>
+        <field name="tol_plus">0.5</field>
+        <field name="grade">1</field>
+        <field name="base_value">41</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_polo_pom_9" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">9</field>
+        <field name="code">I</field>
+        <field name="name">Collar height at CB</field>
+        <field name="method">Finished</field>
+        <field name="tol_minus">0.3</field>
+        <field name="tol_plus">0.3</field>
+        <field name="grade">0</field>
+        <field name="base_value">7</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_polo_pom_10" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">10</field>
+        <field name="code">J</field>
+        <field name="name">Placket length</field>
+        <field name="method">Finished</field>
+        <field name="tol_minus">0.5</field>
+        <field name="tol_plus">0.5</field>
+        <field name="grade">0</field>
+        <field name="base_value">14</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_polo_pom_11" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">11</field>
+        <field name="code">K</field>
+        <field name="name">Placket width</field>
+        <field name="method">Finished</field>
+        <field name="tol_minus">0.2</field>
+        <field name="tol_plus">0.2</field>
+        <field name="grade">0</field>
+        <field name="base_value">3</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_polo_pom_12" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">12</field>
+        <field name="code">L</field>
+        <field name="name">Side vent height</field>
+        <field name="method">Finished</field>
+        <field name="tol_minus">0.3</field>
+        <field name="tol_plus">0.3</field>
+        <field name="grade">0</field>
+        <field name="base_value">4</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_polo_pom_13" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">13</field>
+        <field name="code">M</field>
+        <field name="name">Back length extension</field>
+        <field name="method">Back longer than front</field>
+        <field name="tol_minus">0.3</field>
+        <field name="tol_plus">0.3</field>
+        <field name="grade">0</field>
+        <field name="base_value">2</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_polo_op_1" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">1</field>
+        <field name="section">preparation</field>
+        <field name="name">Fuse placket interlining</field>
+        <field name="machine_id" ref="machine_fusing"/>
+        <field name="smv">0.1</field>
+    </record>
+    <record id="garment_polo_op_2" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">2</field>
+        <field name="section">placket</field>
+        <field name="name">Placket attach and top stitch</field>
+        <field name="machine_id" ref="machine_snls"/>
+        <field name="seam">Lapped</field>
+        <field name="spi">12</field>
+        <field name="smv">0.9</field>
+    </record>
+    <record id="garment_polo_op_3" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">3</field>
+        <field name="section">placket</field>
+        <field name="name">Placket box stitch</field>
+        <field name="machine_id" ref="machine_snls"/>
+        <field name="spi">12</field>
+        <field name="smv">0.45</field>
+    </record>
+    <record id="garment_polo_op_4" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">4</field>
+        <field name="section">assembly</field>
+        <field name="name">Shoulder join with tape</field>
+        <field name="machine_id" ref="machine_ol4"/>
+        <field name="seam">Superimposed</field>
+        <field name="spi">12</field>
+        <field name="smv">0.3</field>
+    </record>
+    <record id="garment_polo_op_5" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">5</field>
+        <field name="section">collar</field>
+        <field name="name">Collar attach</field>
+        <field name="machine_id" ref="machine_snls"/>
+        <field name="spi">12</field>
+        <field name="smv">0.55</field>
+    </record>
+    <record id="garment_polo_op_6" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">6</field>
+        <field name="section">collar</field>
+        <field name="name">Back neck tape cover</field>
+        <field name="machine_id" ref="machine_snls"/>
+        <field name="spi">12</field>
+        <field name="smv">0.45</field>
+    </record>
+    <record id="garment_polo_op_7" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">7</field>
+        <field name="section">collar</field>
+        <field name="name">Main &amp; size label attach</field>
+        <field name="machine_id" ref="machine_snls"/>
+        <field name="spi">10</field>
+        <field name="smv">0.25</field>
+    </record>
+    <record id="garment_polo_op_8" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">8</field>
+        <field name="section">sleeve</field>
+        <field name="name">Cuff attach</field>
+        <field name="machine_id" ref="machine_ol4"/>
+        <field name="seam">Superimposed</field>
+        <field name="spi">12</field>
+        <field name="smv">0.5</field>
+    </record>
+    <record id="garment_polo_op_9" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">9</field>
+        <field name="section">sleeve</field>
+        <field name="name">Sleeve attach</field>
+        <field name="machine_id" ref="machine_ol4"/>
+        <field name="seam">Superimposed</field>
+        <field name="spi">12</field>
+        <field name="smv">0.6</field>
+    </record>
+    <record id="garment_polo_op_10" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">10</field>
+        <field name="section">assembly</field>
+        <field name="name">Side seam with care label</field>
+        <field name="machine_id" ref="machine_ol4"/>
+        <field name="seam">Superimposed</field>
+        <field name="spi">12</field>
+        <field name="smv">0.7</field>
+    </record>
+    <record id="garment_polo_op_11" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">11</field>
+        <field name="section">hemming</field>
+        <field name="name">Side vent and bottom hem</field>
+        <field name="machine_id" ref="machine_snls"/>
+        <field name="spi">12</field>
+        <field name="smv">0.8</field>
+    </record>
+    <record id="garment_polo_op_12" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">12</field>
+        <field name="section">hemming</field>
+        <field name="name">Vent bartack</field>
+        <field name="machine_id" ref="machine_bartack"/>
+        <field name="smv">0.2</field>
+    </record>
+    <record id="garment_polo_op_13" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">13</field>
+        <field name="section">placket</field>
+        <field name="name">Buttonhole (2)</field>
+        <field name="machine_id" ref="machine_bh"/>
+        <field name="smv">0.2</field>
+    </record>
+    <record id="garment_polo_op_14" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">14</field>
+        <field name="section">placket</field>
+        <field name="name">Button attach (2)</field>
+        <field name="machine_id" ref="machine_bs"/>
+        <field name="smv">0.2</field>
+    </record>
+    <record id="garment_polo_op_15" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">15</field>
+        <field name="section">finishing</field>
+        <field name="name">Thread trimming</field>
+        <field name="machine_id" ref="machine_manual"/>
+        <field name="smv">0.4</field>
+    </record>
+    <record id="garment_polo_bom_1" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">1</field>
+        <field name="category">fabric</field>
+        <field name="name">Body fabric</field>
+        <field name="placement">Body &amp; sleeves</field>
+        <field name="composition">100% Cotton</field>
+        <field name="construction">Pique 24/1</field>
+        <field name="gsm">220</field>
+        <field name="uom_id" ref="uom.product_uom_kgm"/>
+        <field name="consumption">3.6</field>
+        <field name="cons_basis">dozen</field>
+        <field name="wastage">8</field>
+    </record>
+    <record id="garment_polo_bom_2" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">2</field>
+        <field name="category">trim</field>
+        <field name="name">Flat knit collar</field>
+        <field name="placement">Neck</field>
+        <field name="composition">100% Cotton</field>
+        <field name="construction">Flat knit</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">1</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">3</field>
+    </record>
+    <record id="garment_polo_bom_3" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">3</field>
+        <field name="category">trim</field>
+        <field name="name">Flat knit cuff</field>
+        <field name="placement">Sleeve end</field>
+        <field name="composition">100% Cotton</field>
+        <field name="construction">Flat knit</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">2</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">3</field>
+    </record>
+    <record id="garment_polo_bom_4" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">4</field>
+        <field name="category">trim</field>
+        <field name="name">Button 18L 4-hole</field>
+        <field name="placement">Placket</field>
+        <field name="composition">Polyester</field>
+        <field name="construction">18L</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">3</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">3</field>
+    </record>
+    <record id="garment_polo_bom_5" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">5</field>
+        <field name="category">trim</field>
+        <field name="name">Fusing interlining</field>
+        <field name="placement">Placket</field>
+        <field name="construction">Non-woven</field>
+        <field name="uom_id" ref="uom.product_uom_meter"/>
+        <field name="consumption">0.05</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">5</field>
+    </record>
+    <record id="garment_polo_bom_6" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">6</field>
+        <field name="category">thread</field>
+        <field name="name">Sewing thread 40/2</field>
+        <field name="placement">All seams</field>
+        <field name="composition">100% Spun Polyester</field>
+        <field name="construction">40/2</field>
+        <field name="uom_id" ref="uom.product_uom_meter"/>
+        <field name="consumption">220</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">10</field>
+    </record>
+    <record id="garment_polo_bom_7" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">7</field>
+        <field name="category">label</field>
+        <field name="name">Main label</field>
+        <field name="placement">Centre back neck</field>
+        <field name="construction">Woven</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">1</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">2</field>
+    </record>
+    <record id="garment_polo_bom_8" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">8</field>
+        <field name="category">label</field>
+        <field name="name">Care &amp; content label</field>
+        <field name="placement">Left side seam</field>
+        <field name="construction">Printed satin</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">1</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">2</field>
+    </record>
+    <record id="garment_polo_bom_9" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">9</field>
+        <field name="category">label</field>
+        <field name="name">Hangtag with string</field>
+        <field name="placement">Through button hole</field>
+        <field name="construction">Paper</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">1</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">2</field>
+    </record>
+    <record id="garment_polo_bom_10" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">10</field>
+        <field name="category">packing</field>
+        <field name="name">Polybag</field>
+        <field name="placement">Each piece</field>
+        <field name="composition">LDPE</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">1</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">2</field>
+    </record>
+    <record id="garment_polo_bom_11" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">11</field>
+        <field name="category">packing</field>
+        <field name="name">Back board &amp; tissue</field>
+        <field name="placement">Folding</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">1</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">2</field>
+    </record>
+    <record id="garment_polo_bom_12" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_polo"/>
+        <field name="sequence">12</field>
+        <field name="category">packing</field>
+        <field name="name">Export carton 5 ply</field>
+        <field name="placement">24 pcs per carton</field>
+        <field name="construction">5 ply</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">0.042</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">1</field>
+    </record>
+    <record id="garment_hoodie" model="tp.garment.type">
+        <field name="name">Pullover Hoodie</field>
+        <field name="sequence">3</field>
+        <field name="fabric_kind">knit</field>
+        <field name="department">unisex</field>
+        <field name="size_range_id" ref="range_adult"/>
+        <field name="note">Fleece body, 2x1 rib cuffs and bottom, lined hood with drawcord, kangaroo pocket.</field>
+    </record>
+    <record id="garment_hoodie_pom_1" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">1</field>
+        <field name="code">A</field>
+        <field name="name">Body length from HPS</field>
+        <field name="method">To bottom rib edge</field>
+        <field name="tol_minus">1.5</field>
+        <field name="tol_plus">1.5</field>
+        <field name="grade">2</field>
+        <field name="base_value">70</field>
+        <field name="critical" eval="True"/>
+    </record>
+    <record id="garment_hoodie_pom_2" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">2</field>
+        <field name="code">B</field>
+        <field name="name">Chest width</field>
+        <field name="method">1&quot; below armhole</field>
+        <field name="tol_minus">1</field>
+        <field name="tol_plus">1</field>
+        <field name="grade">2.5</field>
+        <field name="base_value">58</field>
+        <field name="critical" eval="True"/>
+    </record>
+    <record id="garment_hoodie_pom_3" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">3</field>
+        <field name="code">C</field>
+        <field name="name">Bottom rib width</field>
+        <field name="method">Relaxed</field>
+        <field name="tol_minus">1</field>
+        <field name="tol_plus">1</field>
+        <field name="grade">2.5</field>
+        <field name="base_value">48</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_hoodie_pom_4" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">4</field>
+        <field name="code">D</field>
+        <field name="name">Shoulder width</field>
+        <field name="method">Shoulder point to shoulder point</field>
+        <field name="tol_minus">1</field>
+        <field name="tol_plus">1</field>
+        <field name="grade">1.5</field>
+        <field name="base_value">50</field>
+        <field name="critical" eval="True"/>
+    </record>
+    <record id="garment_hoodie_pom_5" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">5</field>
+        <field name="code">E</field>
+        <field name="name">Sleeve length</field>
+        <field name="method">From shoulder point to cuff edge</field>
+        <field name="tol_minus">1</field>
+        <field name="tol_plus">1</field>
+        <field name="grade">1</field>
+        <field name="base_value">62</field>
+        <field name="critical" eval="True"/>
+    </record>
+    <record id="garment_hoodie_pom_6" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">6</field>
+        <field name="code">F</field>
+        <field name="name">Cuff width</field>
+        <field name="method">Relaxed</field>
+        <field name="tol_minus">0.5</field>
+        <field name="tol_plus">0.5</field>
+        <field name="grade">0.5</field>
+        <field name="base_value">9</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_hoodie_pom_7" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">7</field>
+        <field name="code">G</field>
+        <field name="name">Cuff height</field>
+        <field name="method">Finished</field>
+        <field name="tol_minus">0.3</field>
+        <field name="tol_plus">0.3</field>
+        <field name="grade">0</field>
+        <field name="base_value">7</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_hoodie_pom_8" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">8</field>
+        <field name="code">H</field>
+        <field name="name">Bottom rib height</field>
+        <field name="method">Finished</field>
+        <field name="tol_minus">0.3</field>
+        <field name="tol_plus">0.3</field>
+        <field name="grade">0</field>
+        <field name="base_value">7</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_hoodie_pom_9" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">9</field>
+        <field name="code">I</field>
+        <field name="name">Armhole straight</field>
+        <field name="tol_minus">1</field>
+        <field name="tol_plus">1</field>
+        <field name="grade">1</field>
+        <field name="base_value">26</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_hoodie_pom_10" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">10</field>
+        <field name="code">J</field>
+        <field name="name">Hood height</field>
+        <field name="method">From HPS to top of hood</field>
+        <field name="tol_minus">1</field>
+        <field name="tol_plus">1</field>
+        <field name="grade">0.5</field>
+        <field name="base_value">36</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_hoodie_pom_11" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">11</field>
+        <field name="code">K</field>
+        <field name="name">Hood width</field>
+        <field name="method">At widest point</field>
+        <field name="tol_minus">0.5</field>
+        <field name="tol_plus">0.5</field>
+        <field name="grade">0.5</field>
+        <field name="base_value">25</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_hoodie_pom_12" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">12</field>
+        <field name="code">L</field>
+        <field name="name">Pocket width at bottom</field>
+        <field name="method">Kangaroo pocket</field>
+        <field name="tol_minus">0.5</field>
+        <field name="tol_plus">0.5</field>
+        <field name="grade">1</field>
+        <field name="base_value">30</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_hoodie_pom_13" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">13</field>
+        <field name="code">M</field>
+        <field name="name">Pocket height</field>
+        <field name="tol_minus">0.5</field>
+        <field name="tol_plus">0.5</field>
+        <field name="grade">0.5</field>
+        <field name="base_value">20</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_hoodie_op_1" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">1</field>
+        <field name="section">hood</field>
+        <field name="name">Hood centre seam (shell &amp; lining)</field>
+        <field name="machine_id" ref="machine_ol4"/>
+        <field name="spi">12</field>
+        <field name="smv">0.6</field>
+    </record>
+    <record id="garment_hoodie_op_2" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">2</field>
+        <field name="section">hood</field>
+        <field name="name">Hood lining join and eyelet</field>
+        <field name="machine_id" ref="machine_snls"/>
+        <field name="spi">12</field>
+        <field name="smv">0.7</field>
+    </record>
+    <record id="garment_hoodie_op_3" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">3</field>
+        <field name="section">pocket</field>
+        <field name="name">Pocket hem and attach</field>
+        <field name="machine_id" ref="machine_fl"/>
+        <field name="spi">12</field>
+        <field name="smv">1.0</field>
+    </record>
+    <record id="garment_hoodie_op_4" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">4</field>
+        <field name="section">assembly</field>
+        <field name="name">Shoulder join</field>
+        <field name="machine_id" ref="machine_ol4"/>
+        <field name="spi">12</field>
+        <field name="smv">0.35</field>
+    </record>
+    <record id="garment_hoodie_op_5" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">5</field>
+        <field name="section">hood</field>
+        <field name="name">Hood attach</field>
+        <field name="machine_id" ref="machine_ol4"/>
+        <field name="spi">12</field>
+        <field name="smv">0.7</field>
+    </record>
+    <record id="garment_hoodie_op_6" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">6</field>
+        <field name="section">hood</field>
+        <field name="name">Hood top stitch</field>
+        <field name="machine_id" ref="machine_fl"/>
+        <field name="spi">12</field>
+        <field name="smv">0.5</field>
+    </record>
+    <record id="garment_hoodie_op_7" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">7</field>
+        <field name="section">collar</field>
+        <field name="name">Main &amp; size label attach</field>
+        <field name="machine_id" ref="machine_snls"/>
+        <field name="spi">10</field>
+        <field name="smv">0.25</field>
+    </record>
+    <record id="garment_hoodie_op_8" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">8</field>
+        <field name="section">sleeve</field>
+        <field name="name">Sleeve attach</field>
+        <field name="machine_id" ref="machine_ol4"/>
+        <field name="spi">12</field>
+        <field name="smv">0.7</field>
+    </record>
+    <record id="garment_hoodie_op_9" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">9</field>
+        <field name="section">assembly</field>
+        <field name="name">Side seam with care label</field>
+        <field name="machine_id" ref="machine_ol4"/>
+        <field name="spi">12</field>
+        <field name="smv">0.9</field>
+    </record>
+    <record id="garment_hoodie_op_10" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">10</field>
+        <field name="section">cuff</field>
+        <field name="name">Cuff join and attach</field>
+        <field name="machine_id" ref="machine_ol4"/>
+        <field name="spi">12</field>
+        <field name="smv">0.8</field>
+    </record>
+    <record id="garment_hoodie_op_11" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">11</field>
+        <field name="section">hemming</field>
+        <field name="name">Bottom rib join and attach</field>
+        <field name="machine_id" ref="machine_ol4"/>
+        <field name="spi">12</field>
+        <field name="smv">0.7</field>
+    </record>
+    <record id="garment_hoodie_op_12" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">12</field>
+        <field name="section">hood</field>
+        <field name="name">Drawcord insert</field>
+        <field name="machine_id" ref="machine_manual"/>
+        <field name="smv">0.3</field>
+    </record>
+    <record id="garment_hoodie_op_13" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">13</field>
+        <field name="section">finishing</field>
+        <field name="name">Thread trimming</field>
+        <field name="machine_id" ref="machine_manual"/>
+        <field name="smv">0.5</field>
+    </record>
+    <record id="garment_hoodie_bom_1" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">1</field>
+        <field name="category">fabric</field>
+        <field name="name">Body fabric</field>
+        <field name="placement">Body, sleeves, hood, pocket</field>
+        <field name="composition">60% Cotton 40% Polyester</field>
+        <field name="construction">3-thread brushed fleece</field>
+        <field name="gsm">300</field>
+        <field name="uom_id" ref="uom.product_uom_kgm"/>
+        <field name="consumption">6.0</field>
+        <field name="cons_basis">dozen</field>
+        <field name="wastage">10</field>
+    </record>
+    <record id="garment_hoodie_bom_2" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">2</field>
+        <field name="category">fabric</field>
+        <field name="name">Rib</field>
+        <field name="placement">Cuffs &amp; bottom</field>
+        <field name="composition">95% Cotton 5% Elastane</field>
+        <field name="construction">2x1 Rib</field>
+        <field name="gsm">280</field>
+        <field name="uom_id" ref="uom.product_uom_kgm"/>
+        <field name="consumption">0.6</field>
+        <field name="cons_basis">dozen</field>
+        <field name="wastage">6</field>
+    </record>
+    <record id="garment_hoodie_bom_3" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">3</field>
+        <field name="category">fabric</field>
+        <field name="name">Hood lining</field>
+        <field name="placement">Hood</field>
+        <field name="composition">100% Cotton</field>
+        <field name="construction">Single Jersey</field>
+        <field name="gsm">160</field>
+        <field name="uom_id" ref="uom.product_uom_kgm"/>
+        <field name="consumption">0.5</field>
+        <field name="cons_basis">dozen</field>
+        <field name="wastage">8</field>
+    </record>
+    <record id="garment_hoodie_bom_4" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">4</field>
+        <field name="category">trim</field>
+        <field name="name">Drawcord with metal tips</field>
+        <field name="placement">Hood</field>
+        <field name="composition">Polyester</field>
+        <field name="construction">Flat 1 cm</field>
+        <field name="uom_id" ref="uom.product_uom_meter"/>
+        <field name="consumption">1.4</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">3</field>
+    </record>
+    <record id="garment_hoodie_bom_5" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">5</field>
+        <field name="category">trim</field>
+        <field name="name">Metal eyelet</field>
+        <field name="placement">Hood</field>
+        <field name="composition">Brass</field>
+        <field name="construction">8 mm</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">2</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">3</field>
+    </record>
+    <record id="garment_hoodie_bom_6" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">6</field>
+        <field name="category">thread</field>
+        <field name="name">Sewing thread 40/2</field>
+        <field name="placement">All seams</field>
+        <field name="composition">100% Spun Polyester</field>
+        <field name="construction">40/2</field>
+        <field name="uom_id" ref="uom.product_uom_meter"/>
+        <field name="consumption">300</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">10</field>
+    </record>
+    <record id="garment_hoodie_bom_7" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">7</field>
+        <field name="category">label</field>
+        <field name="name">Main label</field>
+        <field name="placement">Centre back neck</field>
+        <field name="construction">Woven</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">1</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">2</field>
+    </record>
+    <record id="garment_hoodie_bom_8" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">8</field>
+        <field name="category">label</field>
+        <field name="name">Care &amp; content label</field>
+        <field name="placement">Left side seam</field>
+        <field name="construction">Printed satin</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">1</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">2</field>
+    </record>
+    <record id="garment_hoodie_bom_9" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">9</field>
+        <field name="category">label</field>
+        <field name="name">Hangtag with string</field>
+        <field name="construction">Paper</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">1</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">2</field>
+    </record>
+    <record id="garment_hoodie_bom_10" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">10</field>
+        <field name="category">packing</field>
+        <field name="name">Polybag</field>
+        <field name="placement">Each piece</field>
+        <field name="composition">LDPE</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">1</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">2</field>
+    </record>
+    <record id="garment_hoodie_bom_11" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_hoodie"/>
+        <field name="sequence">11</field>
+        <field name="category">packing</field>
+        <field name="name">Export carton 5 ply</field>
+        <field name="placement">12 pcs per carton</field>
+        <field name="construction">5 ply</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">0.084</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">1</field>
+    </record>
+    <record id="garment_shirt" model="tp.garment.type">
+        <field name="name">Men's Long Sleeve Woven Shirt</field>
+        <field name="sequence">4</field>
+        <field name="fabric_kind">woven</field>
+        <field name="department">men</field>
+        <field name="size_range_id" ref="range_adult"/>
+        <field name="note">Classic collar with band, front placket, one chest pocket, barrel cuffs.</field>
+    </record>
+    <record id="garment_shirt_pom_1" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">1</field>
+        <field name="code">A</field>
+        <field name="name">Back length from CB</field>
+        <field name="method">From collar seam to hem</field>
+        <field name="tol_minus">1</field>
+        <field name="tol_plus">1</field>
+        <field name="grade">1.5</field>
+        <field name="base_value">78</field>
+        <field name="critical" eval="True"/>
+    </record>
+    <record id="garment_shirt_pom_2" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">2</field>
+        <field name="code">B</field>
+        <field name="name">Chest width</field>
+        <field name="method">1&quot; below armhole</field>
+        <field name="tol_minus">1</field>
+        <field name="tol_plus">1</field>
+        <field name="grade">2.5</field>
+        <field name="base_value">56</field>
+        <field name="critical" eval="True"/>
+    </record>
+    <record id="garment_shirt_pom_3" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">3</field>
+        <field name="code">C</field>
+        <field name="name">Waist width</field>
+        <field name="method">At waist position</field>
+        <field name="tol_minus">1</field>
+        <field name="tol_plus">1</field>
+        <field name="grade">2.5</field>
+        <field name="base_value">53</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_shirt_pom_4" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">4</field>
+        <field name="code">D</field>
+        <field name="name">Hem sweep</field>
+        <field name="method">Along hem</field>
+        <field name="tol_minus">1</field>
+        <field name="tol_plus">1</field>
+        <field name="grade">2.5</field>
+        <field name="base_value">55</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_shirt_pom_5" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">5</field>
+        <field name="code">E</field>
+        <field name="name">Shoulder width</field>
+        <field name="method">Shoulder point to shoulder point</field>
+        <field name="tol_minus">0.6</field>
+        <field name="tol_plus">0.6</field>
+        <field name="grade">1.2</field>
+        <field name="base_value">47</field>
+        <field name="critical" eval="True"/>
+    </record>
+    <record id="garment_shirt_pom_6" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">6</field>
+        <field name="code">F</field>
+        <field name="name">Sleeve length</field>
+        <field name="method">From shoulder point to cuff edge</field>
+        <field name="tol_minus">1</field>
+        <field name="tol_plus">1</field>
+        <field name="grade">1</field>
+        <field name="base_value">64</field>
+        <field name="critical" eval="True"/>
+    </record>
+    <record id="garment_shirt_pom_7" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">7</field>
+        <field name="code">G</field>
+        <field name="name">Armhole curved</field>
+        <field name="tol_minus">1</field>
+        <field name="tol_plus">1</field>
+        <field name="grade">1</field>
+        <field name="base_value">50</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_shirt_pom_8" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">8</field>
+        <field name="code">H</field>
+        <field name="name">Collar length</field>
+        <field name="method">Button centre to buttonhole end</field>
+        <field name="tol_minus">0.5</field>
+        <field name="tol_plus">0.5</field>
+        <field name="grade">1.5</field>
+        <field name="base_value">41</field>
+        <field name="critical" eval="True"/>
+    </record>
+    <record id="garment_shirt_pom_9" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">9</field>
+        <field name="code">I</field>
+        <field name="name">Collar point</field>
+        <field name="tol_minus">0.3</field>
+        <field name="tol_plus">0.3</field>
+        <field name="grade">0</field>
+        <field name="base_value">7</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_shirt_pom_10" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">10</field>
+        <field name="code">J</field>
+        <field name="name">Collar band height at CB</field>
+        <field name="tol_minus">0.2</field>
+        <field name="tol_plus">0.2</field>
+        <field name="grade">0</field>
+        <field name="base_value">3.5</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_shirt_pom_11" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">11</field>
+        <field name="code">K</field>
+        <field name="name">Cuff length</field>
+        <field name="method">Button to buttonhole end</field>
+        <field name="tol_minus">0.5</field>
+        <field name="tol_plus">0.5</field>
+        <field name="grade">0.5</field>
+        <field name="base_value">24</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_shirt_pom_12" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">12</field>
+        <field name="code">L</field>
+        <field name="name">Cuff height</field>
+        <field name="tol_minus">0.2</field>
+        <field name="tol_plus">0.2</field>
+        <field name="grade">0</field>
+        <field name="base_value">6.5</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_shirt_pom_13" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">13</field>
+        <field name="code">M</field>
+        <field name="name">Chest pocket width</field>
+        <field name="tol_minus">0.3</field>
+        <field name="tol_plus">0.3</field>
+        <field name="grade">0</field>
+        <field name="base_value">12</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_shirt_op_1" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">1</field>
+        <field name="section">preparation</field>
+        <field name="name">Fuse collar, band and cuffs</field>
+        <field name="machine_id" ref="machine_fusing"/>
+        <field name="smv">0.4</field>
+    </record>
+    <record id="garment_shirt_op_2" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">2</field>
+        <field name="section">collar</field>
+        <field name="name">Make collar (run, turn, top stitch)</field>
+        <field name="machine_id" ref="machine_snls"/>
+        <field name="spi">14</field>
+        <field name="smv">1.6</field>
+    </record>
+    <record id="garment_shirt_op_3" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">3</field>
+        <field name="section">collar</field>
+        <field name="name">Make collar band and join</field>
+        <field name="machine_id" ref="machine_snls"/>
+        <field name="spi">14</field>
+        <field name="smv">1.4</field>
+    </record>
+    <record id="garment_shirt_op_4" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">4</field>
+        <field name="section">cuff</field>
+        <field name="name">Make cuffs</field>
+        <field name="machine_id" ref="machine_snls"/>
+        <field name="spi">14</field>
+        <field name="smv">1.2</field>
+    </record>
+    <record id="garment_shirt_op_5" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">5</field>
+        <field name="section">placket</field>
+        <field name="name">Front placket</field>
+        <field name="machine_id" ref="machine_snls"/>
+        <field name="spi">14</field>
+        <field name="smv">0.6</field>
+    </record>
+    <record id="garment_shirt_op_6" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">6</field>
+        <field name="section">pocket</field>
+        <field name="name">Pocket hem and attach</field>
+        <field name="machine_id" ref="machine_snls"/>
+        <field name="spi">14</field>
+        <field name="smv">0.9</field>
+    </record>
+    <record id="garment_shirt_op_7" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">7</field>
+        <field name="section">back</field>
+        <field name="name">Back yoke attach with label</field>
+        <field name="machine_id" ref="machine_snls"/>
+        <field name="spi">14</field>
+        <field name="smv">0.9</field>
+    </record>
+    <record id="garment_shirt_op_8" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">8</field>
+        <field name="section">assembly</field>
+        <field name="name">Shoulder join and top stitch</field>
+        <field name="machine_id" ref="machine_snls"/>
+        <field name="spi">14</field>
+        <field name="smv">0.8</field>
+    </record>
+    <record id="garment_shirt_op_9" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">9</field>
+        <field name="section">collar</field>
+        <field name="name">Collar attach and close</field>
+        <field name="machine_id" ref="machine_snls"/>
+        <field name="spi">14</field>
+        <field name="smv">1.6</field>
+    </record>
+    <record id="garment_shirt_op_10" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">10</field>
+        <field name="section">sleeve</field>
+        <field name="name">Sleeve placket</field>
+        <field name="machine_id" ref="machine_snls"/>
+        <field name="spi">14</field>
+        <field name="smv">1.2</field>
+    </record>
+    <record id="garment_shirt_op_11" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">11</field>
+        <field name="section">sleeve</field>
+        <field name="name">Sleeve attach</field>
+        <field name="machine_id" ref="machine_ol5"/>
+        <field name="spi">12</field>
+        <field name="smv">0.9</field>
+    </record>
+    <record id="garment_shirt_op_12" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">12</field>
+        <field name="section">assembly</field>
+        <field name="name">Side seam and underarm</field>
+        <field name="machine_id" ref="machine_ol5"/>
+        <field name="spi">12</field>
+        <field name="smv">1.0</field>
+    </record>
+    <record id="garment_shirt_op_13" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">13</field>
+        <field name="section">cuff</field>
+        <field name="name">Cuff attach</field>
+        <field name="machine_id" ref="machine_snls"/>
+        <field name="spi">14</field>
+        <field name="smv">1.2</field>
+    </record>
+    <record id="garment_shirt_op_14" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">14</field>
+        <field name="section">hemming</field>
+        <field name="name">Bottom hem</field>
+        <field name="machine_id" ref="machine_snls"/>
+        <field name="spi">14</field>
+        <field name="smv">0.7</field>
+    </record>
+    <record id="garment_shirt_op_15" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">15</field>
+        <field name="section">placket</field>
+        <field name="name">Buttonholes (11)</field>
+        <field name="machine_id" ref="machine_bh"/>
+        <field name="smv">0.7</field>
+    </record>
+    <record id="garment_shirt_op_16" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">16</field>
+        <field name="section">placket</field>
+        <field name="name">Button attach (11)</field>
+        <field name="machine_id" ref="machine_bs"/>
+        <field name="smv">0.7</field>
+    </record>
+    <record id="garment_shirt_op_17" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">17</field>
+        <field name="section">finishing</field>
+        <field name="name">Thread trimming</field>
+        <field name="machine_id" ref="machine_manual"/>
+        <field name="smv">0.6</field>
+    </record>
+    <record id="garment_shirt_bom_1" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">1</field>
+        <field name="category">fabric</field>
+        <field name="name">Shell fabric</field>
+        <field name="placement">Body, sleeves, collar, cuffs</field>
+        <field name="composition">100% Cotton</field>
+        <field name="construction">Poplin 40x40 133x72</field>
+        <field name="gsm">120</field>
+        <field name="uom_id" ref="uom.product_uom_yard"/>
+        <field name="consumption">19.2</field>
+        <field name="cons_basis">dozen</field>
+        <field name="wastage">6</field>
+    </record>
+    <record id="garment_shirt_bom_2" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">2</field>
+        <field name="category">trim</field>
+        <field name="name">Fusible interlining</field>
+        <field name="placement">Collar, band, cuffs</field>
+        <field name="construction">Woven fusible</field>
+        <field name="uom_id" ref="uom.product_uom_meter"/>
+        <field name="consumption">0.25</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">5</field>
+    </record>
+    <record id="garment_shirt_bom_3" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">3</field>
+        <field name="category">trim</field>
+        <field name="name">Button 16L 4-hole</field>
+        <field name="placement">Front, cuffs, spare</field>
+        <field name="composition">Polyester</field>
+        <field name="construction">16L</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">11</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">3</field>
+    </record>
+    <record id="garment_shirt_bom_4" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">4</field>
+        <field name="category">trim</field>
+        <field name="name">Collar stay</field>
+        <field name="placement">Collar</field>
+        <field name="composition">Plastic</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">2</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">2</field>
+    </record>
+    <record id="garment_shirt_bom_5" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">5</field>
+        <field name="category">thread</field>
+        <field name="name">Sewing thread 60/3</field>
+        <field name="placement">All seams</field>
+        <field name="composition">100% Spun Polyester</field>
+        <field name="construction">60/3</field>
+        <field name="uom_id" ref="uom.product_uom_meter"/>
+        <field name="consumption">250</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">10</field>
+    </record>
+    <record id="garment_shirt_bom_6" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">6</field>
+        <field name="category">label</field>
+        <field name="name">Main label</field>
+        <field name="placement">Centre back yoke</field>
+        <field name="construction">Woven</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">1</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">2</field>
+    </record>
+    <record id="garment_shirt_bom_7" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">7</field>
+        <field name="category">label</field>
+        <field name="name">Care &amp; content label</field>
+        <field name="placement">Left side seam</field>
+        <field name="construction">Printed satin</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">1</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">2</field>
+    </record>
+    <record id="garment_shirt_bom_8" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">8</field>
+        <field name="category">label</field>
+        <field name="name">Hangtag with string</field>
+        <field name="construction">Paper</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">1</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">2</field>
+    </record>
+    <record id="garment_shirt_bom_9" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">9</field>
+        <field name="category">packing</field>
+        <field name="name">Collar band, back board, pins, clips</field>
+        <field name="placement">Folding</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">1</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">3</field>
+    </record>
+    <record id="garment_shirt_bom_10" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">10</field>
+        <field name="category">packing</field>
+        <field name="name">Polybag</field>
+        <field name="placement">Each piece</field>
+        <field name="composition">LDPE</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">1</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">2</field>
+    </record>
+    <record id="garment_shirt_bom_11" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_shirt"/>
+        <field name="sequence">11</field>
+        <field name="category">packing</field>
+        <field name="name">Export carton 5 ply</field>
+        <field name="placement">24 pcs per carton</field>
+        <field name="construction">5 ply</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">0.042</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">1</field>
+    </record>
+    <record id="garment_jeans" model="tp.garment.type">
+        <field name="name">5-Pocket Denim Jeans</field>
+        <field name="sequence">5</field>
+        <field name="fabric_kind">denim</field>
+        <field name="department">men</field>
+        <field name="size_range_id" ref="range_waist"/>
+        <field name="note">Classic 5-pocket, zip fly, shank button, rivets, leather patch. Measure after wash.</field>
+    </record>
+    <record id="garment_jeans_pom_1" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">1</field>
+        <field name="code">A</field>
+        <field name="name">Waist (relaxed, half)</field>
+        <field name="method">Along top of waistband</field>
+        <field name="tol_minus">1</field>
+        <field name="tol_plus">1</field>
+        <field name="grade">2.5</field>
+        <field name="base_value">41</field>
+        <field name="critical" eval="True"/>
+    </record>
+    <record id="garment_jeans_pom_2" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">2</field>
+        <field name="code">B</field>
+        <field name="name">Hip (half)</field>
+        <field name="method">8&quot; below waistband, edge to edge</field>
+        <field name="tol_minus">1</field>
+        <field name="tol_plus">1</field>
+        <field name="grade">2.5</field>
+        <field name="base_value">51</field>
+        <field name="critical" eval="True"/>
+    </record>
+    <record id="garment_jeans_pom_3" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">3</field>
+        <field name="code">C</field>
+        <field name="name">Front rise</field>
+        <field name="method">Including waistband</field>
+        <field name="tol_minus">0.5</field>
+        <field name="tol_plus">0.5</field>
+        <field name="grade">0.6</field>
+        <field name="base_value">26</field>
+        <field name="critical" eval="True"/>
+    </record>
+    <record id="garment_jeans_pom_4" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">4</field>
+        <field name="code">D</field>
+        <field name="name">Back rise</field>
+        <field name="method">Including waistband</field>
+        <field name="tol_minus">0.5</field>
+        <field name="tol_plus">0.5</field>
+        <field name="grade">0.9</field>
+        <field name="base_value">38</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_jeans_pom_5" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">5</field>
+        <field name="code">E</field>
+        <field name="name">Thigh (half)</field>
+        <field name="method">1&quot; below crotch</field>
+        <field name="tol_minus">0.6</field>
+        <field name="tol_plus">0.6</field>
+        <field name="grade">1.3</field>
+        <field name="base_value">31</field>
+        <field name="critical" eval="True"/>
+    </record>
+    <record id="garment_jeans_pom_6" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">6</field>
+        <field name="code">F</field>
+        <field name="name">Knee (half)</field>
+        <field name="method">Inseam 35 cm below crotch</field>
+        <field name="tol_minus">0.5</field>
+        <field name="tol_plus">0.5</field>
+        <field name="grade">0.6</field>
+        <field name="base_value">22</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_jeans_pom_7" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">7</field>
+        <field name="code">G</field>
+        <field name="name">Leg opening (half)</field>
+        <field name="tol_minus">0.5</field>
+        <field name="tol_plus">0.5</field>
+        <field name="grade">0.5</field>
+        <field name="base_value">19</field>
+        <field name="critical" eval="True"/>
+    </record>
+    <record id="garment_jeans_pom_8" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">8</field>
+        <field name="code">H</field>
+        <field name="name">Inseam</field>
+        <field name="method">Crotch to hem</field>
+        <field name="tol_minus">1</field>
+        <field name="tol_plus">1</field>
+        <field name="grade">0</field>
+        <field name="base_value">81</field>
+        <field name="critical" eval="True"/>
+    </record>
+    <record id="garment_jeans_pom_9" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">9</field>
+        <field name="code">I</field>
+        <field name="name">Outseam</field>
+        <field name="method">Including waistband</field>
+        <field name="tol_minus">1</field>
+        <field name="tol_plus">1</field>
+        <field name="grade">0.6</field>
+        <field name="base_value">105</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_jeans_pom_10" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">10</field>
+        <field name="code">J</field>
+        <field name="name">Waistband height</field>
+        <field name="tol_minus">0.2</field>
+        <field name="tol_plus">0.2</field>
+        <field name="grade">0</field>
+        <field name="base_value">4</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_jeans_pom_11" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">11</field>
+        <field name="code">K</field>
+        <field name="name">Fly opening</field>
+        <field name="tol_minus">0.5</field>
+        <field name="tol_plus">0.5</field>
+        <field name="grade">0.4</field>
+        <field name="base_value">18</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_jeans_pom_12" model="tp.pom.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">12</field>
+        <field name="code">L</field>
+        <field name="name">Back pocket width</field>
+        <field name="tol_minus">0.3</field>
+        <field name="tol_plus">0.3</field>
+        <field name="grade">0.3</field>
+        <field name="base_value">14</field>
+        <field name="critical" eval="False"/>
+    </record>
+    <record id="garment_jeans_op_1" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">1</field>
+        <field name="section">front</field>
+        <field name="name">Front pocket facing and bag</field>
+        <field name="machine_id" ref="machine_snls"/>
+        <field name="spi">10</field>
+        <field name="smv">1.2</field>
+    </record>
+    <record id="garment_jeans_op_2" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">2</field>
+        <field name="section">front</field>
+        <field name="name">Coin pocket make and attach</field>
+        <field name="machine_id" ref="machine_dnls"/>
+        <field name="spi">10</field>
+        <field name="smv">0.6</field>
+    </record>
+    <record id="garment_jeans_op_3" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">3</field>
+        <field name="section">front</field>
+        <field name="name">Front pocket top stitch</field>
+        <field name="machine_id" ref="machine_kansai"/>
+        <field name="spi">10</field>
+        <field name="smv">0.7</field>
+    </record>
+    <record id="garment_jeans_op_4" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">4</field>
+        <field name="section">fly</field>
+        <field name="name">Zip and fly attach, J-stitch</field>
+        <field name="machine_id" ref="machine_snls"/>
+        <field name="spi">10</field>
+        <field name="smv">1.4</field>
+    </record>
+    <record id="garment_jeans_op_5" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">5</field>
+        <field name="section">front</field>
+        <field name="name">Front rise join</field>
+        <field name="machine_id" ref="machine_ol5"/>
+        <field name="spi">10</field>
+        <field name="smv">0.4</field>
+    </record>
+    <record id="garment_jeans_op_6" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">6</field>
+        <field name="section">back</field>
+        <field name="name">Back pocket hem and design stitch</field>
+        <field name="machine_id" ref="machine_snls"/>
+        <field name="spi">10</field>
+        <field name="smv">0.8</field>
+    </record>
+    <record id="garment_jeans_op_7" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">7</field>
+        <field name="section">back</field>
+        <field name="name">Back pocket attach</field>
+        <field name="machine_id" ref="machine_dnls"/>
+        <field name="spi">10</field>
+        <field name="smv">1.0</field>
+    </record>
+    <record id="garment_jeans_op_8" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">8</field>
+        <field name="section">back</field>
+        <field name="name">Back yoke attach</field>
+        <field name="machine_id" ref="machine_foa"/>
+        <field name="seam">Felled</field>
+        <field name="spi">10</field>
+        <field name="smv">0.6</field>
+    </record>
+    <record id="garment_jeans_op_9" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">9</field>
+        <field name="section">back</field>
+        <field name="name">Back rise join</field>
+        <field name="machine_id" ref="machine_foa"/>
+        <field name="seam">Felled</field>
+        <field name="spi">10</field>
+        <field name="smv">0.5</field>
+    </record>
+    <record id="garment_jeans_op_10" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">10</field>
+        <field name="section">assembly</field>
+        <field name="name">Outseam</field>
+        <field name="machine_id" ref="machine_ol5"/>
+        <field name="spi">10</field>
+        <field name="smv">0.8</field>
+    </record>
+    <record id="garment_jeans_op_11" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">11</field>
+        <field name="section">assembly</field>
+        <field name="name">Outseam top stitch</field>
+        <field name="machine_id" ref="machine_snls"/>
+        <field name="spi">10</field>
+        <field name="smv">0.6</field>
+    </record>
+    <record id="garment_jeans_op_12" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">12</field>
+        <field name="section">assembly</field>
+        <field name="name">Inseam</field>
+        <field name="machine_id" ref="machine_foa"/>
+        <field name="seam">Felled</field>
+        <field name="spi">10</field>
+        <field name="smv">0.7</field>
+    </record>
+    <record id="garment_jeans_op_13" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">13</field>
+        <field name="section">waistband</field>
+        <field name="name">Waistband attach</field>
+        <field name="machine_id" ref="machine_kansai"/>
+        <field name="spi">10</field>
+        <field name="smv">0.9</field>
+    </record>
+    <record id="garment_jeans_op_14" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">14</field>
+        <field name="section">waistband</field>
+        <field name="name">Belt loops make and attach (5)</field>
+        <field name="machine_id" ref="machine_kansai"/>
+        <field name="spi">10</field>
+        <field name="smv">0.7</field>
+    </record>
+    <record id="garment_jeans_op_15" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">15</field>
+        <field name="section">hemming</field>
+        <field name="name">Bottom hem</field>
+        <field name="machine_id" ref="machine_snls"/>
+        <field name="spi">10</field>
+        <field name="smv">0.5</field>
+    </record>
+    <record id="garment_jeans_op_16" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">16</field>
+        <field name="section">finishing</field>
+        <field name="name">Bartacks (12)</field>
+        <field name="machine_id" ref="machine_bartack"/>
+        <field name="smv">0.9</field>
+    </record>
+    <record id="garment_jeans_op_17" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">17</field>
+        <field name="section">finishing</field>
+        <field name="name">Buttonhole and shank button</field>
+        <field name="machine_id" ref="machine_bh"/>
+        <field name="smv">0.3</field>
+    </record>
+    <record id="garment_jeans_op_18" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">18</field>
+        <field name="section">finishing</field>
+        <field name="name">Rivets (6)</field>
+        <field name="machine_id" ref="machine_snap"/>
+        <field name="smv">0.3</field>
+    </record>
+    <record id="garment_jeans_op_19" model="tp.operation.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">19</field>
+        <field name="section">finishing</field>
+        <field name="name">Thread trimming</field>
+        <field name="machine_id" ref="machine_manual"/>
+        <field name="smv">0.6</field>
+    </record>
+    <record id="garment_jeans_bom_1" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">1</field>
+        <field name="category">fabric</field>
+        <field name="name">Denim</field>
+        <field name="placement">Shell</field>
+        <field name="composition">98% Cotton 2% Elastane</field>
+        <field name="construction">3x1 RHT twill 11.5 oz</field>
+        <field name="gsm">390</field>
+        <field name="uom_id" ref="uom.product_uom_yard"/>
+        <field name="consumption">16.8</field>
+        <field name="cons_basis">dozen</field>
+        <field name="wastage">6</field>
+    </record>
+    <record id="garment_jeans_bom_2" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">2</field>
+        <field name="category">fabric</field>
+        <field name="name">Pocketing</field>
+        <field name="placement">Front pocket bag</field>
+        <field name="composition">65% Polyester 35% Cotton</field>
+        <field name="construction">TC 45x45</field>
+        <field name="gsm">110</field>
+        <field name="uom_id" ref="uom.product_uom_yard"/>
+        <field name="consumption">3.0</field>
+        <field name="cons_basis">dozen</field>
+        <field name="wastage">5</field>
+    </record>
+    <record id="garment_jeans_bom_3" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">3</field>
+        <field name="category">trim</field>
+        <field name="name">Zipper #4.5 brass</field>
+        <field name="placement">Fly</field>
+        <field name="construction">Metal, auto-lock</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">1</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">2</field>
+    </record>
+    <record id="garment_jeans_bom_4" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">4</field>
+        <field name="category">trim</field>
+        <field name="name">Shank button 17 mm</field>
+        <field name="placement">Waistband</field>
+        <field name="composition">Brass</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">1</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">2</field>
+    </record>
+    <record id="garment_jeans_bom_5" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">5</field>
+        <field name="category">trim</field>
+        <field name="name">Rivet 9 mm</field>
+        <field name="placement">Front pockets</field>
+        <field name="composition">Brass</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">6</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">3</field>
+    </record>
+    <record id="garment_jeans_bom_6" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">6</field>
+        <field name="category">label</field>
+        <field name="name">Leather / PU patch</field>
+        <field name="placement">Back waistband right</field>
+        <field name="construction">Debossed</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">1</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">2</field>
+    </record>
+    <record id="garment_jeans_bom_7" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">7</field>
+        <field name="category">thread</field>
+        <field name="name">Top stitch thread Tex 120</field>
+        <field name="placement">Top stitches</field>
+        <field name="composition">Core-spun polyester</field>
+        <field name="construction">Tex 120</field>
+        <field name="uom_id" ref="uom.product_uom_meter"/>
+        <field name="consumption">120</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">10</field>
+    </record>
+    <record id="garment_jeans_bom_8" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">8</field>
+        <field name="category">thread</field>
+        <field name="name">Sewing thread Tex 40</field>
+        <field name="placement">Seams</field>
+        <field name="composition">Core-spun polyester</field>
+        <field name="construction">Tex 40</field>
+        <field name="uom_id" ref="uom.product_uom_meter"/>
+        <field name="consumption">200</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">10</field>
+    </record>
+    <record id="garment_jeans_bom_9" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">9</field>
+        <field name="category">label</field>
+        <field name="name">Main &amp; size label</field>
+        <field name="placement">Inside waistband</field>
+        <field name="construction">Woven</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">1</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">2</field>
+    </record>
+    <record id="garment_jeans_bom_10" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">10</field>
+        <field name="category">label</field>
+        <field name="name">Care &amp; content label</field>
+        <field name="placement">Left side seam</field>
+        <field name="construction">Printed satin</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">1</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">2</field>
+    </record>
+    <record id="garment_jeans_bom_11" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">11</field>
+        <field name="category">label</field>
+        <field name="name">Hangtag &amp; joker tag</field>
+        <field name="placement">Belt loop</field>
+        <field name="construction">Paper</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">2</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">2</field>
+    </record>
+    <record id="garment_jeans_bom_12" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">12</field>
+        <field name="category">packing</field>
+        <field name="name">Polybag</field>
+        <field name="placement">Each piece</field>
+        <field name="composition">LDPE</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">1</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">2</field>
+    </record>
+    <record id="garment_jeans_bom_13" model="tp.bom.template">
+        <field name="garment_type_id" ref="garment_jeans"/>
+        <field name="sequence">13</field>
+        <field name="category">packing</field>
+        <field name="name">Export carton 5 ply</field>
+        <field name="placement">24 pcs per carton</field>
+        <field name="construction">5 ply</field>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="consumption">0.042</field>
+        <field name="cons_basis">pcs</field>
+        <field name="wastage">1</field>
+    </record>
+</odoo>

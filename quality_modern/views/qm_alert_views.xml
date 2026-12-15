@@ -17,6 +17,7 @@
                             </div>
                             <field name="title" class="fw-bold"/>
                             <field name="product_id" class="text-muted"/>
+                            <div class="small text-muted"><field name="flow_stage"/></div>
                             <field name="defect_id" class="small"/>
                             <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
                             <footer class="pt-1">
@@ -47,7 +48,8 @@
                 <field name="severity" widget="badge" decoration-danger="severity == 'critical'"
                        decoration-warning="severity == 'major'" decoration-info="severity == 'minor'"/>
                 <field name="reason_id" optional="hide"/>
-                <field name="team_id" optional="show"/>
+                <field name="plan_id" optional="show"/>
+                <field name="flow_stage" optional="show"/>
                 <field name="user_id" widget="many2one_avatar_user" optional="show"/>
                 <field name="date_deadline" widget="remaining_days" optional="show"/>
                 <field name="stage_id"/>
@@ -93,7 +95,6 @@
                             <field name="partner_id"/>
                         </group>
                         <group string="Who &amp; When">
-                            <field name="team_id"/>
                             <field name="user_id" widget="many2one_avatar_user"/>
                             <field name="line_id"/>
                             <field name="date_deadline"/>
@@ -101,15 +102,11 @@
                             <field name="company_id" groups="base.group_multi_company"/>
                         </group>
                         <group string="Source">
+                            <field name="plan_id"/>
+                            <field name="inspection_id"/>
+                            <field name="flow_stage" invisible="not inspection_id"/>
                             <field name="picking_id"/>
                             <field name="production_id"/>
-                            <field name="check_id"/>
-                            <field name="inspection_id"/>
-                            <field name="fabric_inspection_id"/>
-                            <field name="tls_round_id" invisible="not tls_round_id"/>
-                            <field name="endline_sheet_id" invisible="not endline_sheet_id"/>
-                            <field name="needle_log_id" invisible="not needle_log_id"/>
-                            <field name="metal_check_id" invisible="not metal_check_id"/>
                         </group>
                         <group string="Root Cause">
                             <field name="reason_id"/>
@@ -143,7 +140,7 @@
                 <field name="product_id"/>
                 <field name="partner_id"/>
                 <field name="defect_id"/>
-                <field name="team_id"/>
+                <field name="plan_id"/>
                 <field name="user_id"/>
                 <filter name="open" string="Open" domain="[('done', '=', False)]"/>
                 <filter name="closed" string="Closed" domain="[('done', '=', True)]"/>
@@ -155,6 +152,8 @@
                 <separator/>
                 <filter name="create_date" string="Raised On" date="create_date"/>
                 <filter name="group_stage" string="Stage" context="{'group_by': 'stage_id'}"/>
+                <filter name="group_flow" string="Flow Step" context="{'group_by': 'flow_stage'}"/>
+                <filter name="group_plan" string="Quality Plan" context="{'group_by': 'plan_id'}"/>
                 <filter name="group_reason" string="6M Category" context="{'group_by': 'reason_category'}"/>
                 <filter name="group_defect" string="Defect" context="{'group_by': 'defect_id'}"/>
                 <filter name="group_partner" string="Vendor / Buyer" context="{'group_by': 'partner_id'}"/>

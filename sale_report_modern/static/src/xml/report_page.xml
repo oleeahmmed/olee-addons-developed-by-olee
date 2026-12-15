@@ -1,0 +1,275 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="sale_report_modern.ReportPage">
+        <div class="o_action srm-page" t-att-data-kind="state.kind">
+            <div class="srm-scroll">
+
+                <!-- Head -->
+                <header class="srm-head">
+                    <div class="srm-head-text">
+                        <div class="srm-eyebrow"><i class="fa fa-bar-chart me-1"/>Sales reports</div>
+                        <h1 class="srm-title">
+                            <t t-esc="kindInfo.label"/>
+                            <span class="srm-title-mode" t-esc="modeLabel"/>
+                        </h1>
+                        <p class="srm-sub">Choose the dates and filters, then press <b>Show report</b>.</p>
+                    </div>
+                    <div class="srm-head-actions">
+                        <button type="button" class="btn btn-secondary" t-att-disabled="!state.report" t-on-click="exportXlsx">
+                            <i class="fa fa-file-excel-o me-1"/>Excel
+                        </button>
+                        <button type="button" class="btn btn-secondary" t-att-disabled="!state.report" t-on-click="print">
+                            <i class="fa fa-print me-1"/>Print
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Report -->
+                <nav class="srm-kinds" role="tablist">
+                    <t t-foreach="kinds" t-as="kind" t-key="kind.key">
+                        <button type="button" role="tab" t-att-aria-selected="state.kind === kind.key ? 'true' : 'false'"
+                                t-attf-class="srm-kind #{state.kind === kind.key ? 'is-active' : ''}"
+                                t-attf-data-kind="#{kind.key}" t-on-click="() => this.setKind(kind.key)">
+                            <span class="srm-kind-icon"><i t-attf-class="fa #{kind.icon}"/></span>
+                            <span class="srm-kind-label" t-esc="kind.label"/>
+                        </button>
+                    </t>
+                </nav>
+
+                <!-- Filters -->
+                <form class="srm-card srm-filters" t-on-submit.prevent="submit">
+                    <div class="srm-row srm-row-top">
+                        <div class="srm-field">
+                            <label class="srm-label">Report</label>
+                            <div class="srm-seg" role="group">
+                                <button type="button" t-attf-class="#{state.mode === 'details' ? 'is-active' : ''}" t-on-click="() => this.setMode('details')">
+                                    <i class="fa fa-list me-1"/>Details
+                                </button>
+                                <button type="button" t-attf-class="#{state.mode === 'summary' ? 'is-active' : ''}" t-on-click="() => this.setMode('summary')">
+                                    <i class="fa fa-th-large me-1"/>Summary
+                                </button>
+                            </div>
+                        </div>
+                        <div class="srm-field" t-if="state.mode === 'summary'">
+                            <label class="srm-label" for="srm_group">Summary by</label>
+                            <select id="srm_group" class="form-select srm-select" t-model="state.filters.group_by">
+                                <t t-foreach="groups" t-as="group" t-key="group.key">
+                                    <option t-att-value="group.key" t-esc="group.label"/>
+                                </t>
+                            </select>
+                        </div>
+                        <div class="srm-field" t-if="state.kind !== 'invoice'">
+                            <label class="srm-label" for="srm_ostate">Orders</label>
+                            <select id="srm_ostate" class="form-select srm-select" t-model="state.filters.order_state">
+                                <t t-foreach="orderStates" t-as="opt" t-key="opt.key">
+                                    <option t-att-value="opt.key" t-esc="opt.label"/>
+                                </t>
+                            </select>
+                        </div>
+                        <div class="srm-field" t-else="">
+                            <label class="srm-label" for="srm_istate">Invoices</label>
+                            <select id="srm_istate" class="form-select srm-select" t-model="state.filters.invoice_state">
+                                <t t-foreach="invoiceStates" t-as="opt" t-key="opt.key">
+                                    <option t-att-value="opt.key" t-esc="opt.label"/>
+                                </t>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="srm-row srm-row-dates">
+                        <div class="srm-field srm-field-date">
+                            <label class="srm-label" t-esc="dateLabel"/>
+                            <MtDateInput value="state.filters.date_from" onChange="(v) => this.setDate('date_from', v)" class="'form-control srm-input'"/>
+                        </div>
+                        <div class="srm-field srm-field-date">
+                            <label class="srm-label">to</label>
+                            <MtDateInput value="state.filters.date_to" onChange="(v) => this.setDate('date_to', v)" class="'form-control srm-input'"/>
+                        </div>
+                        <div class="srm-presets">
+                            <t t-foreach="presets" t-as="preset" t-key="preset.key">
+                                <button type="button" t-attf-class="srm-chip #{state.preset === preset.key ? 'is-active' : ''}"
+                                        t-on-click="() => this.applyPreset(preset.key)" t-esc="preset.label"/>
+                            </t>
+                        </div>
+                    </div>
+
+                    <div class="srm-row srm-grid">
+                        <div class="srm-field">
+                            <label class="srm-label">Customers</label>
+                            <MultiRecordSelector resModel="'res.partner'" resIds="state.filters.partner_ids"
+                                                 update="(ids) => this.setIds('partner_ids', ids)" placeholder="'All customers'"/>
+                        </div>
+                        <div class="srm-field">
+                            <label class="srm-label">Products</label>
+                            <MultiRecordSelector resModel="'product.product'" resIds="state.filters.product_ids"
+                                                 domain="[['sale_ok', '=', true]]"
+                                                 update="(ids) => this.setIds('product_ids', ids)" placeholder="'All products'"/>
+                        </div>
+                        <div class="srm-field">
+                            <label class="srm-label">Salespeople</label>
+                            <MultiRecordSelector resModel="'res.users'" resIds="state.filters.user_ids"
+                                                 domain="[['share', '=', false]]"
+                                                 update="(ids) => this.setIds('user_ids', ids)" placeholder="'All salespeople'"/>
+                        </div>
+                        <t t-if="state.moreFilters">
+                            <div class="srm-field">
+                                <label class="srm-label">Product categories</label>
+                                <MultiRecordSelector resModel="'product.category'" resIds="state.filters.categ_ids"
+                                                     update="(ids) => this.setIds('categ_ids', ids)" placeholder="'All categories'"/>
+                            </div>
+                            <div class="srm-field" t-if="multiTeam or state.filters.team_ids.length">
+                                <label class="srm-label">Sales teams</label>
+                                <MultiRecordSelector resModel="'crm.team'" resIds="state.filters.team_ids"
+                                                     update="(ids) => this.setIds('team_ids', ids)" placeholder="'All teams'"/>
+                            </div>
+                            <div class="srm-field" t-if="multiWarehouse or state.filters.warehouse_ids.length">
+                                <label class="srm-label">Warehouses</label>
+                                <MultiRecordSelector resModel="'stock.warehouse'" resIds="state.filters.warehouse_ids"
+                                                     update="(ids) => this.setIds('warehouse_ids', ids)" placeholder="'All warehouses'"/>
+                            </div>
+                            <div class="srm-field">
+                                <label class="srm-label">Sales orders</label>
+                                <MultiRecordSelector resModel="'sale.order'" resIds="state.filters.order_ids"
+                                                     update="(ids) => this.setIds('order_ids', ids)" placeholder="'All orders'"/>
+                            </div>
+                        </t>
+                    </div>
+
+                    <div class="srm-actions">
+                        <button type="button" class="btn btn-link srm-more" t-on-click="() => state.moreFilters = !state.moreFilters">
+                            <i t-attf-class="fa #{state.moreFilters ? 'fa-angle-up' : 'fa-sliders'} me-1"/>
+                            <t t-if="state.moreFilters">Fewer filters</t>
+                            <t t-else="">More filters</t>
+                            <span class="srm-count" t-if="activeFilterCount" t-esc="activeFilterCount"/>
+                        </button>
+                        <div class="srm-actions-end">
+                            <button type="button" class="btn btn-secondary" t-on-click="reset">Reset</button>
+                            <button type="submit" class="btn btn-primary srm-submit" t-att-disabled="state.loading">
+                                <i t-attf-class="fa #{state.loading ? 'fa-circle-o-notch fa-spin' : 'fa-play'} me-1"/>Show report
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Result -->
+                <section class="srm-result">
+                    <div t-if="state.error" class="srm-card srm-message is-error">
+                        <i class="fa fa-exclamation-triangle"/>
+                        <div><b>The report could not be made.</b><div t-esc="state.error"/></div>
+                    </div>
+                    <div t-elif="!state.report and !state.loading" class="srm-card srm-empty">
+                        <div class="srm-empty-icon"><i t-attf-class="fa #{kindInfo.icon or 'fa-bar-chart'}"/></div>
+                        <div class="srm-empty-title">No report yet</div>
+                        <div class="srm-empty-text">Pick the dates and filters above and press <b>Show report</b>.</div>
+                    </div>
+                    <div t-elif="state.loading and !state.report" class="srm-card srm-empty">
+                        <div class="srm-empty-icon"><i class="fa fa-circle-o-notch fa-spin"/></div>
+                        <div class="srm-empty-title">Making the report…</div>
+                    </div>
+                    <t t-else="">
+                        <t t-set="report" t-value="state.report"/>
+                        <div t-attf-class="srm-report #{state.loading ? 'is-loading' : ''}">
+                            <div class="srm-report-head">
+                                <div>
+                                    <h2 class="srm-report-title" t-esc="report.title"/>
+                                    <div class="srm-report-meta">
+                                        <span><i class="fa fa-calendar me-1"/><t t-esc="report.period"/></span>
+                                        <span><i class="fa fa-building-o me-1"/><t t-esc="report.company"/></span>
+                                        <span><i class="fa fa-money me-1"/><t t-esc="report.currency.name"/></span>
+                                        <span class="srm-print-only">Printed <t t-esc="report.generated"/></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="srm-kpis">
+                                <t t-foreach="kpis" t-as="kpi" t-key="kpi.key">
+                                    <div class="srm-kpi" t-att-data-key="kpi.key">
+                                        <div class="srm-kpi-label" t-esc="kpi.label"/>
+                                        <div t-attf-class="srm-kpi-value #{kpi.value &lt; 0 ? 'is-negative' : ''}" t-esc="formatKpi(kpi)"/>
+                                    </div>
+                                </t>
+                            </div>
+
+                            <div class="srm-card srm-table-card">
+                                <div class="srm-table-tools">
+                                    <div class="srm-search">
+                                        <i class="fa fa-search"/>
+                                        <input type="search" class="form-control" placeholder="Search in the report…"
+                                               t-model="state.search"/>
+                                    </div>
+                                    <div class="srm-table-count">
+                                        <t t-esc="filteredRows.length"/>
+                                        <t t-if="report.mode === 'summary'"> groups</t>
+                                        <t t-else=""> lines</t>
+                                    </div>
+                                </div>
+                                <div class="srm-table-wrap">
+                                    <table class="srm-table">
+                                        <thead>
+                                            <tr>
+                                                <th class="srm-col-no">#</th>
+                                                <t t-foreach="columns" t-as="col" t-key="col.key">
+                                                    <th t-attf-class="srm-th #{isNumeric(col) ? 'is-num' : ''} srm-col-#{col.type}"
+                                                        t-on-click="() => this.sortBy(col)">
+                                                        <span t-esc="col.label"/>
+                                                        <i t-attf-class="fa #{sortIcon(col)} ms-1"/>
+                                                    </th>
+                                                </t>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr t-if="!visibleRows.length">
+                                                <td t-att-colspan="columns.length + 1" class="srm-none">Nothing found for these filters.</td>
+                                            </tr>
+                                            <t t-foreach="visibleRows" t-as="row" t-key="row_index">
+                                                <tr>
+                                                    <td class="srm-col-no" t-esc="row_index + 1"/>
+                                                    <t t-foreach="columns" t-as="col" t-key="col.key">
+                                                        <td t-attf-class="#{isNumeric(col) ? 'is-num' : ''} srm-col-#{col.type} #{isNegative(col, row[col.key]) ? 'is-negative' : ''}">
+                                                            <t t-if="col.type === 'link' and row[col.key + '_link']">
+                                                                <a href="#" class="srm-link" t-on-click.prevent="() => this.openLink(row[col.key + '_link'])" t-esc="row[col.key]"/>
+                                                            </t>
+                                                            <t t-elif="col.type === 'badge'">
+                                                                <span t-attf-class="srm-badge is-#{row[col.key + '_tone'] or 'muted'}" t-esc="row[col.key]"/>
+                                                            </t>
+                                                            <t t-elif="col.type === 'share'">
+                                                                <div class="srm-share">
+                                                                    <span class="srm-share-bar"><span t-att-style="'width:' + shareWidth(row[col.key])"/></span>
+                                                                    <span class="srm-share-value" t-esc="format(col, row[col.key])"/>
+                                                                </div>
+                                                            </t>
+                                                            <t t-else="" t-esc="format(col, row[col.key])"/>
+                                                        </td>
+                                                    </t>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                        <tfoot t-if="visibleRows.length">
+                                            <tr>
+                                                <td class="srm-col-no"/>
+                                                <t t-foreach="columns" t-as="col" t-key="col.key">
+                                                    <td t-attf-class="#{isNumeric(col) ? 'is-num' : ''} #{isNegative(col, totals[col.key]) ? 'is-negative' : ''}">
+                                                        <t t-if="col_first">Total</t>
+                                                        <t t-elif="totals[col.key] !== undefined" t-esc="format(col, totals[col.key])"/>
+                                                    </td>
+                                                </t>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                                <div class="srm-more-rows" t-if="hiddenCount">
+                                    <button type="button" class="btn btn-secondary" t-on-click="showMore">
+                                        Show more (<t t-esc="hiddenCount"/> left)
+                                    </button>
+                                    <span class="srm-more-hint">Excel always has every line.</span>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </section>
+            </div>
+        </div>
+    </t>
+
+</templates>

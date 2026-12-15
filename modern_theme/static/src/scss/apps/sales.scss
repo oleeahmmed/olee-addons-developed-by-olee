@@ -27,7 +27,7 @@
 // ===========================================================================
 $sp-line: unquote("color-mix(in srgb, var(--mt-border) 80%, transparent)");
 
-html[data-mt-theme] .o_web_client .mt-sales-page:not(#mt-sp) {
+html[data-mt-theme] .o_web_client :is(.mt-sales-page, .mt-pro):not(#mt-sp) {
     > [class*="-container--native"] { display: flex !important; flex-direction: column; min-height: 0; }
     > [class*="-container--native"] > [class*="-native"] { flex: 1 1 auto; height: auto !important; min-height: 0; }
 
@@ -133,6 +133,454 @@ html[data-mt-theme] .o_web_client .mt-sales-page:not(#mt-sp) {
                 background: var(--tile);
             }
         }
+    }
+
+    // ---- toolbar of the list card: one calm row, every control 2.25rem high
+    //   [+ New] [⚙]  [🔍 Search …                 ▾]          1-1 / 1 ‹ ›  [≡ ▦ 📅 …]
+    // The page header above already names the page, so the root breadcrumb title is
+    // hidden; once the user drills down (breadcrumb path) the title comes back.
+    $sp-h: 2.25rem;
+    .o_control_panel {
+        padding: 0.75rem 1rem !important;
+        background: var(--mt-card);
+        border-bottom: 1px solid $sp-line;
+    }
+    .o_control_panel_main { align-items: center !important; gap: 0.75rem !important; }
+    .o_control_panel_breadcrumbs { gap: 0.375rem !important; flex: 0 0 auto; }
+    .o_breadcrumb:not(:has(.breadcrumb)) > .o_last_breadcrumb_item { display: none !important; }
+    .o_breadcrumb:has(.breadcrumb) .o_last_breadcrumb_item { font-size: 0.9375rem !important; }
+
+    // primary action: the shared "+ New" button (list_shadcn.scss) at toolbar height
+    .o_control_panel_main_buttons { --mt-new-h: #{$sp-h}; }
+    // gear (actions): a quiet square icon button
+    .o_control_panel_breadcrumbs_actions .btn,
+    .o_control_panel_breadcrumbs_actions .o-dropdown > .btn {
+        width: $sp-h;
+        height: $sp-h;
+        padding: 0;
+        display: inline-grid;
+        place-items: center;
+        border: 1px solid transparent;
+        border-radius: 0.5rem;
+        background: transparent;
+        color: var(--mt-muted-foreground);
+        &:hover, &.show { border-color: $sp-line; background: var(--mt-muted); color: var(--mt-foreground); }
+    }
+
+    // search: one rounded field that takes the free space
+    .o_control_panel_actions {
+        flex: 1 1 auto;
+        min-width: 0;
+        justify-content: flex-start !important;
+        @media (min-width: 992px) { max-width: 36rem; }
+    }
+    .o_cp_searchview {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: auto;
+        min-height: $sp-h;
+        border: 1px solid $sp-line;
+        border-radius: 0.5rem;
+        background: color-mix(in srgb, var(--mt-muted) 55%, var(--mt-card));
+        overflow: hidden;
+        transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+        &:hover { border-color: color-mix(in srgb, var(--mt-foreground) 18%, var(--mt-border)); }
+        // Odoo focuses the search on load: a calm focus, not a loud one
+        &:focus-within {
+            background: var(--mt-card);
+            border-color: color-mix(in srgb, var(--mt-foreground) 22%, var(--mt-border));
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--mt-foreground) 6%, transparent);
+        }
+        .o_searchview {
+            min-height: calc(#{$sp-h} - 2px);
+            padding: 0.1875rem 0.5rem 0.1875rem 0.625rem;
+            border: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
+        }
+        .o_searchview_icon { color: var(--mt-muted-foreground); }
+        .o_searchview_input { font-size: 0.8125rem; background: transparent; }
+        .o_searchview_dropdown_toggler {
+            min-height: calc(#{$sp-h} - 2px);
+            width: 2.25rem;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 0 !important;
+            border-left: 1px solid $sp-line !important;
+            border-radius: 0 !important;
+            background: transparent;
+            color: var(--mt-muted-foreground);
+            &:hover, &.show { background: var(--mt-muted); color: var(--mt-foreground); }
+        }
+    }
+
+    // pager + view switcher pushed to the right
+    .o_control_panel_navigation {
+        flex: 0 0 auto !important;
+        margin-left: auto;
+        align-items: center !important;
+        gap: 0.75rem !important;
+    }
+    .o_pager {
+        align-items: center;
+        gap: 0.125rem;
+        font-size: 0.75rem;
+        font-variant-numeric: tabular-nums;
+        color: var(--mt-muted-foreground);
+        .o_pager_counter { padding-inline: 0.375rem; }
+        .btn {
+            width: 1.875rem;
+            height: 1.875rem;
+            padding: 0;
+            border: 0;
+            border-radius: 0.4375rem !important;
+            background: transparent;
+            color: var(--mt-muted-foreground);
+            &:hover:not(:disabled) { background: var(--mt-muted); color: var(--mt-foreground); }
+        }
+    }
+    .o_cp_switch_buttons {
+        height: $sp-h;
+        padding: 0.1875rem;
+        gap: 0.125rem;
+        border: 1px solid $sp-line;
+        border-radius: 0.5rem;
+        background: color-mix(in srgb, var(--mt-muted) 55%, var(--mt-card));
+        .btn {
+            width: 1.875rem;
+            height: 100%;
+            padding: 0;
+            border: 0;
+            border-radius: 0.375rem !important;
+            background: transparent;
+            color: var(--mt-muted-foreground);
+            &:hover { color: var(--mt-foreground); }
+            &.active { background: var(--mt-card); color: var(--mt-foreground); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+        }
+    }
+
+    // phones: New + gear on the first line, search full width below
+    @media (max-width: 767.98px) {
+        .o_control_panel { padding: 0.625rem 0.5rem !important; }
+        .o_control_panel_actions { order: 3; flex-basis: 100%; max-width: none; }
+    }
+}
+
+// ===========================================================================
+// The full page design (`.mt-pro`): document lists that opt in with `static pro = true`
+// (Quotations, Sales Orders, To Invoice, RFQs, Purchase Orders, To Bill, Invoices,
+// Bills, Receipts, Deliveries) and the contact directory.
+//
+//   [icon] Requests for Quotation
+//          Offers waiting for a vendor reply — send, follow up, confirm
+//   ┌──────────┬──────────┬──────────┬──────────┬──────────┬──────────┐
+//   │ All open │ To send  │ Waiting  │ Approve  │ ≤ 7 days │ Passed   │  one stat strip:
+//   │ 1        │ 0        │ 1        │ 0        │ 0        │ 1        │  zero = faded,
+//   │ $ 138.00 │ —        │ $ 138.00 │ —        │ —        │ $ 138.00 │  active = underline
+//   └──────────┴──────────┴──────────┴──────────┴──────────┴──────────┘
+//   ┌ [+ New] [⚙]  [🔍 Search …        ▾]          1-1 / 1 ‹ ›  [views] ┐
+//   │ ☐ ☆  Reference  Vendor  Deadline  Activity  Buyer   Total  Status │
+//   │ ☐ ☆  P00002     (T) …   20 days ago  ◷      (B) …  $138  ● Sent  │
+//   └───────────────────────────────────────────────────────────────────┘
+// ===========================================================================
+$pro: 'html[data-mt-theme] .o_web_client .o_action_manager .mt-pro:not(#mt-pro)';
+$pro-line: unquote("color-mix(in srgb, var(--mt-border) 85%, transparent)");
+$pro-soft: unquote("color-mix(in srgb, var(--mt-muted) 45%, var(--mt-card))");
+
+#{$pro} {
+    --pro-radius: 0.875rem;
+    --pro-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.03);
+
+    // ---------------------------------------------------------------- header
+    .mt-sales-head { gap: 1rem; padding: 1.25rem 1.25rem 0.25rem; }
+    .mt-sales-title {
+        gap: 0.875rem;
+        h1 { font-size: 1.375rem; font-weight: 700; letter-spacing: -0.022em; }
+        p { margin-top: 0.1875rem; font-size: 0.8125rem; }
+    }
+    .mt-sales-icon {
+        flex-basis: 2.5rem;
+        width: 2.5rem;
+        height: 2.5rem;
+        border: 1px solid $pro-line;
+        border-radius: 0.75rem;
+        background: linear-gradient(180deg, var(--mt-card) 0%, $pro-soft 100%);
+        box-shadow: var(--pro-shadow);
+        color: var(--mt-foreground);
+        font-size: 1rem;
+    }
+
+    // ---------------------------------------------------------------- stat strip
+    .mt-sales-tiles {
+        gap: 0;
+        grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+        border: 1px solid $pro-line;
+        border-radius: var(--pro-radius);
+        background: var(--mt-card);
+        box-shadow: var(--pro-shadow);
+        overflow: hidden;
+    }
+    .mt-sales-tile {
+        --tile: var(--mt-foreground);
+        gap: 0;
+        padding: 0.875rem 1.125rem 0.9375rem;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+        transition: background-color 0.15s, box-shadow 0.15s;
+        + .mt-sales-tile { box-shadow: inset 1px 0 0 $pro-line; }
+
+        &.mt-sales-tile--info { --tile: var(--mt-info, #2563eb); }
+        &.mt-sales-tile--success { --tile: var(--mt-success, #16a34a); }
+        &.mt-sales-tile--warning { --tile: var(--mt-warning, #d97706); }
+        &.mt-sales-tile--danger { --tile: var(--mt-destructive, #dc2626); }
+        &.mt-sales-tile--muted { --tile: var(--mt-muted-foreground); }
+
+        .mt-sales-tile-label {
+            gap: 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+            .fa {
+                flex-basis: 1.375rem;
+                width: 1.375rem;
+                height: 1.375rem;
+                border-radius: 0.375rem;
+                background: color-mix(in srgb, var(--tile) 11%, var(--mt-card));
+                font-size: 0.625rem;
+            }
+        }
+        strong {
+            margin-top: 0.625rem;
+            font-size: 1.625rem;
+            font-weight: 700;
+            letter-spacing: -0.035em;
+            color: var(--mt-foreground);
+        }
+        small { margin-top: 0.125rem; font-size: 0.75rem; }
+
+        // nothing to do here: the tile steps back
+        &.is-zero {
+            strong { color: color-mix(in srgb, var(--mt-muted-foreground) 55%, transparent); }
+            small { visibility: hidden; }
+            .mt-sales-tile-label .fa { filter: grayscale(1); opacity: 0.6; }
+        }
+        // something needs attention: the number takes the tile's colour
+        &:is(.mt-sales-tile--danger, .mt-sales-tile--warning):not(.is-zero) strong { color: var(--tile); }
+
+        &:hover { border-color: transparent; background: color-mix(in srgb, var(--mt-muted) 55%, transparent); }
+        &:active { transform: none; }
+        &:focus-visible { outline: none; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tile) 45%, transparent); }
+
+        // the active filter: tinted, with an underline in its colour
+        &.is-on {
+            border-color: transparent;
+            background: color-mix(in srgb, var(--tile) 5%, var(--mt-card));
+            box-shadow: inset 0 -2px 0 var(--tile);
+            &::after { display: none; }
+            .mt-sales-tile-label { color: var(--mt-foreground); font-weight: 600; }
+        }
+        + .mt-sales-tile.is-on { box-shadow: inset 1px 0 0 $pro-line, inset 0 -2px 0 var(--tile); }
+    }
+    @media (max-width: 575.98px) {
+        .mt-sales-tiles { display: flex; overflow-x: auto; }
+        .mt-sales-tile { flex: 0 0 8.75rem; }
+    }
+
+    // ---------------------------------------------------------------- list card
+    // One card: toolbar on top, table below, flush. It ends after the last row;
+    // a long list scrolls inside it.
+    > [class*="-container--native"] > [class*="-native"] {
+        flex: 0 1 auto !important;
+        width: auto !important;
+        min-width: 0;
+        margin: 1rem 1.25rem 1.25rem;
+        border: 1px solid $pro-line !important;
+        border-radius: var(--pro-radius) !important;
+        background: var(--mt-card) !important;
+        box-shadow: var(--pro-shadow) !important;
+        overflow: hidden;
+        @media (max-width: 767.98px) { margin: 0.75rem 0.5rem; }
+        > .o_view_controller { min-height: 0; background: transparent; }
+    }
+    .o_view_controller > .o_control_panel {
+        margin: 0 !important;
+        padding: 0.75rem 0.875rem !important;
+        border: 0 !important;
+        border-bottom: 1px solid $pro-line !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: var(--mt-card) !important;
+    }
+    .o_view_controller > .o_content { background: transparent; }
+    // the table / board sit flush in the card (header_strips.scss gives them their own border)
+    .o_view_controller.o_list_view:not(.o_field_x2many_list) > .o_content > .o_list_renderer,
+    .o_view_controller.o_kanban_view:not(.o_field_x2many_kanban) > .o_content {
+        margin: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+    }
+}
+
+// the table (rules beat the shared list card in list_shadcn.scss)
+#{$pro} .o_list_view .o_list_renderer .o_list_table {
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+
+    > thead > tr > th {
+        height: 2.5rem;
+        background: $pro-soft !important;
+        border-bottom: 1px solid $pro-line !important;
+        color: var(--mt-muted-foreground) !important;
+        font-size: 0.75rem !important;
+        font-weight: 600 !important;
+        letter-spacing: 0.01em !important;
+        &:hover { color: var(--mt-foreground) !important; }
+    }
+    > tbody > tr.o_data_row {
+        > td {
+            height: 3.25rem;
+            padding-top: 0.5rem !important;
+            padding-bottom: 0.5rem !important;
+            border-bottom: 1px solid $pro-line !important;
+        }
+        &:hover > td { background-color: color-mix(in srgb, var(--mt-muted) 50%, var(--mt-card)) !important; }
+        &:last-of-type > td { border-bottom-color: transparent !important; }
+    }
+
+    // reference: the document's name, strong and steady
+    td[name="name"] { font-weight: 600; letter-spacing: 0.005em; }
+
+    // vendor / buyer: round avatars and a little air
+    .o_field_many2one_avatar {
+        > div { gap: 0.5rem !important; }
+        .o_m2o_avatar, .o_m2o_avatar img { width: 1.5rem; height: 1.5rem; }
+        .o_m2o_avatar img { border-radius: 999px !important; box-shadow: 0 0 0 1px $pro-line; object-fit: cover; }
+    }
+
+    // deadline: past = red pill, today = amber pill, later = quiet text
+    .o_field_remaining_days > div {
+        display: inline-flex;
+        align-items: center;
+        font-weight: 500 !important;
+        color: var(--mt-muted-foreground);
+        &.text-danger, &.text-warning {
+            gap: 0.375rem;
+            padding: 0.1875rem 0.5625rem 0.1875rem 0.5rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600 !important;
+            &::before { content: ""; width: 0.375rem; height: 0.375rem; border-radius: 999px; background: currentColor; }
+        }
+        &.text-danger {
+            background: color-mix(in srgb, var(--mt-destructive, #dc2626) 10%, var(--mt-card));
+            color: var(--mt-destructive, #dc2626) !important;
+        }
+        &.text-warning {
+            background: color-mix(in srgb, var(--mt-warning, #d97706) 12%, var(--mt-card));
+            color: color-mix(in srgb, var(--mt-warning, #d97706) 85%, black) !important;
+        }
+    }
+
+    // next activity: a quiet icon until there is one
+    .o-mail-ActivityButton { color: color-mix(in srgb, var(--mt-muted-foreground) 70%, transparent) !important; }
+    .o_data_row:hover .o-mail-ActivityButton { color: var(--mt-foreground) !important; }
+
+    // priority star: only bright when set
+    .o_priority_star.fa-star-o { color: var(--mt-muted-foreground); }
+    .o_priority_star.fa-star { color: #f59e0b; }
+
+    // total
+    td[name="amount_total"] { font-weight: 600; }
+
+    // status: soft pill with a dot
+    .o_field_badge { max-width: 100%; }
+    .o_field_badge .badge {
+        --badge: var(--mt-muted-foreground);
+        display: inline-block;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        vertical-align: middle;
+        padding: 0.3125rem 0.5625rem 0.3125rem 0.5rem;
+        border: 1px solid color-mix(in srgb, var(--badge) 22%, transparent);
+        border-radius: 999px !important;
+        background: color-mix(in srgb, var(--badge) 10%, var(--mt-card)) !important;
+        color: color-mix(in srgb, var(--badge) 88%, var(--mt-foreground)) !important;
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1;
+        &::before {
+            content: "";
+            display: inline-block;
+            width: 0.375rem;
+            height: 0.375rem;
+            margin: 0 0.375rem 0.0625rem 0;
+            border-radius: 999px;
+            background: var(--badge);
+            vertical-align: middle;
+        }
+        &:is(.text-bg-info, .text-bg-primary) { --badge: var(--mt-info, #2563eb); }
+        &.text-bg-warning { --badge: var(--mt-warning, #d97706); }
+        &.text-bg-success { --badge: var(--mt-success, #16a34a); }
+        &.text-bg-danger { --badge: var(--mt-destructive, #dc2626); }
+        // bridge.scss paints .text-bg-* solid: here every state is the same soft pill
+        &:is(.text-bg-secondary, .text-bg-light, .text-bg-dark) { --badge: var(--mt-muted-foreground); }
+    }
+
+    // totals row
+    > tfoot > tr > td {
+        height: 2.75rem;
+        background: transparent !important;
+        border-top: 1px solid $pro-line !important;
+        font-weight: 700;
+        color: var(--mt-foreground);
+    }
+}
+
+// kanban cards (phones open the board): the same soft status pill, by state
+#{$pro} .o_kanban_record .o_field_label_selection .badge {
+    --badge: var(--mt-muted-foreground);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3125rem;
+    padding: 0.25rem 0.5625rem 0.25rem 0.4375rem;
+    border: 1px solid color-mix(in srgb, var(--badge) 22%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--badge) 10%, var(--mt-card)) !important;
+    color: color-mix(in srgb, var(--badge) 88%, var(--mt-foreground)) !important;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1;
+    &::before { content: ""; width: 0.3125rem; height: 0.3125rem; border-radius: 999px; background: var(--badge); }
+    &:is([raw-value="sent"], [raw-value="assigned"], [raw-value="posted"], .text-bg-info) { --badge: var(--mt-info, #2563eb); }
+    &:is([raw-value="to approve"], [raw-value="waiting"], [raw-value="confirmed"], .text-bg-warning) { --badge: var(--mt-warning, #d97706); }
+    &:is([raw-value="purchase"], [raw-value="sale"], [raw-value="done"], [raw-value="paid"], .text-bg-success) { --badge: var(--mt-success, #16a34a); }
+    &:is([raw-value="cancel"], .text-bg-danger) { --badge: var(--mt-destructive, #dc2626); }
+}
+
+// phones: the cards float on the page; toolbar stays one row on top
+@media (max-width: 767.98px) {
+    #{$pro} {
+        .mt-sales-head { padding: 0.875rem 0.75rem 0; }
+        > [class*="-container--native"] > [class*="-native"] {
+            margin: 0.75rem 0 0 !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            background: transparent !important;
+        }
+        .o_view_controller > .o_control_panel {
+            padding: 0.5rem 0.75rem !important;
+            border-bottom: 0 !important;
+            background: transparent !important;
+        }
+        .o_view_controller.o_kanban_view > .o_content { background: transparent !important; }
+        .o_view_controller.o_kanban_view .o_kanban_renderer { padding: 0.25rem 0.75rem 1rem !important; }
     }
 }
 

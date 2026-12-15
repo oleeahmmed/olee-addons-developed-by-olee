@@ -46,6 +46,7 @@ class PurchaseSummaryPage extends SummaryListPage {
     static viewIds = VIEW_IDS;
     static resModel = "purchase.order";
     static types = ORDER_VIEWS;
+    static pro = true;
 }
 
 const isDeadlineSoon = (r, now) => {
@@ -140,17 +141,56 @@ class OrdersPage extends PurchaseSummaryPage {
     ];
 }
 
-class ToBillPage extends ListPage {
+/** Orders with a vendor bill still expected: how much is left to bill, and what is ready. */
+class ToBillPage extends PurchaseSummaryPage {
     static title = _t("To Bill");
     static emptyTitle = _t("Nothing to bill");
     static emptyText = _t("Orders appear here as soon as a vendor bill is expected.");
-    static subtitle = _t("Orders with a vendor bill still expected");
+    static subtitle = _t("Orders with a vendor bill still expected — receive, then bill");
     static icon = "fa-file-text";
-    static resModel = "purchase.order";
     static prefix = "bill";
     static types = ["list", "kanban", "pivot", "graph"];
     static allowCreate = false;
-    get domain() {
+    static states = ["purchase"];
+    static statFields = ["date_approve", "receipt_status"];
+    static tiles = [
+        { key: "all", label: _t("All to bill"), icon: "fa-file-text", tone: "ink" },
+        {
+            key: "received",
+            label: _t("Fully received"),
+            icon: "fa-check-circle-o",
+            tone: "success",
+            field: "receipt_status",
+            domain: () => [["receipt_status", "=", "full"]],
+            test: (r) => r.receipt_status === "full",
+        },
+        {
+            key: "waiting",
+            label: _t("Waiting for goods"),
+            icon: "fa-truck",
+            tone: "info",
+            field: "receipt_status",
+            domain: () => [["receipt_status", "in", ["pending", "partial"]]],
+            test: (r) => ["pending", "partial"].includes(r.receipt_status),
+        },
+        {
+            key: "month",
+            label: _t("Ordered this month"),
+            icon: "fa-calendar",
+            tone: "muted",
+            domain: (now) => [["date_approve", ">=", startOf(now.startOf("month"))]],
+            test: (r, now) => onDay(r.date_approve) >= day(now.startOf("month")),
+        },
+        {
+            key: "old",
+            label: _t("Older than 30 days"),
+            icon: "fa-clock-o",
+            tone: "danger",
+            domain: (now) => [["date_approve", "<", startOf(now.minus({ days: 30 }))]],
+            test: (r, now) => r.date_approve && onDay(r.date_approve) < day(now.minus({ days: 30 })),
+        },
+    ];
+    get scopeDomain() {
         return [["invoice_status", "=", "to invoice"]];
     }
     get context() {

@@ -1,46 +1,49 @@
 {
     'name': 'Modern Quality',
-    'summary': 'Quality management for garment factories: AQL inspections, fabric 4-point, '
-               'inline DHU, quality checks and CAPA alerts — in the Modern Theme look',
+    'summary': 'Garment quality from order to shipment: buyer standard, incoming, fabric, cutting, '
+               'inline, end-line, finishing, final AQL and packing — in the Modern Theme look',
     'description': """
-Quality management for apparel / garment factories (and any manufacturer or trader), on top of
-Odoo Community's Inventory and Manufacturing, in the shared Modern Theme design.
+Quality management for garment factories, laid out as the flow from order to shipment, on top of
+Odoo Community's Sales, Inventory and Manufacturing, in the shared Modern Theme design.
 
-* AQL inspections (ISO 2859-1 / ANSI Z1.4): incoming trims, pre-final and final / pre-shipment
-  inspections with code letter, sample size, Ac / Re per critical / major / minor AQL, defect
-  library, measurement chart (points of measure with tolerances) and carton audit (√n).
-* Inline and end-line inspections per sewing line with DHU (defects per hundred units) and
-  defective %, judged against the line's target DHU.
-* Fabric inspection by the 4-point system (points per 100 square yards, roll rejection).
-* Control points that create quality checks on receipts, deliveries and manufacturing orders
-  (pass / fail, measure with tolerance, instructions); optional blocking of validation.
-* Floor QC: Traffic Light System per operator (green / yellow / red, red again raises an
-  alert), hourly end-line sheet (DHU, defective %, rework, rejects, first pass yield), the
-  broken needle register (needle policy) and metal detection with test-card calibration.
-* Quality alerts with CAPA: root cause (6M), containment, corrective and preventive action.
-* Overview dashboard, Pareto defect analysis, pivot / graph reporting and printable reports.
+1. Buyer Requirement & Quality Standard — a Quality Plan per order / style, copied from the
+   buyer's standard: AQL (critical / major / minor), measurement chart (POM, tolerances),
+   defect criteria (how the buyer rates each defect), testing requirements, checklists, DHU
+   targets and packing rules. A flow tracker shows the 9 steps of the order at a glance.
+2. Fabric & Accessories Incoming Inspection — each material of a receipt (fabric, thread,
+   buttons, zippers, labels, packing material) on its own ISO 2859-1 sample.
+3. Fabric Inspection & Testing — 4-point system roll by roll (points per 100 yd²), and the lab
+   tests: GSM, shrinkage, colour fastness, spirality, pilling, pH, shade.
+4. Cutting Quality Inspection — spreading, marker, panel cutting, numbering and bundling
+   checklist, panel measurements, defective panels %.
+5. Sewing Inline Quality — Traffic Light rounds per operator (green / yellow / red), DHU.
+6. End-line Quality Inspection — hourly sheet: checked, defective, rework, rejects, DHU, FPY.
+7. Finishing Quality Inspection — trimming, ironing, measurement, stains, appearance; DHU.
+8. Final Inspection (AQL) — ISO 2859-1 sample of the shipment, Ac / Re per severity,
+   measurements and garment tests.
+9. Packing & Shipment Quality — carton audit (√ cartons): quantity, assortment, barcode,
+   shipping marks, condition. The delivery is held until the final inspection and the
+   packing check have passed (per plan, switchable).
 
-Odoo's own features are untouched: new models only (qm.*) and view inheritance for smart
-buttons. Blocking validation is opt-in per control point.
+A failed inspection opens a quality alert (CAPA: root cause by 6M, containment, corrective and
+preventive action, disposition: rework, scrap, return to vendor) and can be re-inspected.
+Overview dashboard, defect Pareto, pivot / graph analysis and printable reports.
     """,
-    'version': '19.0.1.2.0',
+    'version': '19.0.2.0.0',
     'category': 'Supply Chain/Quality',
     'author': 'Olee',
     'license': 'LGPL-3',
-    'depends': ['modern_theme', 'mail', 'product', 'stock', 'mrp', 'hr'],
+    'depends': ['modern_theme', 'mail', 'product', 'stock', 'mrp', 'hr', 'sale_stock'],
     'data': [
         'security/security.xml',
         'security/ir.model.access.csv',
         'data/data.xml',
         'data/defects.xml',
-        'data/floor_data.xml',
+        'data/library.xml',
         'views/qm_config_views.xml',
-        'views/qm_point_views.xml',
-        'views/qm_check_views.xml',
-        'views/qm_alert_views.xml',
+        'views/qm_plan_views.xml',
         'views/qm_inspection_views.xml',
-        'views/qm_fabric_views.xml',
-        'views/qm_floor_views.xml',
+        'views/qm_alert_views.xml',
         'views/integration_views.xml',
         'views/quality_modern_actions.xml',
         'views/quality_modern_menus.xml',

@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="techpack_modern.SampleHero">
+        <div class="o_tp_hero o_tp_sample_hero" t-att-data-state="data.state">
+            <div class="o_tp_hero_main">
+                <div class="o_tp_hero_media">
+                    <div class="o_tp_hero_img is-static">
+                        <img t-if="image" t-att-src="image" alt=""/>
+                        <span t-else="" class="o_tp_hero_noimg"><i class="fa fa-camera"/><span>Sample photo</span></span>
+                    </div>
+                </div>
+
+                <div class="o_tp_hero_body">
+                    <div class="o_tp_hero_eyebrow">
+                        <span class="o_tp_hero_ref" t-esc="data.name"/>
+                        <span class="o_tp_pill">Round <t t-esc="data.round_no or 1"/></span>
+                        <span class="o_tp_pill o_tp_pill_state" t-att-data-state="data.state" t-esc="label('state')"/>
+                    </div>
+                    <h2 class="o_tp_hero_title" t-esc="label('sample_type') or 'Sample'"/>
+                    <div class="o_tp_hero_buyer" t-if="techpack">
+                        <i class="fa fa-file-text-o"/>
+                        <a href="#" class="o_tp_hero_link" t-on-click.prevent="openTechpack" t-esc="techpack.name"/>
+                    </div>
+                    <div class="o_tp_hero_buyer" t-if="buyer">
+                        <i class="fa fa-building-o"/><b t-esc="buyer.name"/>
+                    </div>
+                    <div class="o_tp_chips" t-if="chips.length">
+                        <t t-foreach="chips" t-as="chip" t-key="chip_index">
+                            <span class="o_tp_chip"><i t-attf-class="fa #{chip.icon}"/><t t-esc="chip.text"/></span>
+                        </t>
+                    </div>
+                    <ol class="o_tp_steps">
+                        <t t-foreach="steps" t-as="step" t-key="step.key">
+                            <li t-attf-class="o_tp_step is-#{step.status}">
+                                <span class="o_tp_step_dot">
+                                    <i t-if="step.status === 'done' or step.status === 'approved' or step.status === 'approved_comments'" class="fa fa-check"/>
+                                    <i t-elif="step.status === 'rejected'" class="fa fa-times"/>
+                                    <t t-else="" t-esc="step_index + 1"/>
+                                </span>
+                                <span class="o_tp_step_label" t-esc="step.label"/>
+                            </li>
+                        </t>
+                    </ol>
+                </div>
+
+                <div t-attf-class="o_tp_hero_badge tone-#{badge.tone}">
+                    <i t-attf-class="fa #{badge.icon}"/>
+                    <div class="o_tp_badge_big" t-esc="badge.big"/>
+                    <div class="o_tp_badge_small" t-esc="badge.small"/>
+                </div>
+            </div>
+
+            <div class="o_tp_timeline">
+                <t t-foreach="timeline" t-as="item" t-key="item.key">
+                    <div t-attf-class="o_tp_time #{item.date ? 'is-set' : ''} #{item.late ? 'is-late' : ''}">
+                        <span class="o_tp_time_dot"/>
+                        <span class="o_tp_time_label" t-esc="item.label"/>
+                        <span class="o_tp_time_date" t-esc="item.text"/>
+                    </div>
+                </t>
+                <div class="o_tp_courier" t-if="data.courier or data.awb_no">
+                    <i class="fa fa-plane"/>
+                    <span t-esc="data.courier"/>
+                    <t t-if="data.awb_no">
+                        <span class="o_tp_awb">AWB <b t-esc="data.awb_no"/></span>
+                        <button type="button" class="btn btn-link p-0" title="Copy" t-on-click="copyAwb"><i class="fa fa-clone"/></button>
+                    </t>
+                </div>
+            </div>
+
+            <blockquote class="o_tp_comment" t-if="data.buyer_comments" t-att-data-state="data.state">
+                <div class="o_tp_comment_head"><i class="fa fa-quote-left"/> Buyer comments</div>
+                <div class="o_tp_comment_text" t-esc="data.buyer_comments"/>
+            </blockquote>
+        </div>
+    </t>
+
+</templates>

@@ -11,4 +11,25 @@
             </div>
         </xpath>
     </t>
+
+    <!--
+        Save / Discard that a user can find: Odoo's two icon-only buttons (cloud, ×)
+        get a text label, and a small note says why they are there ("Unsaved changes",
+        "New record"). Same buttons, same handlers and hotkeys (Alt+S, Alt+J); styled in
+        doc_lanes.scss.
+    -->
+    <t t-inherit="web.FormStatusIndicator" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('o_form_status_indicator_buttons')]" position="before">
+            <span t-if="props.model.root.isNew or displayButtons" class="mt-dirty-note">
+                <t t-if="props.model.root.isNew">New record</t>
+                <t t-else="">Unsaved changes</t>
+            </span>
+        </xpath>
+        <xpath expr="//button[hasclass('o_form_button_save')]/i" position="after">
+            <span class="mt-save-label">Save</span>
+        </xpath>
+        <xpath expr="//button[hasclass('o_form_button_cancel')]/i" position="after">
+            <span class="mt-save-label">Discard</span>
+        </xpath>
+    </t>
 </templates>

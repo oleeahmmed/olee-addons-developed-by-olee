@@ -1,50 +1,85 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!--
-        Accounting pages live inside Odoo's Invoicing app, in its own "Accounting" group
-        (account.menu_finance_entries), as one flat, short list:
-        Journal Entries, General Ledger, Trial Balance, P&L, Balance Sheet, Tax Report.
-        The other accounting pages stay one click away in the top bar ("More").
-        Every entry opens Odoo's own records, views and wizards, with Odoo's own groups:
-        an accountant sees what Odoo lets them see, nothing more.
+        Two apps on the home screen:
+        * Invoicing (account.menu_finance): invoices, bills, payments, contacts, products.
+        * Accounting (this root): journal entries, ledgers, financial statements,
+          accounting reports and accounting configuration.
+        The Accounting app is shown only to accountants (Odoo's "Read-only" or
+        "Show Full Accounting Features"); every entry opens Odoo's own records, views
+        and wizards, with Odoo's own groups. Odoo's Accounting / Review groups and the
+        accounting part of Configuration are hidden from Invoicing by the sidebar
+        (modern_theme.moved_menus) while the user can open this app.
     -->
-    <menuitem id="menu_acct_entries" name="Journal Entries" parent="account.menu_finance_entries"
-              action="acct_action_entries" sequence="1" groups="account.group_account_readonly"/>
-    <menuitem id="menu_acct_general_ledger" name="General Ledger" parent="account.menu_finance_entries"
-              action="acct_action_general_ledger" sequence="2" groups="account.group_account_readonly"/>
-    <menuitem id="menu_acct_trial_balance" name="Trial Balance" parent="account.menu_finance_entries"
-              action="acct_action_trial_balance" sequence="3" groups="account.group_account_readonly"/>
-    <menuitem id="menu_acct_profit_loss" name="Profit &amp; Loss" parent="account.menu_finance_entries"
-              action="acct_action_profit_loss" sequence="10" groups="account.group_account_readonly"/>
-    <menuitem id="menu_acct_balance_sheet" name="Balance Sheet" parent="account.menu_finance_entries"
-              action="acct_action_balance_sheet" sequence="11" groups="account.group_account_readonly"/>
-    <menuitem id="menu_acct_tax_report" name="Tax Report" parent="account.menu_finance_entries"
-              action="acct_action_tax_report" sequence="12" groups="account.group_account_readonly"/>
+    <menuitem id="menu_acct_root" name="Accounting" sequence="56"
+              web_icon="invoice_modern,static/description/accounting_icon.png"
+              groups="account.group_account_readonly"/>
 
-    <!-- Less used pages: top bar ("More") -->
-    <menuitem id="menu_acct_items" name="Journal Items" parent="account.menu_finance_entries"
-              action="acct_action_items" sequence="20" groups="account.group_account_readonly"/>
-    <menuitem id="menu_acct_payments" name="All Payments" parent="account.menu_finance_entries"
-              action="acct_action_payments" sequence="21" groups="account.group_account_readonly"/>
-    <menuitem id="menu_acct_journals" name="Journals Overview" parent="account.menu_finance_entries"
-              action="account.open_account_journal_dashboard_kanban" sequence="22"
+    <!-- Everyday pages (sidebar, no group) -->
+    <menuitem id="menu_acct_entries" name="Journal Entries" parent="menu_acct_root"
+              action="acct_action_entries" sequence="1" groups="account.group_account_readonly"/>
+    <menuitem id="menu_acct_items" name="Journal Items" parent="menu_acct_root"
+              action="acct_action_items" sequence="2" groups="account.group_account_readonly"/>
+    <menuitem id="menu_acct_payments" name="Payments" parent="menu_acct_root"
+              action="acct_action_payments" sequence="3" groups="account.group_account_readonly"/>
+    <menuitem id="menu_acct_journals" name="Journals" parent="menu_acct_root"
+              action="account.open_account_journal_dashboard_kanban" sequence="4"
               groups="account.group_account_basic"/>
-    <menuitem id="menu_acct_analytic_items" name="Analytic Items" parent="account.menu_finance_entries"
-              action="analytic.account_analytic_line_action_entries" sequence="23"
-              groups="analytic.group_analytic_accounting"/>
-    <menuitem id="menu_acct_accounts" name="Chart of Accounts" parent="account.menu_finance_entries"
-              action="acct_action_accounts" sequence="24" groups="account.group_account_readonly"/>
-    <menuitem id="menu_acct_partner_ledger" name="Partner Ledger" parent="account.menu_finance_entries"
-              action="acct_action_partner_ledger" sequence="25" groups="account.group_account_readonly"/>
-    <menuitem id="menu_acct_cash_book" name="Cash &amp; Bank Book" parent="account.menu_finance_entries"
-              action="acct_action_cash_book" sequence="26" groups="account.group_account_readonly"/>
-    <menuitem id="menu_acct_invoice_analysis" name="Invoice Analysis" parent="account.menu_finance_entries"
-              action="account.action_account_invoice_report_all" sequence="30"
-              groups="account.group_account_readonly"/>
-    <menuitem id="menu_acct_analytic_report" name="Analytic Report" parent="account.menu_finance_entries"
-              action="account.action_analytic_reporting" sequence="31"
-              groups="analytic.group_analytic_accounting"/>
-    <menuitem id="menu_acct_audit_trail" name="Audit Trail" parent="account.menu_finance_entries"
-              action="account.action_account_audit_trail_report" sequence="32"
-              groups="account.group_account_readonly"/>
+
+    <!-- Ledgers -->
+    <menuitem id="menu_acct_ledgers" name="Ledgers" parent="menu_acct_root" sequence="10"
+              groups="account.group_account_readonly">
+        <menuitem id="menu_acct_accounts" name="Chart of Accounts" action="acct_action_accounts" sequence="1"/>
+        <menuitem id="menu_acct_general_ledger" name="General Ledger" action="acct_action_general_ledger" sequence="2"/>
+        <menuitem id="menu_acct_partner_ledger" name="Partner Ledger" action="acct_action_partner_ledger" sequence="3"/>
+        <menuitem id="menu_acct_cash_book" name="Cash &amp; Bank Book" action="acct_action_cash_book" sequence="4"/>
+    </menuitem>
+
+    <!-- Financial statements -->
+    <menuitem id="menu_acct_statements" name="Financial Statements" parent="menu_acct_root" sequence="20"
+              groups="account.group_account_readonly">
+        <menuitem id="menu_acct_trial_balance" name="Trial Balance" action="acct_action_trial_balance" sequence="1"/>
+        <menuitem id="menu_acct_profit_loss" name="Profit &amp; Loss" action="acct_action_profit_loss" sequence="2"/>
+        <menuitem id="menu_acct_balance_sheet" name="Balance Sheet" action="acct_action_balance_sheet" sequence="3"/>
+        <menuitem id="menu_acct_tax_report" name="Tax Report" action="acct_action_tax_report" sequence="4"/>
+    </menuitem>
+
+    <!-- Reporting (top bar) -->
+    <menuitem id="menu_acct_reporting" name="Reporting" parent="menu_acct_root" sequence="30"
+              groups="account.group_account_readonly">
+        <menuitem id="menu_acct_invoice_analysis" name="Invoice Analysis"
+                  action="account.action_account_invoice_report_all" sequence="1"/>
+        <menuitem id="menu_acct_analytic_items" name="Analytic Items"
+                  action="analytic.account_analytic_line_action_entries" sequence="2"
+                  groups="analytic.group_analytic_accounting"/>
+        <menuitem id="menu_acct_analytic_report" name="Analytic Report"
+                  action="account.action_analytic_reporting" sequence="3"
+                  groups="analytic.group_analytic_accounting"/>
+        <menuitem id="menu_acct_audit_trail" name="Audit Trail"
+                  action="account.action_account_audit_trail_report" sequence="4"/>
+    </menuitem>
+
+    <!-- Configuration (top bar): Odoo's own accounting setup -->
+    <menuitem id="menu_acct_configuration" name="Configuration" parent="menu_acct_root" sequence="40"
+              groups="account.group_account_manager">
+        <menuitem id="menu_acct_cfg_settings" name="Settings" action="account.action_account_config"
+                  sequence="1" groups="base.group_system"/>
+        <menuitem id="menu_acct_cfg_accounts" name="Chart of Accounts" action="account.action_account_form"
+                  sequence="10"/>
+        <menuitem id="menu_acct_cfg_taxes" name="Taxes" action="account.action_tax_form" sequence="11"/>
+        <menuitem id="menu_acct_cfg_journals" name="Journals" action="account.action_account_journal_form"
+                  sequence="12"/>
+        <menuitem id="menu_acct_cfg_currencies" name="Currencies" action="base.action_currency_form"
+                  sequence="13"/>
+        <menuitem id="menu_acct_cfg_fiscal_positions" name="Fiscal Positions"
+                  action="account.action_account_fiscal_position_form" sequence="14"/>
+        <menuitem id="menu_acct_cfg_payment_terms" name="Payment Terms" action="account.action_payment_term_form"
+                  sequence="15"/>
+        <menuitem id="menu_acct_cfg_analytic_accounts" name="Analytic Accounts"
+                  action="analytic.action_account_analytic_account_form" sequence="20"
+                  groups="analytic.group_analytic_accounting"/>
+        <menuitem id="menu_acct_cfg_analytic_plans" name="Analytic Plans"
+                  action="analytic.account_analytic_plan_action" sequence="21"
+                  groups="analytic.group_analytic_accounting"/>
+    </menuitem>
 </odoo>

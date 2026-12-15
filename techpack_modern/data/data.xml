@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="seq_techpack" model="ir.sequence">
+        <field name="name">Tech Pack</field>
+        <field name="code">tp.techpack</field>
+        <field name="prefix">TP/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="seq_sample" model="ir.sequence">
+        <field name="name">Style Sample</field>
+        <field name="code">tp.sample</field>
+        <field name="prefix">SMP/%(year)s/</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+</odoo>

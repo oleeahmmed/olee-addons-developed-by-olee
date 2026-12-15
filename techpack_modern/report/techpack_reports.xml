@@ -1,0 +1,326 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paperformat_techpack" model="report.paperformat">
+        <field name="name">Tech Pack (A4 landscape)</field>
+        <field name="format">A4</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">30</field>
+        <field name="margin_bottom">18</field>
+        <field name="margin_left">8</field>
+        <field name="margin_right">8</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">24</field>
+        <field name="dpi">96</field>
+    </record>
+
+    <record id="action_report_techpack" model="ir.actions.report">
+        <field name="name">Tech Pack</field>
+        <field name="model">tp.techpack</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">techpack_modern.report_techpack</field>
+        <field name="report_file">techpack_modern.report_techpack</field>
+        <field name="print_report_name">'Tech Pack - %s - Rev %s' % (object.style_no, object.revision)</field>
+        <field name="binding_model_id" ref="model_tp_techpack"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="paperformat_techpack"/>
+    </record>
+    <record id="action_report_cost_sheet" model="ir.actions.report">
+        <field name="name">Cost Sheet (FOB)</field>
+        <field name="model">tp.techpack</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">techpack_modern.report_cost_sheet</field>
+        <field name="report_file">techpack_modern.report_cost_sheet</field>
+        <field name="print_report_name">'Cost Sheet - %s' % object.style_no</field>
+        <field name="binding_model_id" ref="model_tp_techpack"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_tp_style">
+        <style>
+            .tp-doc { font-size: 10px; color: #18181b; }
+            .tp-doc h2 { font-size: 16px; margin: 0 0 4px; }
+            .tp-doc h3 { font-size: 12px; margin: 14px 0 6px; padding: 4px 8px; background: #18181b; color: #fff; }
+            .tp-doc table.tp-t { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+            .tp-doc table.tp-t th { background: #f4f4f5; font-weight: bold; text-align: left; border: 1px solid #d4d4d8; padding: 3px 5px; }
+            .tp-doc table.tp-t td { border: 1px solid #e4e4e7; padding: 3px 5px; vertical-align: top; }
+            .tp-doc .num { text-align: right; }
+            .tp-doc .c { text-align: center; }
+            .tp-doc .base { background: #fef9c3; font-weight: bold; }
+            .tp-doc .key { font-weight: bold; }
+            .tp-doc .muted { color: #71717a; }
+            .tp-doc table.tp-info td { padding: 2px 8px 2px 0; border: 0; }
+            .tp-doc table.tp-info td.l { color: #71717a; width: 110px; }
+            .tp-doc .tp-img { border: 1px solid #e4e4e7; text-align: center; padding: 4px; height: 260px; }
+            .tp-doc .tp-img img { max-height: 240px; max-width: 100%; }
+            .tp-doc .tp-swatch { display: inline-block; width: 14px; height: 14px; border: 1px solid #d4d4d8; vertical-align: middle; }
+            .tp-doc .tp-total td { font-weight: bold; background: #fafafa; }
+            .tp-doc .tp-break { page-break-before: always; }
+        </style>
+    </template>
+
+    <template id="report_tp_head">
+        <table class="tp-t" style="margin-bottom: 8px;">
+            <tr>
+                <td style="width: 34%;">
+                    <h2><t t-out="o.style_no or ''"/></h2>
+                    <div><t t-out="o.style_name or ''"/></div>
+                </td>
+                <td style="width: 22%;"><span class="muted">Buyer</span><br/><b t-out="o.partner_id.display_name or ''"/></td>
+                <td style="width: 14%;"><span class="muted">Season</span><br/><t t-out="o.season_id.name or '–'"/></td>
+                <td style="width: 16%;"><span class="muted">Tech Pack</span><br/><t t-out="o.name or ''"/> · Rev <t t-out="'%s' % o.revision"/></td>
+                <td style="width: 14%;"><span class="muted">Status</span><br/><span t-field="o.state"/></td>
+            </tr>
+        </table>
+    </template>
+
+    <!-- ===================================================================== tech pack -->
+    <template id="report_techpack">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page tp-doc">
+                        <t t-call="techpack_modern.report_tp_style"/>
+                        <t t-call="techpack_modern.report_tp_head"/>
+
+                        <!-- cover -->
+                        <table class="tp-t">
+                            <tr>
+                                <td style="width: 38%;">
+                                    <table class="tp-info">
+                                        <tr><td class="l">Brand</td><td t-out="o.brand or '–'"/></tr>
+                                        <tr><td class="l">Department</td><td><span t-field="o.department"/></td></tr>
+                                        <tr><td class="l">Garment type</td><td t-out="o.garment_type_id.name or '–'"/></tr>
+                                        <tr><td class="l">Fabric type</td><td><span t-field="o.fabric_kind"/></td></tr>
+                                        <tr><td class="l">Fit</td><td><span t-field="o.fit"/></td></tr>
+                                        <tr><td class="l">Wash</td><td><span t-field="o.wash"/></td></tr>
+                                        <tr><td class="l">Composition</td><td t-out="o.composition or '–'"/></tr>
+                                        <tr><td class="l">Sizes</td><td t-out="', '.join([size[1] for size in o.spec_table()['sizes']]) or '–'"/></tr>
+                                        <tr><td class="l">Base size</td><td t-out="o.base_size_id.name or '–'"/></tr>
+                                        <tr><td class="l">Order qty</td><td t-out="('%s pcs' % o.order_qty) if o.order_qty else '–'"/></tr>
+                                        <tr><td class="l">Ex-factory</td><td><span t-field="o.ex_factory_date"/></td></tr>
+                                        <tr><td class="l">Merchandiser</td><td t-out="o.user_id.name or '–'"/></tr>
+                                        <tr><td class="l">Technologist</td><td t-out="o.technologist_id.name or '–'"/></tr>
+                                    </table>
+                                    <div t-if="o.description" style="margin-top: 6px;"><b>Description</b><br/><span t-field="o.description"/></div>
+                                    <div t-if="o.care_instructions" style="margin-top: 6px;"><b>Care</b><br/><span t-field="o.care_instructions"/></div>
+                                </td>
+                                <td style="width: 31%;" class="tp-img">
+                                    <div class="muted">FRONT</div>
+                                    <img t-if="o.image_front" t-att-src="image_data_uri(o.image_front)"/>
+                                </td>
+                                <td style="width: 31%;" class="tp-img">
+                                    <div class="muted">BACK</div>
+                                    <img t-if="o.image_back" t-att-src="image_data_uri(o.image_back)"/>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!-- spec sheet -->
+                        <t t-set="spec" t-value="o.spec_table()"/>
+                        <div class="tp-break"/>
+                        <t t-call="techpack_modern.report_tp_head"/>
+                        <h3>Spec Sheet · measurements in <t t-out="o.spec_unit"/></h3>
+                        <table class="tp-t">
+                            <thead>
+                                <tr>
+                                    <th style="width: 4%;">POM</th>
+                                    <th>Point of measure</th>
+                                    <th>How to measure</th>
+                                    <th class="num">Tol −</th>
+                                    <th class="num">Tol +</th>
+                                    <t t-foreach="spec['sizes']" t-as="size">
+                                        <th t-attf-class="c #{'base' if size[0] == spec['base'] else ''}" t-out="size[1]"/>
+                                    </t>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="spec['rows']" t-as="row">
+                                    <td t-attf-class="#{'key' if row.get('critical') else ''}" t-out="row.get('code') or ''"/>
+                                    <td t-attf-class="#{'key' if row.get('critical') else ''}" t-out="row.get('name') or ''"/>
+                                    <td class="muted" t-out="row.get('method') or ''"/>
+                                    <td class="num" t-out="'%g' % (row.get('tol_minus') or 0)"/>
+                                    <td class="num" t-out="'%g' % (row.get('tol_plus') or 0)"/>
+                                    <t t-foreach="row['cells']" t-as="cell">
+                                        <td t-attf-class="c #{'base' if spec['sizes'][cell_index][0] == spec['base'] else ''}"
+                                            t-out="('%g' % cell) if cell != '' else '–'"/>
+                                    </t>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div class="muted">Bold = key measurement. Highlighted = base (sample) size.</div>
+                        <div t-if="o.spec_note"><b>Notes:</b> <span t-field="o.spec_note"/></div>
+
+                        <!-- BOM -->
+                        <div class="tp-break"/>
+                        <t t-call="techpack_modern.report_tp_head"/>
+                        <h3>Fabric &amp; Trims</h3>
+                        <table class="tp-t">
+                            <thead>
+                                <tr>
+                                    <th>Type</th><th>Material</th><th>Placement</th><th>Composition</th><th>Construction / Spec</th>
+                                    <th class="num">GSM</th><th>Colour</th><th>Supplier</th><th class="num">Consumption</th><th>Approval</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="o.bom_ids" t-as="line">
+                                    <td><span t-field="line.category"/></td>
+                                    <td class="key" t-out="line.name or ''"/>
+                                    <td t-out="line.placement or ''"/>
+                                    <td t-out="line.composition or ''"/>
+                                    <td t-out="' · '.join([x for x in [line.construction, line.width, line.size_spec] if x]) or ''"/>
+                                    <td class="num" t-out="('%g' % line.gsm) if line.gsm else ''"/>
+                                    <td t-out="line.color or ''"/>
+                                    <td t-out="line.supplier_id.name or ''"/>
+                                    <td class="num" t-out="'%g %s %s' % (line.consumption, line.uom_id.name or '', '/ dz' if line.cons_basis == 'dozen' else '/ pc')"/>
+                                    <td><span t-field="line.approval_state"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <!-- colourways -->
+                        <h3 t-if="o.colorway_ids">Colourways &amp; Lab Dips</h3>
+                        <table class="tp-t" t-if="o.colorway_ids">
+                            <thead>
+                                <tr><th style="width: 4%;"/><th>Colour</th><th>Buyer code</th><th>Pantone</th><th>Trim colours</th><th class="num">Qty</th><th>Lab dip</th><th>Option</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="o.colorway_ids" t-as="color">
+                                    <td><span class="tp-swatch" t-attf-style="background: #{color.hex_color or '#ffffff'};"/></td>
+                                    <td class="key" t-out="color.name or ''"/>
+                                    <td t-out="color.code or ''"/>
+                                    <td t-out="color.pantone or ''"/>
+                                    <td t-out="color.trim_colors or ''"/>
+                                    <td class="num" t-out="('%s' % color.qty) if color.qty else ''"/>
+                                    <td><span t-field="color.lab_dip_state"/></td>
+                                    <td t-out="color.lab_dip_option or ''"/>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <!-- construction -->
+                        <div class="tp-break"/>
+                        <t t-call="techpack_modern.report_tp_head"/>
+                        <h3>Construction · total SMV <t t-out="'%.2f' % o.total_smv"/></h3>
+                        <table class="tp-t">
+                            <thead>
+                                <tr><th style="width: 4%;">#</th><th>Section</th><th>Operation</th><th>Machine</th><th>Seam / stitch</th><th class="num">SPI</th><th>Thread</th><th>Remarks</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="o.operation_ids" t-as="op">
+                                    <td t-out="'%s' % (op_index + 1)"/>
+                                    <td><span t-field="op.section"/></td>
+                                    <td class="key" t-out="op.name or ''"/>
+                                    <td t-out="op.machine_id.display_name or ''"/>
+                                    <td t-out="op.seam or ''"/>
+                                    <td class="num" t-out="('%g' % op.spi) if op.spi else ''"/>
+                                    <td t-out="op.thread or ''"/>
+                                    <td t-out="op.note or ''"/>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <!-- artwork -->
+                        <h3 t-if="o.artwork_ids">Artwork &amp; Embellishment</h3>
+                        <table class="tp-t" t-if="o.artwork_ids">
+                            <thead>
+                                <tr><th>Type</th><th>Artwork</th><th>Placement</th><th>Size</th><th>Colours / technique</th><th>Strike-off</th><th style="width: 18%;">Image</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="o.artwork_ids" t-as="art">
+                                    <td><span t-field="art.kind"/></td>
+                                    <td class="key" t-out="art.name or ''"/>
+                                    <td t-out="art.placement or ''"/>
+                                    <td t-out="art.size or ''"/>
+                                    <td t-out="art.colors or ''"/>
+                                    <td><span t-field="art.approval_state"/></td>
+                                    <td class="c"><img t-if="art.image" t-att-src="image_data_uri(art.image)" style="max-height: 90px; max-width: 100%;"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <!-- packing -->
+                        <h3>Labels &amp; Packing</h3>
+                        <table class="tp-t">
+                            <tr>
+                                <td style="width: 40%;">
+                                    <table class="tp-info">
+                                        <tr><td class="l">Folding</td><td><span t-field="o.fold_method"/></td></tr>
+                                        <tr><td class="l">Polybag</td><td t-out="o.polybag or '–'"/></tr>
+                                        <tr><td class="l">Pcs / polybag</td><td t-out="'%s' % o.pcs_per_polybag"/></tr>
+                                        <tr><td class="l">Pcs / carton</td><td t-out="('%s' % o.pcs_per_carton) if o.pcs_per_carton else '–'"/></tr>
+                                        <tr><td class="l">Carton size</td><td t-out="o.carton_size or '–'"/></tr>
+                                        <tr><td class="l">Assortment</td><td><span t-field="o.assortment"/></td></tr>
+                                    </table>
+                                </td>
+                                <td style="width: 30%;"><b>Shipping mark</b><br/><span t-field="o.carton_mark"/></td>
+                                <td style="width: 30%;"><b>Labels &amp; hangtags</b><br/><span t-field="o.label_note"/></td>
+                            </tr>
+                        </table>
+                        <div t-if="o.packing_note"><b>Packing instructions:</b> <span t-field="o.packing_note"/></div>
+                        <div t-if="o.revision_note" style="margin-top: 8px;"><b>Revision <t t-out="'%s' % o.revision"/>:</b> <span t-field="o.revision_note"/></div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- ===================================================================== cost sheet -->
+    <template id="report_cost_sheet">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <t t-set="cur" t-value="o.currency_id"/>
+                    <div class="page tp-doc">
+                        <t t-call="techpack_modern.report_tp_style"/>
+                        <t t-call="techpack_modern.report_tp_head"/>
+                        <h3>Materials (per dozen, wastage included)</h3>
+                        <table class="tp-t">
+                            <thead>
+                                <tr><th>Type</th><th>Material</th><th>Supplier</th><th class="num">Consumption</th><th class="num">Wastage %</th><th class="num">Qty / pc</th><th class="num">Unit price</th><th class="num">Cost / dz</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="o.bom_ids" t-as="line">
+                                    <td><span t-field="line.category"/></td>
+                                    <td t-out="line.name or ''"/>
+                                    <td t-out="line.supplier_id.name or ''"/>
+                                    <td class="num" t-out="'%g %s %s' % (line.consumption, line.uom_id.name or '', '/ dz' if line.cons_basis == 'dozen' else '/ pc')"/>
+                                    <td class="num" t-out="'%g' % line.wastage"/>
+                                    <td class="num" t-out="'%.4f' % line.qty_per_pc"/>
+                                    <td class="num" t-out="cur.format(line.unit_price)"/>
+                                    <td class="num" t-out="cur.format(line.cost_dozen)"/>
+                                </tr>
+                                <tr t-foreach="o.artwork_ids.filtered('cost_pc')" t-as="art">
+                                    <td><span t-field="art.kind"/></td>
+                                    <td t-out="art.name or ''"/>
+                                    <td t-out="art.supplier_id.name or ''"/>
+                                    <td class="num">1 / pc</td><td/><td/>
+                                    <td class="num" t-out="cur.format(art.cost_pc)"/>
+                                    <td class="num" t-out="cur.format(art.cost_pc * 12)"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <table class="tp-t" style="width: 55%;">
+                            <tr><td>Fabric</td><td class="num" t-out="cur.format(o.fabric_cost)"/></tr>
+                            <tr><td>Trims, thread, labels &amp; packing</td><td class="num" t-out="cur.format(o.trims_cost)"/></tr>
+                            <tr><td>Print &amp; embroidery</td><td class="num" t-out="cur.format(o.emb_cost)"/></tr>
+                            <tr><td>Wash</td><td class="num" t-out="cur.format(o.wash_cost)"/></tr>
+                            <tr><td>Testing &amp; inspection</td><td class="num" t-out="cur.format(o.test_cost)"/></tr>
+                            <tr><td>Freight &amp; courier</td><td class="num" t-out="cur.format(o.freight_cost)"/></tr>
+                            <tr><td>Other</td><td class="num" t-out="cur.format(o.other_cost)"/></tr>
+                            <tr><td>CM: <t t-out="'%.2f' % o.total_smv"/> SMV × <t t-out="'%g' % o.cpm"/> CPM × 12 ÷ <t t-out="'%g' % o.efficiency"/>% efficiency</td>
+                                <td class="num" t-out="cur.format(o.cm_cost)"/></tr>
+                            <tr class="tp-total"><td>Total cost / dz</td><td class="num" t-out="cur.format(o.total_cost)"/></tr>
+                            <tr><td>Commercial cost (<t t-out="'%g' % o.commercial_pct"/>%)</td><td class="num" t-out="cur.format(o.commercial_cost)"/></tr>
+                            <tr><td>Profit (<t t-out="'%g' % o.margin_pct"/>%)</td><td class="num" t-out="cur.format(o.profit)"/></tr>
+                            <tr class="tp-total"><td>FOB / dz</td><td class="num" t-out="cur.format(o.fob_dozen)"/></tr>
+                            <tr class="tp-total"><td>FOB / pc</td><td class="num" t-out="cur.format(o.fob_pc)"/></tr>
+                            <tr t-if="o.target_fob"><td>Buyer target / pc</td><td class="num" t-out="cur.format(o.target_fob)"/></tr>
+                            <tr t-if="o.target_fob"><td>Difference / pc</td><td class="num" t-out="cur.format(o.fob_gap)"/></tr>
+                            <tr t-if="o.order_qty"><td>Order value (<t t-out="'%s' % o.order_qty"/> pcs)</td><td class="num" t-out="cur.format(o.order_value)"/></tr>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

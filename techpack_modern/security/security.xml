@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record model="res.groups.privilege" id="privilege_techpack">
+        <field name="name">Tech Pack</field>
+        <field name="category_id" ref="base.module_category_supply_chain"/>
+    </record>
+    <!-- merchandisers, technologists, sample room: tech packs, samples, approvals -->
+    <record id="group_techpack_user" model="res.groups">
+        <field name="name">User</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="privilege_techpack"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+    <!-- merchandising managers: libraries (garment types, POM, operations, sizes, machines) -->
+    <record id="group_techpack_manager" model="res.groups">
+        <field name="name">Administrator</field>
+        <field name="sequence">20</field>
+        <field name="privilege_id" ref="privilege_techpack"/>
+        <field name="implied_ids" eval="[(4, ref('group_techpack_user'))]"/>
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+    </record>
+
+    <record id="rule_tp_techpack_company" model="ir.rule">
+        <field name="name">Tech pack: multi-company</field>
+        <field name="model_id" ref="model_tp_techpack"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_tp_sample_company" model="ir.rule">
+        <field name="name">Sample: multi-company</field>
+        <field name="model_id" ref="model_tp_sample"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>

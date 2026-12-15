@@ -22,12 +22,13 @@ class PurchaseOrder(models.Model):
             'form': ref('purchase.purchase_order_form'),
         }
         ids = {
-            # RFQs: Odoo's own RFQ list; the page's summary tiles replace Odoo's KPI dashboard
-            'rfq_list': ref('purchase.purchase_order_tree'),
+            # RFQs: Odoo's own RFQ list, arranged for the page (views/purchase_order_views.xml);
+            # the page's summary tiles replace Odoo's KPI dashboard
+            'rfq_list': ref('purchase_modern.purchase_order_rfq_list_modern') or ref('purchase.purchase_order_tree'),
             'rfq_search': ref('purchase.view_purchase_order_filter'),
-            'order_list': ref('purchase.purchase_order_view_tree'),
+            'order_list': ref('purchase_modern.purchase_order_list_modern') or ref('purchase.purchase_order_view_tree'),
             'order_search': ref('purchase.purchase_order_view_search'),
-            'bill_list': ref('purchase.purchase_order_view_tree'),
+            'bill_list': ref('purchase_modern.purchase_order_list_modern') or ref('purchase.purchase_order_view_tree'),
             'bill_search': ref('purchase.view_purchase_order_filter'),
             'product_list': ref('account.product_template_list_view_purchasable_inherit') or ref('product.product_template_tree_view'),
             'product_kanban': ref('product.product_template_kanban_view'),

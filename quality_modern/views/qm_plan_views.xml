@@ -1,0 +1,429 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ================================================================ Buyer standards -->
+    <record id="qm_standard_view_list" model="ir.ui.view">
+        <field name="name">qm.standard.list</field>
+        <field name="model">qm.standard</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="partner_id" widget="many2one_avatar"/>
+                <field name="aql_level" string="Level"/>
+                <field name="aql_major"/>
+                <field name="aql_minor"/>
+                <field name="fabric_points" optional="show"/>
+                <field name="target_dhu_endline" optional="show"/>
+                <field name="plan_count" string="Plans"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="qm_standard_view_form" model="ir.ui.view">
+        <field name="name">qm.standard.form</field>
+        <field name="model">qm.standard</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_load_checklists" type="object" string="Add Library Checklists"
+                            help="Adds the checklist items of the library that are not here yet."/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_plans" type="object" class="oe_stat_button" icon="fa-file-text-o">
+                            <field name="plan_count" widget="statinfo" string="Quality Plans"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Buyer A — Quality Manual 2026"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="partner_id" widget="many2one_avatar"/>
+                        </group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="AQL &amp; Targets" name="targets">
+                            <group>
+                                <group string="Final Inspection (AQL · ISO 2859-1)">
+                                    <field name="aql_level"/>
+                                    <field name="aql_critical"/>
+                                    <field name="aql_major"/>
+                                    <field name="aql_minor"/>
+                                    <field name="measure_as_major"/>
+                                </group>
+                                <group string="Incoming Fabric &amp; Trims">
+                                    <field name="incoming_level"/>
+                                    <field name="incoming_aql"/>
+                                    <field name="fabric_points"/>
+                                    <field name="cutting_max_pct"/>
+                                </group>
+                                <group string="Sewing &amp; Finishing (DHU)">
+                                    <field name="target_dhu_inline"/>
+                                    <field name="target_dhu_endline"/>
+                                    <field name="target_dhu_finishing"/>
+                                </group>
+                                <group string="Traffic Light (Inline)">
+                                    <field name="tls_sample"/>
+                                    <field name="tls_yellow"/>
+                                    <field name="tls_red"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Measurement Chart" name="measurements">
+                            <field name="measure_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="pom"/>
+                                    <field name="size"/>
+                                    <field name="spec"/>
+                                    <field name="tol_minus"/>
+                                    <field name="tol_plus"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Testing Requirements" name="tests">
+                            <field name="test_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="method_id"/>
+                                    <field name="method_stage"/>
+                                    <field name="standard" optional="show"/>
+                                    <field name="result_type" column_invisible="True"/>
+                                    <field name="min_value" invisible="result_type == 'pass_fail'"/>
+                                    <field name="max_value" invisible="result_type != 'value'"/>
+                                    <field name="unit"/>
+                                    <field name="note" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Defect Criteria" name="defects">
+                            <field name="defect_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="defect_id"/>
+                                    <field name="area"/>
+                                    <field name="default_severity" optional="show"/>
+                                    <field name="severity" widget="badge" decoration-danger="severity == 'critical'"
+                                           decoration-warning="severity == 'major'" decoration-info="severity == 'minor'"/>
+                                    <field name="note" optional="hide"/>
+                                </list>
+                            </field>
+                            <p class="text-muted small mt-2">Defects not listed keep the severity of the defect library.</p>
+                        </page>
+                        <page string="Checklists" name="checklists">
+                            <field name="check_ids">
+                                <list editable="bottom" default_group_by="stage">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="stage"/>
+                                    <field name="name"/>
+                                    <field name="critical" widget="boolean_toggle"/>
+                                    <field name="instructions" optional="show"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Packing" name="packing">
+                            <group>
+                                <group>
+                                    <field name="assortment"/>
+                                    <field name="pcs_per_carton"/>
+                                </group>
+                                <group>
+                                    <field name="carton_mark" placeholder="Main mark: buyer, PO, style, colour, size ratio, carton no. of total&#10;Side mark: gross / net weight, dimensions, made in…"/>
+                                </group>
+                            </group>
+                            <field name="packing_note" placeholder="Folding, polybag, hangers, tissue, stickers…"/>
+                        </page>
+                        <page string="Buyer Manual" name="manual">
+                            <field name="note" placeholder="Key points of the buyer's quality manual…"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="qm_standard_view_search" model="ir.ui.view">
+        <field name="name">qm.standard.search</field>
+        <field name="model">qm.standard</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_qm_standard" model="ir.actions.act_window">
+        <field name="name">Buyer Standards</field>
+        <field name="res_model">qm.standard</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add your buyers' quality standards</p>
+            <p>AQL, defect criteria, measurement tolerances, tests, checklists and packing rules from each
+               buyer's quality manual. Every new quality plan of that buyer starts from it.</p>
+        </field>
+    </record>
+
+    <!-- ================================================================ Quality plans -->
+    <record id="qm_plan_view_list" model="ir.ui.view">
+        <field name="name">qm.plan.list</field>
+        <field name="model">qm.plan</field>
+        <field name="arch" type="xml">
+            <list sample="1" decoration-muted="state == 'cancel'">
+                <field name="name" decoration-bf="1"/>
+                <field name="partner_id" widget="many2one_avatar"/>
+                <field name="style_ref"/>
+                <field name="buyer_po" optional="show"/>
+                <field name="sale_order_id" optional="hide"/>
+                <field name="product_id" optional="hide"/>
+                <field name="order_qty" sum="Total" optional="show"/>
+                <field name="ship_date" widget="remaining_days" invisible="state in ('done', 'cancel')"/>
+                <field name="current_stage" widget="badge" decoration-info="1" invisible="state in ('done', 'cancel')"/>
+                <field name="progress" widget="progressbar" optional="show"/>
+                <field name="has_failure" column_invisible="True"/>
+                <field name="shipment_status" widget="badge" optional="show"
+                       decoration-success="shipment_status == 'cleared'" decoration-danger="has_failure"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="state" widget="badge" decoration-info="state == 'running'" decoration-success="state in ('approved', 'done')"
+                       decoration-muted="state in ('draft', 'cancel')"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="qm_plan_view_kanban" model="ir.ui.view">
+        <field name="name">qm.plan.kanban</field>
+        <field name="model">qm.plan</field>
+        <field name="arch" type="xml">
+            <kanban sample="1" class="o_qm_plan_kanban">
+                <field name="has_failure"/>
+                <field name="state"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <div class="min-w-0">
+                                <field name="style_ref" class="fw-bold"/>
+                                <div class="text-muted small"><field name="name"/> · <field name="partner_id"/></div>
+                            </div>
+                            <field name="state" widget="label_selection"
+                                   options="{'classes': {'draft': 'default', 'approved': 'success', 'running': 'info', 'done': 'success', 'cancel': 'default'}}"/>
+                        </div>
+                        <field name="progress" widget="progressbar" class="mt-2"/>
+                        <div class="d-flex justify-content-between align-items-center mt-1 small">
+                            <span t-if="record.state.raw_value != 'done'">Next: <field name="current_stage"/></span>
+                            <span t-if="record.has_failure.raw_value" class="text-danger fw-bold"><i class="fa fa-exclamation-triangle"/> Failing stage</span>
+                            <field name="ship_date" widget="remaining_days"/>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+    <record id="qm_plan_view_form" model="ir.ui.view">
+        <field name="name">qm.plan.form</field>
+        <field name="model">qm.plan</field>
+        <field name="arch" type="xml">
+            <form class="o_qm_plan_form">
+                <header>
+                    <button name="action_approve" type="object" string="Approve Plan" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_done" type="object" string="Mark Shipped" invisible="state not in ('approved', 'running')"/>
+                    <button name="action_reload_standard" type="object" string="Reload Standard"
+                            invisible="state not in ('draft', 'approved') or not standard_id"
+                            confirm="Replace the plan's requirements with the buyer standard's?"/>
+                    <button name="action_draft" type="object" string="Back to Draft" invisible="state not in ('approved', 'cancel')"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state in ('done', 'cancel')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,approved,running,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_inspections" type="object" class="oe_stat_button" icon="fa-search">
+                            <field name="inspection_count" widget="statinfo" string="Inspections"/>
+                        </button>
+                        <button name="action_view_alerts" type="object" class="oe_stat_button" icon="fa-bell"
+                                invisible="not alert_count">
+                            <field name="alert_count" widget="statinfo" string="Open Alerts"/>
+                        </button>
+                        <button name="action_view_productions" type="object" class="oe_stat_button" icon="fa-industry"
+                                invisible="not production_count">
+                            <field name="production_count" widget="statinfo" string="Manufacturing"/>
+                        </button>
+                        <button name="action_view_sale_order" type="object" class="oe_stat_button" icon="fa-dollar"
+                                invisible="not sale_order_id">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Sales Order</span>
+                            </div>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Cleared to ship" bg_color="text-bg-success"
+                            invisible="shipment_status != 'cleared' or state in ('done', 'cancel')"/>
+                    <widget name="web_ribbon" title="Shipped" bg_color="text-bg-info" invisible="state != 'done'"/>
+                    <field name="has_failure" invisible="1"/>
+                    <field name="shipment_status" invisible="1"/>
+                    <div class="oe_title">
+                        <span class="text-muted"><field name="name" readonly="1"/></span>
+                        <h1><field name="style_ref" placeholder="Style No." readonly="state in ('done', 'cancel')"/></h1>
+                    </div>
+                    <field name="flow_data" widget="qm_flow" nolabel="1" class="o_qm_flow_field"/>
+                    <group>
+                        <group string="Order">
+                            <field name="partner_id" widget="many2one_avatar" readonly="state in ('done', 'cancel')"/>
+                            <field name="sale_order_id" readonly="state in ('done', 'cancel')"
+                                   domain="[('partner_id', 'child_of', partner_id)]"/>
+                            <field name="buyer_po" readonly="state in ('done', 'cancel')"/>
+                            <field name="product_id" readonly="state in ('done', 'cancel')"/>
+                            <field name="order_qty" readonly="state in ('done', 'cancel')"/>
+                            <field name="ship_date" readonly="state in ('done', 'cancel')"/>
+                        </group>
+                        <group string="Quality">
+                            <field name="standard_id" readonly="state in ('done', 'cancel')"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="colors" readonly="state in ('done', 'cancel')"/>
+                            <field name="sizes" readonly="state in ('done', 'cancel')"/>
+                            <field name="block_shipment" readonly="state in ('done', 'cancel')"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="AQL &amp; Targets" name="targets">
+                            <group>
+                                <group string="Final Inspection (AQL · ISO 2859-1)">
+                                    <field name="aql_level" readonly="state in ('done', 'cancel')"/>
+                                    <field name="aql_critical" readonly="state in ('done', 'cancel')"/>
+                                    <field name="aql_major" readonly="state in ('done', 'cancel')"/>
+                                    <field name="aql_minor" readonly="state in ('done', 'cancel')"/>
+                                    <field name="measure_as_major" readonly="state in ('done', 'cancel')"/>
+                                </group>
+                                <group string="Incoming Fabric &amp; Trims">
+                                    <field name="incoming_level" readonly="state in ('done', 'cancel')"/>
+                                    <field name="incoming_aql" readonly="state in ('done', 'cancel')"/>
+                                    <field name="fabric_points" readonly="state in ('done', 'cancel')"/>
+                                    <field name="cutting_max_pct" readonly="state in ('done', 'cancel')"/>
+                                </group>
+                                <group string="Sewing &amp; Finishing (DHU)">
+                                    <field name="target_dhu_inline" readonly="state in ('done', 'cancel')"/>
+                                    <field name="target_dhu_endline" readonly="state in ('done', 'cancel')"/>
+                                    <field name="target_dhu_finishing" readonly="state in ('done', 'cancel')"/>
+                                </group>
+                                <group string="Traffic Light (Inline)">
+                                    <field name="tls_sample" readonly="state in ('done', 'cancel')"/>
+                                    <field name="tls_yellow" readonly="state in ('done', 'cancel')"/>
+                                    <field name="tls_red" readonly="state in ('done', 'cancel')"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Measurement Chart" name="measurements">
+                            <field name="measure_ids" readonly="state in ('done', 'cancel')">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="pom"/>
+                                    <field name="size"/>
+                                    <field name="spec"/>
+                                    <field name="tol_minus"/>
+                                    <field name="tol_plus"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Testing Requirements" name="tests">
+                            <field name="test_ids" readonly="state in ('done', 'cancel')">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="method_id"/>
+                                    <field name="method_stage"/>
+                                    <field name="standard" optional="show"/>
+                                    <field name="result_type" column_invisible="True"/>
+                                    <field name="min_value" invisible="result_type == 'pass_fail'"/>
+                                    <field name="max_value" invisible="result_type != 'value'"/>
+                                    <field name="unit"/>
+                                    <field name="note" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Defect Criteria" name="defects">
+                            <field name="defect_ids" readonly="state in ('done', 'cancel')">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="defect_id"/>
+                                    <field name="area"/>
+                                    <field name="default_severity" optional="show"/>
+                                    <field name="severity" widget="badge" decoration-danger="severity == 'critical'"
+                                           decoration-warning="severity == 'major'" decoration-info="severity == 'minor'"/>
+                                    <field name="note" optional="hide"/>
+                                </list>
+                            </field>
+                            <p class="text-muted small mt-2">Defects not listed keep the severity of the defect library.</p>
+                        </page>
+                        <page string="Checklists" name="checklists">
+                            <field name="check_ids" readonly="state in ('done', 'cancel')">
+                                <list editable="bottom" default_group_by="stage">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="stage"/>
+                                    <field name="name"/>
+                                    <field name="critical" widget="boolean_toggle"/>
+                                    <field name="instructions" optional="show"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Packing" name="packing">
+                            <group>
+                                <group>
+                                    <field name="assortment" readonly="state in ('done', 'cancel')"/>
+                                    <field name="pcs_per_carton" readonly="state in ('done', 'cancel')"/>
+                                </group>
+                                <group>
+                                    <field name="carton_mark" readonly="state in ('done', 'cancel')" placeholder="Main mark: buyer, PO, style, colour, size ratio, carton no. of total&#10;Side mark: gross / net weight, dimensions, made in…"/>
+                                </group>
+                            </group>
+                            <field name="packing_note" readonly="state in ('done', 'cancel')" placeholder="Folding, polybag, hangers, tissue, stickers…"/>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note" placeholder="Approved samples, special instructions, buyer comments…"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="qm_plan_view_search" model="ir.ui.view">
+        <field name="name">qm.plan.search</field>
+        <field name="model">qm.plan</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" string="Plan / Style / PO"
+                       filter_domain="['|', '|', ('name', 'ilike', self), ('style_ref', 'ilike', self), ('buyer_po', 'ilike', self)]"/>
+                <field name="partner_id"/>
+                <field name="sale_order_id"/>
+                <field name="product_id"/>
+                <field name="user_id"/>
+                <filter name="draft" string="To Approve" domain="[('state', '=', 'draft')]"/>
+                <filter name="running" string="In Production" domain="[('state', 'in', ('approved', 'running'))]"/>
+                <filter name="done" string="Shipped" domain="[('state', '=', 'done')]"/>
+                <separator/>
+                <filter name="risk" string="Failing Stage" domain="[('has_failure', '=', True)]"/>
+                <filter name="cleared" string="Cleared to Ship" domain="[('shipment_status', '=', 'cleared')]"/>
+                <filter name="mine" string="My Plans" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="ship_date" string="Ship Date" date="ship_date"/>
+                <filter name="group_partner" string="Buyer" context="{'group_by': 'partner_id'}"/>
+                <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                <filter name="group_stage" string="Next Step" context="{'group_by': 'current_stage'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_qm_plan_window" model="ir.actions.act_window">
+        <field name="name">Quality Plans</field>
+        <field name="res_model">qm.plan</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No quality plan yet</p>
+            <p>One plan per order or style: the buyer's AQL, measurements, tests and checklists, and every
+               inspection from incoming fabric to the shipment.</p>
+        </field>
+    </record>
+</odoo>

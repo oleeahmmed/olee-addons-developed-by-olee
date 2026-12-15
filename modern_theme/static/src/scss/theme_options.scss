@@ -9,8 +9,8 @@ html[data-mt-theme][data-mt-font="nunito"] { --mt-font-family: "Nunito", "Hind S
 html[data-mt-theme][data-mt-font="roboto"] { --mt-font-family: "Roboto", "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif; }
 
 // ---------------------------------------------------------------- sidebar width
-html[data-mt-sidebar-style="classic"][data-mt-sidebar-width="compact"] { --mt-sb-w: 14.5rem; }
-html[data-mt-sidebar-style="classic"][data-mt-sidebar-width="wide"] { --mt-sb-w: 18rem; }
+html[data-mt-sidebar-style="classic"][data-mt-sidebar-width="compact"] { --mt-sb-w: 12.75rem; }
+html[data-mt-sidebar-style="classic"][data-mt-sidebar-width="wide"] { --mt-sb-w: 16rem; }
 
 // ---------------------------------------------------------------- apps list hidden
 // (the home screen, with no app open, still lists the apps)
@@ -57,7 +57,7 @@ html[data-mt-sb-menus="sections"] .o_mt_sidebar[data-style="classic"] {
     }
     .mt-sc-section:not(.is-open) > .mt-sc-section-head .mt-sc-chevron { transform: none; }
 
-    .mt-sc-section .mt-sc-btn { height: 2.25rem; }
+    .mt-sc-section .mt-sc-btn { height: 1.875rem; }
     .mt-sc-section .mt-sc-icon { opacity: 0.85; }
     .mt-sc-section .mt-sc-btn[data-active="true"] { font-weight: 600; .mt-sc-icon { opacity: 1; } }
 }

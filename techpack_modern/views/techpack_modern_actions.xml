@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Modern pages (modern_theme app kit): header + summary tiles over Odoo's own views -->
+    <record id="action_techpacks" model="ir.actions.client">
+        <field name="name">Tech Packs</field>
+        <field name="tag">techpack_modern.techpacks</field>
+        <field name="path">techpacks</field>
+    </record>
+    <record id="action_samples" model="ir.actions.client">
+        <field name="name">Samples</field>
+        <field name="tag">techpack_modern.samples</field>
+        <field name="path">techpack-samples</field>
+    </record>
+</odoo>

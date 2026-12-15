@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="quality_modern.FlowField">
+        <section class="qm-flow" aria-label="Quality flow">
+            <header class="qm-flow-head">
+                <div>
+                    <h3>Order to shipment</h3>
+                    <p><t t-esc="passedCount"/> of <t t-esc="steps.length"/> steps passed</p>
+                </div>
+                <ul class="qm-flow-legend" aria-hidden="true">
+                    <li class="is-pass">Passed</li>
+                    <li class="is-progress">In progress</li>
+                    <li class="is-fail">Failed</li>
+                    <li class="is-todo">Not started</li>
+                </ul>
+            </header>
+            <ol class="qm-flow-steps">
+                <li t-foreach="steps" t-as="step" t-key="step.key"
+                    t-attf-class="qm-flow-step is-{{ step.status }}" t-att-title="step.label">
+                    <button type="button" class="qm-flow-card" t-on-click="() => this.open(step)"
+                            t-att-disabled="step.key === 'plan'">
+                        <span class="qm-flow-top">
+                            <span class="qm-flow-num">
+                                <i t-if="step.status === 'pass'" class="fa fa-check" aria-hidden="true"/>
+                                <i t-elif="step.status === 'fail'" class="fa fa-times" aria-hidden="true"/>
+                                <t t-else="" t-esc="step.step"/>
+                            </span>
+                            <i t-attf-class="fa {{ step.icon }} qm-flow-icon" aria-hidden="true"/>
+                        </span>
+                        <strong class="qm-flow-label" t-esc="step.short"/>
+                        <span class="qm-flow-status" t-esc="statusLabel(step.status)"/>
+                        <span t-foreach="step.facts" t-as="fact" t-key="fact_index" class="qm-flow-fact" t-esc="fact"/>
+                    </button>
+                    <button t-if="step.key !== 'plan' and !closed" type="button" class="qm-flow-add"
+                            t-on-click="() => this.create(step)" t-att-aria-label="'New: ' + step.short" title="New inspection">
+                        <i class="fa fa-plus" aria-hidden="true"/>
+                    </button>
+                </li>
+            </ol>
+        </section>
+    </t>
+</templates>

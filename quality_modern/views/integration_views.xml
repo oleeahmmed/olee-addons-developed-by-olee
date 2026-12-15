@@ -1,23 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Transfers: smart buttons only, Odoo's form is otherwise untouched -->
+    <!-- Sales orders: the order's quality plan (step 1) -->
+    <record id="view_order_form_quality" model="ir.ui.view">
+        <field name="name">sale.order.form.quality</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_qm_plan" type="object" class="oe_stat_button" icon="fa-shield"
+                        groups="quality_modern.group_quality_user" invisible="state == 'cancel'">
+                    <div class="o_stat_info">
+                        <span class="o_stat_value" invisible="not qm_plan_count"><field name="qm_plan_count"/></span>
+                        <span class="o_stat_text" invisible="not qm_plan_count">Quality Plan</span>
+                        <span class="o_stat_text" invisible="qm_plan_count">Plan Quality</span>
+                    </div>
+                </button>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Transfers: inspect a receipt (incoming, fabric) or a delivery (final AQL, packing) -->
     <record id="view_picking_form_quality" model="ir.ui.view">
         <field name="name">stock.picking.form.quality</field>
         <field name="model">stock.picking</field>
         <field name="inherit_id" ref="stock.view_picking_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_qm_new_inspection" type="object" string="Inspect Fabric &amp; Trims"
+                        context="{'qm_stage': 'incoming'}" groups="quality_modern.group_quality_user"
+                        invisible="picking_type_code != 'incoming' or state in ('draft', 'cancel')"/>
+                <button name="action_qm_new_inspection" type="object" string="Fabric 4-Point"
+                        context="{'qm_stage': 'fabric'}" groups="quality_modern.group_quality_user"
+                        invisible="picking_type_code != 'incoming' or state in ('draft', 'cancel')"/>
+                <button name="action_qm_new_inspection" type="object" string="Final AQL"
+                        context="{'qm_stage': 'final'}" groups="quality_modern.group_quality_user"
+                        invisible="picking_type_code != 'outgoing' or state in ('draft', 'done', 'cancel')"/>
+                <button name="action_qm_new_inspection" type="object" string="Packing Check"
+                        context="{'qm_stage': 'packing'}" groups="quality_modern.group_quality_user"
+                        invisible="picking_type_code != 'outgoing' or state in ('draft', 'done', 'cancel')"/>
+            </xpath>
             <xpath expr="//div[@name='button_box']" position="inside">
-                <button name="action_qm_checks" type="object" class="oe_stat_button" icon="fa-check-square-o"
-                        groups="quality_modern.group_quality_user" invisible="not qm_check_count">
-                    <div class="o_stat_info">
-                        <span class="o_stat_value"><field name="qm_check_count"/></span>
-                        <span class="o_stat_text">Quality Checks</span>
-                    </div>
-                    <field name="qm_check_todo" invisible="1"/>
-                </button>
                 <button name="action_qm_inspections" type="object" class="oe_stat_button" icon="fa-search"
-                        groups="quality_modern.group_quality_user">
-                    <field name="qm_inspection_count" widget="statinfo" string="Inspections"/>
+                        groups="quality_modern.group_quality_user" invisible="not qm_inspection_count">
+                    <div class="o_stat_info">
+                        <span class="o_stat_value"><field name="qm_inspection_count"/></span>
+                        <span class="o_stat_text">Inspections</span>
+                    </div>
+                    <field name="qm_result" invisible="1"/>
                 </button>
                 <button name="action_qm_alerts" type="object" class="oe_stat_button" icon="fa-bell"
                         groups="quality_modern.group_quality_user" invisible="not qm_alert_count">
@@ -27,21 +56,13 @@
         </field>
     </record>
 
-    <!-- Manufacturing orders -->
+    <!-- Manufacturing orders: the plan, and cutting / inline / end-line / finishing inspections -->
     <record id="mrp_production_form_quality" model="ir.ui.view">
         <field name="name">mrp.production.form.quality</field>
         <field name="model">mrp.production</field>
         <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
         <field name="arch" type="xml">
             <xpath expr="//div[@name='button_box']" position="inside">
-                <button name="action_qm_checks" type="object" class="oe_stat_button" icon="fa-check-square-o"
-                        groups="quality_modern.group_quality_user" invisible="not qm_check_count">
-                    <div class="o_stat_info">
-                        <span class="o_stat_value"><field name="qm_check_count"/></span>
-                        <span class="o_stat_text">Quality Checks</span>
-                    </div>
-                    <field name="qm_check_todo" invisible="1"/>
-                </button>
                 <button name="action_qm_inspections" type="object" class="oe_stat_button" icon="fa-search"
                         groups="quality_modern.group_quality_user">
                     <field name="qm_inspection_count" widget="statinfo" string="Inspections"/>
@@ -51,20 +72,9 @@
                     <field name="qm_alert_count" widget="statinfo" string="Quality Alerts"/>
                 </button>
             </xpath>
-        </field>
-    </record>
-
-    <!-- Products -->
-    <record id="product_template_form_quality" model="ir.ui.view">
-        <field name="name">product.template.form.quality</field>
-        <field name="model">product.template</field>
-        <field name="inherit_id" ref="product.product_template_form_view"/>
-        <field name="arch" type="xml">
-            <xpath expr="//div[@name='button_box']" position="inside">
-                <button name="action_qm_alerts" type="object" class="oe_stat_button" icon="fa-bell"
-                        groups="quality_modern.group_quality_user" invisible="not qm_alert_count">
-                    <field name="qm_alert_count" widget="statinfo" string="Quality Alerts"/>
-                </button>
+            <xpath expr="//field[@name='user_id']" position="after">
+                <field name="qm_plan_id" groups="quality_modern.group_quality_user"
+                       readonly="state in ('done', 'cancel')"/>
             </xpath>
         </field>
     </record>

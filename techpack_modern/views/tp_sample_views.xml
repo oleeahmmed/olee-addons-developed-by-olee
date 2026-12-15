@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="tp_sample_view_list" model="ir.ui.view">
+        <field name="name">tp.sample.list</field>
+        <field name="model">tp.sample</field>
+        <field name="arch" type="xml">
+            <list string="Samples" sample="1">
+                <field name="image_128" widget="image" options="{'size': [32, 32]}" string=" " optional="show"/>
+                <field name="name" optional="hide"/>
+                <field name="techpack_id"/>
+                <field name="partner_id" optional="show"/>
+                <field name="sample_type"/>
+                <field name="round_no" string="Round" optional="show"/>
+                <field name="size_id" optional="show"/>
+                <field name="colorway_id" optional="show"/>
+                <field name="qty" optional="hide"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="due_date" decoration-danger="overdue"/>
+                <field name="overdue" column_invisible="1"/>
+                <field name="sent_date" optional="show"/>
+                <field name="courier" optional="hide"/>
+                <field name="awb_no" optional="hide"/>
+                <field name="comment_date" optional="hide"/>
+                <field name="state" widget="badge"
+                       decoration-success="state in ('approved', 'approved_comments')"
+                       decoration-danger="state == 'rejected'" decoration-warning="state == 'sent'"
+                       decoration-info="state in ('plan', 'making')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="tp_sample_view_kanban" model="ir.ui.view">
+        <field name="name">tp.sample.kanban</field>
+        <field name="model">tp.sample</field>
+        <field name="arch" type="xml">
+            <kanban sample="1" default_group_by="state" quick_create="false">
+                <field name="state"/>
+                <field name="overdue"/>
+                <templates>
+                    <t t-name="card" class="flex-row">
+                        <aside class="me-2"><field name="image_128" widget="image" options="{'size': [56, 56]}"/></aside>
+                        <main>
+                            <field name="techpack_id" class="fw-bold"/>
+                            <div class="small"><field name="sample_type"/> · round <field name="round_no"/></div>
+                            <div class="small text-muted"><field name="partner_id"/></div>
+                            <div t-attf-class="small #{record.overdue.raw_value ? 'text-danger fw-bold' : 'text-muted'}">
+                                Due <field name="due_date"/>
+                            </div>
+                            <footer>
+                                <field name="size_id" class="small"/>
+                                <field name="user_id" widget="many2one_avatar_user" class="ms-auto"/>
+                            </footer>
+                        </main>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="tp_sample_view_form" model="ir.ui.view">
+        <field name="name">tp.sample.form</field>
+        <field name="model">tp.sample</field>
+        <field name="arch" type="xml">
+            <form string="Sample" class="o_tp_form o_tp_sample_form">
+                <header>
+                    <button name="action_making" type="object" string="Start Making" invisible="state != 'plan'"/>
+                    <button name="action_sent" type="object" string="Sent to Buyer" class="btn-primary"
+                            invisible="state not in ('plan', 'making')"/>
+                    <button name="action_approve" type="object" string="Approved" class="btn-primary" invisible="state != 'sent'"/>
+                    <button name="action_approve_comments" type="object" string="Approved with Comments" invisible="state != 'sent'"/>
+                    <button name="action_reject" type="object" string="Rejected" invisible="state != 'sent'"/>
+                    <button name="action_resubmit" type="object" string="Resubmit (Next Round)"
+                            invisible="state not in ('rejected', 'approved_comments')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="plan,making,sent,approved"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_techpack" type="object" class="oe_stat_button" icon="fa-file-text-o">
+                            <div class="o_stat_info"><span class="o_stat_text">Tech Pack</span></div>
+                        </button>
+                    </div>
+                    <widget name="tp_sample_hero"/>
+
+                    <div class="o_tp_details">
+                        <group col="3">
+                            <group string="Sample">
+                                <field name="sample_type"/>
+                                <field name="techpack_id"/>
+                                <field name="partner_id"/>
+                                <field name="size_ids" invisible="1"/>
+                                <field name="size_id" options="{'no_create': True}" domain="[('id', 'in', size_ids)]"/>
+                                <field name="colorway_id" options="{'no_create': True}"/>
+                                <field name="qty"/>
+                                <field name="user_id"/>
+                            </group>
+                            <group string="Dates &amp; Courier">
+                                <field name="request_date"/>
+                                <field name="due_date"/>
+                                <field name="sent_date"/>
+                                <field name="courier"/>
+                                <field name="awb_no"/>
+                                <field name="comment_date"/>
+                            </group>
+                            <group string="Photo">
+                                <field name="image" widget="image" nolabel="1" colspan="2" class="o_tp_sample_photo"/>
+                            </group>
+                        </group>
+                    </div>
+
+                    <div class="o_tp_notes">
+                        <div class="o_tp_note">
+                            <div class="o_tp_note_head"><i class="fa fa-comments-o"/> Buyer comments</div>
+                            <field name="buyer_comments" nolabel="1" placeholder="Comments from the buyer's fit / sample review…"/>
+                        </div>
+                        <div class="o_tp_note">
+                            <div class="o_tp_note_head"><i class="fa fa-wrench"/> Corrective action</div>
+                            <field name="action_taken" nolabel="1" placeholder="What the factory changes for the next round…"/>
+                        </div>
+                    </div>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="tp_sample_view_search" model="ir.ui.view">
+        <field name="name">tp.sample.search</field>
+        <field name="model">tp.sample</field>
+        <field name="arch" type="xml">
+            <search string="Samples">
+                <field name="techpack_id"/>
+                <field name="style_no"/>
+                <field name="partner_id"/>
+                <field name="awb_no"/>
+                <filter name="mine" string="My Samples" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="open" string="To Make" domain="[('state', 'in', ('plan', 'making'))]"/>
+                <filter name="sent" string="Awaiting Comments" domain="[('state', '=', 'sent')]"/>
+                <filter name="overdue" string="Overdue" domain="[('overdue', '=', True)]"/>
+                <filter name="approved" string="Approved" domain="[('state', 'in', ('approved', 'approved_comments'))]"/>
+                <filter name="rejected" string="Rejected" domain="[('state', '=', 'rejected')]"/>
+                <group>
+                    <filter name="group_type" string="Sample Type" context="{'group_by': 'sample_type'}"/>
+                    <filter name="group_partner" string="Buyer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_tp_sample_window" model="ir.actions.act_window">
+        <field name="name">Samples</field>
+        <field name="res_model">tp.sample</field>
+        <field name="view_mode">list,kanban,form</field>
+    </record>
+</odoo>

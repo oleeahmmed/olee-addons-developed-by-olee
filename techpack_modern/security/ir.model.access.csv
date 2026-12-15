@@ -1,0 +1,27 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_tp_season_user,tp_season user,model_tp_season,group_techpack_user,1,0,0,0
+access_tp_season_manager,tp_season manager,model_tp_season,group_techpack_manager,1,1,1,1
+access_tp_size_range_user,tp_size_range user,model_tp_size_range,group_techpack_user,1,0,0,0
+access_tp_size_range_manager,tp_size_range manager,model_tp_size_range,group_techpack_manager,1,1,1,1
+access_tp_size_user,tp_size user,model_tp_size,group_techpack_user,1,0,0,0
+access_tp_size_manager,tp_size manager,model_tp_size,group_techpack_manager,1,1,1,1
+access_tp_machine_type_user,tp_machine_type user,model_tp_machine_type,group_techpack_user,1,0,0,0
+access_tp_machine_type_manager,tp_machine_type manager,model_tp_machine_type,group_techpack_manager,1,1,1,1
+access_tp_garment_type_user,tp_garment_type user,model_tp_garment_type,group_techpack_user,1,0,0,0
+access_tp_garment_type_manager,tp_garment_type manager,model_tp_garment_type,group_techpack_manager,1,1,1,1
+access_tp_pom_template_user,tp_pom_template user,model_tp_pom_template,group_techpack_user,1,0,0,0
+access_tp_pom_template_manager,tp_pom_template manager,model_tp_pom_template,group_techpack_manager,1,1,1,1
+access_tp_operation_template_user,tp_operation_template user,model_tp_operation_template,group_techpack_user,1,0,0,0
+access_tp_operation_template_manager,tp_operation_template manager,model_tp_operation_template,group_techpack_manager,1,1,1,1
+access_tp_bom_template_user,tp_bom_template user,model_tp_bom_template,group_techpack_user,1,0,0,0
+access_tp_bom_template_manager,tp_bom_template manager,model_tp_bom_template,group_techpack_manager,1,1,1,1
+access_tp_techpack_user,tp_techpack user,model_tp_techpack,group_techpack_user,1,1,1,1
+access_tp_bom_line_user,tp_bom_line user,model_tp_bom_line,group_techpack_user,1,1,1,1
+access_tp_operation_user,tp_operation user,model_tp_operation,group_techpack_user,1,1,1,1
+access_tp_colorway_user,tp_colorway user,model_tp_colorway,group_techpack_user,1,1,1,1
+access_tp_artwork_user,tp_artwork user,model_tp_artwork,group_techpack_user,1,1,1,1
+access_tp_sample_user,tp_sample user,model_tp_sample,group_techpack_user,1,1,1,1
+access_tp_techpack_employee,tp_techpack employee,model_tp_techpack,base.group_user,1,0,0,0
+access_tp_season_employee,tp_season employee,model_tp_season,base.group_user,1,0,0,0
+access_tp_size_employee,tp_size employee,model_tp_size,base.group_user,1,0,0,0
+access_tp_size_range_employee,tp_size_range employee,model_tp_size_range,base.group_user,1,0,0,0

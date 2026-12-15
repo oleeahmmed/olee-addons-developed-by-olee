@@ -235,7 +235,10 @@
                     <a class="mt-sc-btn mt-sc-btn-lg mt-sb-focusable" href="/odoo" t-att-title="brandName"
                        t-on-click="(ev) => this.openHome(ev)">
                         <span class="mt-sc-logo"><img t-att-src="brandLogo" alt=""/></span>
-                        <span class="mt-sc-brand-name" t-esc="brandName"/>
+                        <span class="mt-sc-brand-name">
+                            <span class="mt-sc-brand-co" t-esc="brandName"/>
+                            <span t-if="currentApp" class="mt-sc-brand-app" t-esc="currentApp.name"/>
+                        </span>
                     </a>
                     <button t-if="ui.isSmall" type="button" class="mt-sc-close mt-sb-focusable" t-on-click="toggleMobile"
                             aria-label="Close menu" title="Close menu">

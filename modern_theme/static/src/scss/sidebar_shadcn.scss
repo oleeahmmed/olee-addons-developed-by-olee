@@ -20,9 +20,9 @@ $mt-sc-desktop: 768px;
 // Tokens
 // ---------------------------------------------------------------------------
 html[data-mt-sidebar-style="classic"] {
-    --mt-sb-collapsed-w: 4rem;   // 3rem icon column + 0.5rem padding on each side
+    --mt-sb-collapsed-w: 3.5rem;   // 2rem icon column + 0.75rem padding on each side
 }
-html[data-mt-sidebar-style="classic"][data-mt-sidebar-width="normal"] { --mt-sb-w: 16rem; }
+html[data-mt-sidebar-style="classic"][data-mt-sidebar-width="normal"] { --mt-sb-w: 14rem; }
 
 .o_mt_sidebar[data-style="classic"] {
     --sc-bg: var(--mt-sidebar-bg);
@@ -88,7 +88,7 @@ html[data-mt-sidebar-bg="solid"]:not(#mt-np) .o_mt_sidebar[data-style="classic"]
     --sc-active-fg: var(--sc-accent-fg);
 }
 // shadcn header: h-14 (56px)
-html[data-mt-sidebar-style="classic"][data-mt-topbar-height="normal"] { --mt-topbar-h: 3.5rem; }
+html[data-mt-sidebar-style="classic"][data-mt-topbar-height="normal"] { --mt-topbar-h: 3rem; }
 
 // ---------------------------------------------------------------------------
 // Frame
@@ -468,7 +468,7 @@ html[data-mt-sidebar-style="classic"][data-mt-topbar-height="normal"] { --mt-top
 // ---------------------------------------------------------------------------
 html[data-mt-theme]:not(#mt-np) {
     --sc-inset-gap: 0.5rem;
-    --sc-inset-radius: 0.875rem;
+    --sc-inset-radius: 0.75rem;
     --sc-inset-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
 }
 html[data-mt-theme][data-mt-scheme="dark"]:not(#mt-np) {
@@ -480,8 +480,8 @@ html[data-mt-theme][data-mt-scheme="dark"]:not(#mt-np) {
     html[data-mt-theme][data-mt-sidebar-style="classic"]:not(.mt-fullscreen) {
         .o_mt_sidebar[data-style="classic"] .mt-sc { border-inline-end: 0; }
         .o_web_client {
-            padding: var(--sc-inset-gap) var(--sc-inset-gap) var(--sc-inset-gap) calc(var(--mt-sb-offset) + var(--sc-inset-gap)) !important;
-            background-color: var(--mt-content-bg) !important;
+            padding: var(--sc-inset-gap) var(--sc-inset-gap) var(--sc-inset-gap) var(--mt-sb-offset) !important;
+            background-color: var(--mt-sidebar-bg) !important;
             background-image: none !important;
             background-clip: border-box !important;
         }
@@ -577,4 +577,282 @@ html[data-mt-theme]:not(#mt-np) {
     .mt-sc-appgroup.is-folded .mt-sc-label-btn .mt-sc-chevron { transform: none; }
     // a little air between the open app's group and the Apps list
     .mt-sc-appgroup + .mt-sc-apps, .mt-sc-apps + .mt-sc-appgroup { margin-top: 0.25rem; }
+}
+
+// ---------------------------------------------------------------------------
+// Polish: company + open app in the header, one label style for every group,
+// quiet icons, the open page filled like the New button, pill counters
+// ---------------------------------------------------------------------------
+html[data-mt-theme] .o_mt_sidebar[data-style="classic"]:not(#mt-sb) {
+    // header
+    .mt-sc-logo { padding: 2px; border-radius: 0.5rem; box-shadow: 0 0 0 1px var(--sc-border); }
+    .mt-sc-brand-name { display: flex; flex-direction: column; justify-content: center; gap: 0.0625rem; line-height: 1.15; }
+    .mt-sc-brand-co, .mt-sc-brand-app { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mt-sc-brand-app { font-size: 0.75rem; font-weight: 500; color: var(--sc-muted-fg); }
+
+    // every group label as shadcn's SidebarGroupLabel: 12px, medium, sentence case
+    .mt-sc-label, .mt-sc-section-head {
+        height: 2rem;
+        font-size: 0.75rem;
+        font-weight: 500;
+        letter-spacing: 0;
+        text-transform: none;
+        color: var(--sc-label);
+    }
+    .mt-sc-group + .mt-sc-group { margin-top: 0.25rem; }
+
+    // rows: muted icons that wake up on hover
+    .mt-sc-btn, .mt-sc-sub-btn { transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease; }
+    .mt-sc-btn .mt-sc-icon { color: var(--sc-muted-fg); opacity: 1; transition: color 150ms ease; }
+    .mt-sc-btn:hover .mt-sc-icon { color: var(--sc-strong); }
+
+    // the open page: filled like the New button (brand colour, light text)
+    :is(.mt-sc-btn, .mt-sc-sub-btn)[data-active="true"] {
+        background: linear-gradient(180deg, color-mix(in srgb, var(--mt-primary) 86%, white) 0%, var(--mt-primary) 100%);
+        color: var(--mt-primary-foreground, #fff);
+        font-weight: 500;
+        box-shadow: inset 0 1px 0 color-mix(in srgb, white 18%, transparent), 0 1px 2px rgba(16, 24, 40, 0.14);
+        .mt-sc-icon, .mt-sc-chevron, .mt-sc-pin:not(.is-on) { color: inherit; }
+        &:hover { color: var(--mt-primary-foreground, #fff); }
+    }
+
+    // counters: a small pill
+    .mt-sc-badge {
+        height: 1.125rem;
+        min-width: 1.125rem;
+        margin-inline-end: 0;
+        padding: 0 0.375rem;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--sc-strong) 9%, transparent);
+        font-size: 0.6875rem;
+        font-weight: 600;
+    }
+    .mt-sc-btn[data-active="true"] .mt-sc-badge { background: color-mix(in srgb, var(--mt-primary-foreground, #fff) 22%, transparent); color: inherit; }
+
+    // menus scroll with a thin bar; the user card sits under a hairline
+    .mt-sc-content { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--sc-fg) 18%, transparent) transparent; }
+    .mt-sc-footer { margin-top: 0.25rem; padding-top: 0.625rem; border-top: 1px solid var(--sc-border); }
+}
+
+// ===========================================================================
+// Premium slim sidebar (v7.2): the look of the product / contact directories.
+//   · a slim column (14rem, 3.5rem rail) of 30px rows, 13px text
+//   · one soft zinc ground (white glow top-left) behind the sidebar and around
+//     the content card, seamless: the sidebar itself is transparent on desktop
+//   · the open page is a raised white chip, like the directories' active tab
+// Two ids so it wins over the shadcn rules and the "Polish" block above.
+// ===========================================================================
+html[data-mt-theme]:not(#mt-np):not(#mt-np2) {
+    --mt-sb-ground-color: #f3f3f5;
+    --mt-sb-ground:
+        radial-gradient(60rem 28rem at 0% 0%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 70%),
+        linear-gradient(180deg, #f6f6f8 0%, #efeff2 100%);
+    --mt-sb-chip-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 1px rgba(16, 24, 40, 0.03);
+    --mt-sb-card-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 18px 40px -26px rgba(16, 24, 40, 0.22);
+}
+html[data-mt-theme][data-mt-scheme="dark"]:not(#mt-np):not(#mt-np2) {
+    --mt-sb-ground-color: #0b0b0c;
+    --mt-sb-ground:
+        radial-gradient(60rem 28rem at 0% 0%, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0) 70%),
+        linear-gradient(180deg, #0e0e10 0%, #09090a 100%);
+    --mt-sb-chip-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --mt-sb-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 40px -24px rgba(0, 0, 0, 0.6);
+}
+
+
+html[data-mt-theme] .o_mt_sidebar[data-style="classic"]:not(#mt-sb):not(#mt-sbp) {
+    --sc-bg: var(--mt-sb-ground-color);
+    --sc-bg-image: var(--mt-sb-ground);
+    --sc-fg: color-mix(in srgb, var(--mt-foreground) 72%, var(--mt-muted-foreground));
+    --sc-strong: var(--mt-foreground);
+    --sc-label: color-mix(in srgb, var(--mt-muted-foreground) 85%, transparent);
+    --sc-muted-fg: var(--mt-muted-foreground);
+    --sc-accent: color-mix(in srgb, var(--mt-foreground) 5%, transparent);
+    --sc-accent-fg: var(--mt-foreground);
+    --sc-border: color-mix(in srgb, var(--mt-foreground) 8%, transparent);
+    --sc-line: color-mix(in srgb, var(--mt-foreground) 10%, transparent);
+    --sc-chip: var(--mt-card);
+    --sc-chip-border: color-mix(in srgb, var(--mt-border-base) 90%, transparent);
+    --sc-radius: 0.5rem;
+    --sc-radius-lg: 0.5rem;
+    font-size: 0.8125rem;
+
+    .mt-sc { padding: 0.375rem; }
+
+    // ---------- header: logo, company, open app ----------
+    .mt-sc-header { gap: 0.5rem; padding: 0.375rem 0.375rem 0.5rem; }
+    .mt-sc-brand .mt-sc-btn-lg { height: 2.5rem; padding: 0 0.375rem; }
+    .mt-sc-brand .mt-sc-btn-lg:hover { background: var(--sc-accent); }
+    .mt-sc-logo {
+        width: 1.75rem;
+        height: 1.75rem;
+        margin-inline-end: 0.125rem;
+        padding: 2px;
+        border-radius: 0.5rem;
+        background: var(--mt-card);
+        box-shadow: 0 0 0 1px var(--sc-chip-border), var(--mt-sb-chip-shadow);
+    }
+    .mt-sc-brand-co { font-size: 0.8125rem; font-weight: 600; letter-spacing: -0.01em; }
+    .mt-sc-brand-app { font-size: 0.6875rem; }
+
+    // search: a white field like the directories' search
+    .mt-sc-search {
+        width: 100%;
+        margin-inline: 0;
+        height: 1.875rem;
+        padding-inline-start: 1.875rem;
+        border: 1px solid var(--sc-chip-border);
+        border-radius: var(--sc-radius);
+        background: var(--sc-chip);
+        box-shadow: var(--mt-sb-chip-shadow);
+        font-size: 0.8125rem;
+        &:hover { border-color: color-mix(in srgb, var(--mt-foreground) 16%, var(--mt-border-base)); }
+    }
+    .mt-sc-search-icon { inset-inline-start: 0.625rem; width: 0.875rem; height: 0.875rem; }
+    .mt-sc-kbd {
+        height: 1.125rem;
+        padding: 0 0.3125rem;
+        border: 1px solid var(--sc-chip-border);
+        border-radius: 0.3125rem;
+        background: color-mix(in srgb, var(--mt-muted) 70%, var(--mt-card));
+        color: var(--sc-muted-fg);
+        font-size: 0.6875rem;
+        font-weight: 500;
+    }
+
+    // ---------- groups ----------
+    .mt-sc-group { padding: 0 0.375rem; }
+    .mt-sc-group + .mt-sc-group { margin-top: 0.5rem; }
+    .mt-sc-label, .mt-sc-section-head {
+        height: 1.75rem;
+        padding: 0 0.5rem;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--sc-label);
+    }
+    .mt-sc-label-btn:hover { background: transparent; color: var(--sc-fg); }
+    .mt-sc-menu { gap: 1px; }
+
+    // ---------- rows ----------
+    .mt-sc-btn, .mt-sc-sub-btn {
+        border: 1px solid transparent;
+        font-size: 0.8125rem;
+        letter-spacing: -0.003em;
+        &:hover { background: var(--sc-accent); color: var(--sc-strong); }
+    }
+    .mt-sc-btn { height: 1.875rem; padding: 0 0.5rem; gap: 0.5625rem; }
+    .mt-sc-section .mt-sc-btn { height: 1.875rem; }
+    .mt-sc-icon { flex-basis: 0.9375rem; width: 0.9375rem; height: 0.9375rem; font-size: 0.9375rem; line-height: 0.9375rem; }
+    .mt-sc-btn .mt-sc-icon { color: color-mix(in srgb, var(--sc-muted-fg) 90%, transparent); }
+    .mt-sc-btn .mt-app-icon { --mt-app-icon-size: 0.9375rem; }
+    .mt-sc-chevron { width: 0.875rem; height: 0.875rem; opacity: 0.55; }
+
+    // the open page: a raised white chip (the directories' active tab)
+    :is(.mt-sc-btn, .mt-sc-sub-btn)[data-active="true"] {
+        border-color: var(--sc-chip-border);
+        background: var(--sc-chip);
+        color: var(--sc-strong);
+        font-weight: 500;
+        box-shadow: var(--mt-sb-chip-shadow);
+        .mt-sc-icon { color: var(--mt-primary-text, var(--mt-foreground)); }
+        .mt-sc-chevron { color: inherit; opacity: 0.7; }
+        &:hover { color: var(--sc-strong); background: var(--sc-chip); }
+    }
+
+    // counters: quiet pill, primary on the open page (the directories' count)
+    .mt-sc-badge {
+        height: 1.125rem;
+        min-width: 1.25rem;
+        padding: 0 0.375rem;
+        background: color-mix(in srgb, var(--mt-foreground) 7%, transparent);
+        color: var(--sc-muted-fg);
+        font-size: 0.6875rem;
+        font-weight: 600;
+    }
+    .mt-sc-btn[data-active="true"] .mt-sc-badge {
+        background: var(--mt-primary);
+        color: var(--mt-primary-foreground, #fff);
+    }
+
+    // sub menu: a hairline under the parent's icon, no icons
+    .mt-sc-sub {
+        gap: 1px;
+        margin: 0.125rem 0 0.25rem 0.9375rem;
+        padding: 0 0 0 0.5rem;
+        border-inline-start: 1px solid var(--sc-line);
+        transform: none;
+        .mt-sc-sub { margin-inline: 0.5rem 0; }
+    }
+    .mt-sc-sub-btn { height: 1.75rem; padding: 0 0.5rem; transform: none; color: var(--sc-fg); }
+
+    // ---------- footer: the user as a card row ----------
+    .mt-sc-footer {
+        margin-top: 0.25rem;
+        padding: 0.5rem 0.375rem 0.25rem;
+        border-top: 1px solid var(--sc-border);
+    }
+    .mt-sc-user {
+        height: 2.75rem;
+        padding: 0 0.375rem;
+        &:hover, &.show, &[aria-expanded="true"] {
+            border-color: var(--sc-chip-border);
+            background: var(--sc-chip);
+            box-shadow: var(--mt-sb-chip-shadow);
+        }
+    }
+    .mt-sc-avatar { width: 1.75rem; height: 1.75rem; border-radius: 0.5rem; box-shadow: 0 0 0 1px var(--sc-chip-border); }
+    .mt-sc-user-name { font-size: 0.8125rem; }
+    .mt-sc-user-mail { font-size: 0.6875rem; color: var(--sc-muted-fg); }
+    .mt-sc-user-caret { width: 0.875rem; height: 0.875rem; opacity: 0.6; }
+
+    .mt-sc-content {
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in srgb, var(--mt-foreground) 14%, transparent) transparent;
+    }
+}
+
+// Collapsed rail: 3.5rem, 2rem buttons centred
+@media (min-width: $mt-sc-desktop) {
+    html[data-mt-theme] .o_mt_sidebar.mt-sb-collapsed[data-style="classic"]:not(#mt-sb):not(#mt-sbp) {
+        .mt-sc-header, .mt-sc-group, .mt-sc-footer { padding-inline: 0.375rem; }
+        .mt-sc-label { margin-top: -1.75rem; }
+        .mt-sc-btn { width: 2rem; height: 2rem; padding: 0; justify-content: center; }
+        .mt-sc-brand .mt-sc-btn-lg { width: 2rem; height: 2rem; padding: 0; }
+        .mt-sc-search { width: 2rem; padding: 0; border-color: transparent; background: transparent; box-shadow: none; }
+        .mt-sc-user { width: 2rem; height: 2rem; padding: 0; }
+        .mt-sc-footer { border-top: 0; }
+    }
+}
+
+// Desktop: the ground is painted once by the web client (behind the sidebar and
+// around the content card), so sidebar and page ground never show a seam.
+@media (min-width: $mt-sc-desktop) {
+    html[data-mt-theme][data-mt-sidebar-style="classic"]:not(.mt-fullscreen):not(#mt-np) {
+        .o_mt_sidebar[data-style="classic"] .mt-sc { background: transparent; border-inline-end: 0; }
+        .o_web_client {
+            background-color: var(--mt-sb-ground-color) !important;
+            background-image: var(--mt-sb-ground) !important;
+            background-attachment: fixed !important;
+        }
+        body::before {
+            background-color: var(--mt-sb-ground-color);
+            background-image: var(--mt-sb-ground);
+        }
+        // the content card: hairline + a soft lift, like the directory cards
+        .o_web_client > .o_navbar { border-color: var(--sc-chip-border, var(--mt-border-base)); }
+        .o_web_client > .o_action_manager {
+            border-color: var(--mt-border-base);
+            box-shadow: var(--mt-sb-card-shadow);
+        }
+    }
+}
+
+// Phones: the drawer keeps a solid ground (it slides over the page).
+@media (max-width: $mt-sc-desktop - 0.02px) {
+    html[data-mt-theme] .o_mt_sidebar[data-style="classic"]:not(#mt-sb):not(#mt-sbp) .mt-sc {
+        background-color: var(--mt-sb-ground-color);
+        background-image: var(--mt-sb-ground);
+    }
 }

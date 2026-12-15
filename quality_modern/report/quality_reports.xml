@@ -10,14 +10,14 @@
         <field name="binding_model_id" ref="model_qm_inspection"/>
         <field name="binding_type">report</field>
     </record>
-    <record id="action_report_fabric" model="ir.actions.report">
-        <field name="name">Fabric Inspection Report</field>
-        <field name="model">qm.fabric.inspection</field>
+    <record id="action_report_plan" model="ir.actions.report">
+        <field name="name">Quality Flow Report</field>
+        <field name="model">qm.plan</field>
         <field name="report_type">qweb-pdf</field>
-        <field name="report_name">quality_modern.report_fabric</field>
-        <field name="report_file">quality_modern.report_fabric</field>
-        <field name="print_report_name">'Fabric Inspection - %s' % object.name</field>
-        <field name="binding_model_id" ref="model_qm_fabric_inspection"/>
+        <field name="report_name">quality_modern.report_plan</field>
+        <field name="report_file">quality_modern.report_plan</field>
+        <field name="print_report_name">'Quality Plan - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_qm_plan"/>
         <field name="binding_type">report</field>
     </record>
     <record id="action_report_alert" model="ir.actions.report">
@@ -31,12 +31,16 @@
         <field name="binding_type">report</field>
     </record>
 
-    <!-- shared bits -->
+    <!-- shared bits (wkhtmltopdf: tables only) -->
     <template id="report_result_badge">
         <span t-attf-class="o_qm_result o_qm_result_{{ qm_result }}"
               t-out="{'pass': 'PASSED', 'fail': 'FAILED'}.get(qm_result, 'PENDING')"/>
     </template>
+    <template id="report_ok">
+        <span t-attf-class="{{ 'o_qm_good' if qm_ok else 'o_qm_bad' }}" t-out="'✓' if qm_ok else '✗'"/>
+    </template>
 
+    <!-- ============================================================ inspection (every stage) -->
     <template id="report_inspection">
         <t t-call="web.html_container">
             <t t-foreach="docs" t-as="o">
@@ -46,8 +50,9 @@
                             <tr>
                                 <td>
                                     <div class="o_qm_eyebrow">Quality Inspection Report</div>
-                                    <h2 t-field="o.inspection_type"/>
-                                    <div class="o_qm_muted"><t t-out="o.name"/> · <t t-out="o.date" t-options="{'widget': 'date'}"/></div>
+                                    <h2 t-field="o.stage"/>
+                                    <div class="o_qm_muted"><t t-out="o.name"/> · <t t-out="o.date" t-options="{'widget': 'date'}"/>
+                                        <t t-if="o.plan_id"> · <t t-out="o.plan_id.name"/></t></div>
                                 </td>
                                 <td class="text-end">
                                     <t t-call="quality_modern.report_result_badge"><t t-set="qm_result" t-value="o.result"/></t>
@@ -57,30 +62,137 @@
 
                         <table class="o_qm_facts">
                             <tr>
-                                <td><span>Buyer / Vendor</span><div t-out="o.partner_id.name or '—'"/></td>
+                                <td><span>Buyer</span><div t-out="o.partner_id.name or '—'"/></td>
                                 <td><span>Style</span><div t-out="o.style_ref or o.product_id.display_name or '—'"/></td>
                                 <td><span>Buyer PO</span><div t-out="o.buyer_po or '—'"/></td>
-                                <td><span>Colour / Sizes</span><div><t t-out="o.color or '—'"/> <t t-if="o.sizes">· <t t-out="o.sizes"/></t></div></td>
+                                <td><span>Colour / Sizes</span><div><t t-out="o.color or '—'"/><t t-if="o.size"> · <t t-out="o.size"/></t></div></td>
                             </tr>
                             <tr>
-                                <td><span>Line / Section</span><div t-out="o.line_id.name or '—'"/></td>
+                                <td t-if="o.stage in ('incoming', 'fabric')"><span>Supplier / Mill</span><div t-out="o.vendor_id.name or '—'"/></td>
+                                <td t-else=""><span>Line / Section</span><div t-out="o.line_id.name or '—'"/></td>
                                 <td><span>Inspector</span><div t-out="o.inspector_id.name or '—'"/></td>
-                                <td><span>Lot / Order Qty</span><div t-out="o.lot_size or '—'"/></td>
-                                <td><span>Pieces Checked</span><div t-out="o.checked_qty"/></td>
+                                <td><span>Transfer / MO</span><div t-out="o.picking_id.name or o.production_id.name or '—'"/></td>
+                                <td><span>Checked</span><div t-out="o.total_checked or '—'"/></td>
                             </tr>
                         </table>
 
-                        <table class="o_qm_kpis">
-                            <tr>
-                                <td><strong t-out="o.total_defects"/><span>Defects</span></td>
-                                <td><strong t-out="'%.2f' % o.dhu"/><span>DHU</span></td>
-                                <td><strong t-out="o.defective_pieces"/><span>Defective pcs</span></td>
-                                <td><strong><t t-out="'%.2f' % o.defect_rate"/> %</strong><span>Defective rate</span></td>
-                            </tr>
-                        </table>
+                        <!-- incoming -->
+                        <t t-if="o.stage == 'incoming'">
+                            <h5 class="o_qm_section">Materials — AQL <t t-out="o.aql_major"/>, level <t t-out="o.level"/></h5>
+                            <table class="table table-sm o_qm_table">
+                                <thead><tr><th>Material</th><th class="text-end">Received</th><th class="text-end">Sample</th><th class="text-end">Ac / Re</th><th class="text-end">Defects</th><th class="text-center">Qty</th><th class="text-center">Colour</th><th class="text-center">Spec</th><th class="text-center">Result</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="o.item_ids" t-as="i">
+                                        <td><t t-out="i.product_id.display_name"/><div class="o_qm_muted" t-if="i.description" t-out="i.description"/></td>
+                                        <td class="text-end" t-out="'%s' % i.received_qty"/>
+                                        <td class="text-end" t-out="'%s' % i.sample_size"/>
+                                        <td class="text-end"><t t-out="'%s' % i.accept"/> / <t t-out="'%s' % i.reject"/></td>
+                                        <td class="text-end fw-bold" t-out="'%s' % i.defects_found"/>
+                                        <td class="text-center"><t t-call="quality_modern.report_ok"><t t-set="qm_ok" t-value="i.qty_ok"/></t></td>
+                                        <td class="text-center"><t t-call="quality_modern.report_ok"><t t-set="qm_ok" t-value="i.shade_ok"/></t></td>
+                                        <td class="text-center"><t t-call="quality_modern.report_ok"><t t-set="qm_ok" t-value="i.spec_ok"/></t></td>
+                                        <td class="text-center"><span t-attf-class="{{ 'o_qm_good' if i.result == 'pass' else 'o_qm_bad' }}" t-field="i.result"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
 
-                        <t t-if="o.use_aql">
-                            <h5 class="o_qm_section">AQL Sampling — ISO 2859-1, level <t t-out="o.level"/>, code letter <t t-out="o.code_letter"/>, sample <t t-out="o.sample_size"/> pcs</h5>
+                        <!-- fabric -->
+                        <t t-if="o.stage == 'fabric' and o.roll_ids">
+                            <table class="o_qm_kpis">
+                                <tr>
+                                    <td><strong t-out="'%s' % o.roll_count"/><span>Rolls</span></td>
+                                    <td><strong t-out="'%.1f' % o.total_length"/><span>Yards inspected</span></td>
+                                    <td><strong t-out="'%.2f' % o.points_per_100"/><span>Avg pts / 100 yd² (max <t t-out="'%.0f' % o.acceptance_points"/>)</span></td>
+                                    <td><strong t-out="'%s' % o.rejected_rolls"/><span>Rolls rejected</span></td>
+                                </tr>
+                            </table>
+                            <h5 class="o_qm_section">Rolls — 4-point system</h5>
+                            <table class="table table-sm o_qm_table">
+                                <thead><tr><th>Roll</th><th>Shade</th><th class="text-end">Ticket</th><th class="text-end">Actual</th><th class="text-end">Width</th><th class="text-end">1</th><th class="text-end">2</th><th class="text-end">3</th><th class="text-end">4</th><th class="text-end">Points</th><th class="text-end">Pts/100</th><th class="text-center">Result</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="o.roll_ids" t-as="r">
+                                        <td t-out="r.roll_no"/>
+                                        <td t-out="r.shade or ''"/>
+                                        <td class="text-end" t-out="'%.1f' % r.ticket_length"/>
+                                        <td class="text-end" t-out="'%.1f' % r.actual_length"/>
+                                        <td class="text-end" t-out="'%.1f' % r.width"/>
+                                        <td class="text-end" t-out="'%s' % r.points_1"/>
+                                        <td class="text-end" t-out="'%s' % r.points_2"/>
+                                        <td class="text-end" t-out="'%s' % r.points_3"/>
+                                        <td class="text-end" t-out="'%s' % r.points_4"/>
+                                        <td class="text-end fw-bold" t-out="'%s' % r.total_points"/>
+                                        <td class="text-end" t-out="'%.2f' % r.points_per_100"/>
+                                        <td class="text-center"><span t-attf-class="{{ 'o_qm_good' if r.result == 'pass' else 'o_qm_bad' }}" t-field="r.result"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+
+                        <!-- cutting -->
+                        <t t-if="o.stage == 'cutting'">
+                            <table class="o_qm_facts">
+                                <tr>
+                                    <td><span>Marker / Lay</span><div><t t-out="o.marker_ref or '—'"/> · <t t-out="o.lay_no or '—'"/></div></td>
+                                    <td><span>Plies · Lay height</span><div><t t-out="'%s' % o.plies"/> · <t t-out="'%.1f' % o.ply_height"/> cm</div></td>
+                                    <td><span>Cut · Bundles</span><div><t t-out="'%s' % o.cut_qty"/> · <t t-out="'%s' % o.bundle_count"/></div></td>
+                                    <td><span>Defective panels</span><div><t t-out="'%s' % o.total_defective"/> (<t t-out="'%.2f' % o.defect_rate"/> %, max <t t-out="'%.2f' % o.max_defect_pct"/> %)</div></td>
+                                </tr>
+                            </table>
+                        </t>
+
+                        <!-- sewing / finishing numbers -->
+                        <t t-if="o.stage in ('inline', 'endline', 'finishing')">
+                            <table class="o_qm_kpis">
+                                <tr>
+                                    <td><strong t-out="'%s' % o.total_checked"/><span>Checked</span></td>
+                                    <td><strong t-out="'%s' % o.total_defects"/><span>Defects</span></td>
+                                    <td><strong t-out="'%.2f' % o.dhu"/><span>DHU (target <t t-out="'%.2f' % o.target_dhu"/>)</span></td>
+                                    <td t-if="o.stage == 'inline'"><strong><t t-out="'%s' % o.green_count"/> / <t t-out="'%s' % o.yellow_count"/> / <t t-out="'%s' % o.red_count"/></strong><span>Green / Yellow / Red</span></td>
+                                    <td t-elif="o.stage == 'endline'"><strong t-out="'%.1f %%' % o.fpy"/><span>First pass yield</span></td>
+                                    <td t-else=""><strong t-out="'%.2f %%' % o.defect_rate"/><span>Defective</span></td>
+                                </tr>
+                            </table>
+                        </t>
+                        <t t-if="o.stage == 'inline' and o.operator_ids">
+                            <h5 class="o_qm_section">Operators — Traffic Light</h5>
+                            <table class="table table-sm o_qm_table">
+                                <thead><tr><th>Operator</th><th>Operation</th><th>Machine</th><th class="text-end">Checked</th><th class="text-end">Defects</th><th>Main defect</th><th class="text-center">Light</th><th>Action</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="o.operator_ids" t-as="op">
+                                        <td t-out="op.employee_id.name or ''"/>
+                                        <td t-out="op.operation or ''"/>
+                                        <td t-out="op.machine_no or ''"/>
+                                        <td class="text-end" t-out="'%s' % op.checked_qty"/>
+                                        <td class="text-end fw-bold" t-out="'%s' % op.defects"/>
+                                        <td t-out="op.defect_id.name or ''"/>
+                                        <td class="text-center"><span t-attf-class="o_qm_light o_qm_light_{{ op.color }}" t-field="op.color"/></td>
+                                        <td><span t-field="op.action"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+                        <t t-if="o.stage == 'endline' and o.hour_ids">
+                            <h5 class="o_qm_section">Hourly sheet</h5>
+                            <table class="table table-sm o_qm_table">
+                                <thead><tr><th>Hour</th><th class="text-end">Checked</th><th class="text-end">Defective</th><th class="text-end">Defects</th><th class="text-end">Reworked OK</th><th class="text-end">Rejects</th><th class="text-end">DHU</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="o.hour_ids" t-as="h">
+                                        <td><span t-field="h.hour"/></td>
+                                        <td class="text-end" t-out="'%s' % h.checked_qty"/>
+                                        <td class="text-end" t-out="'%s' % h.defective_qty"/>
+                                        <td class="text-end" t-out="'%s' % h.defects"/>
+                                        <td class="text-end" t-out="'%s' % h.rework_ok_qty"/>
+                                        <td class="text-end" t-out="'%s' % h.reject_qty"/>
+                                        <td class="text-end fw-bold" t-out="'%.2f' % h.dhu"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+
+                        <!-- final AQL -->
+                        <t t-if="o.stage == 'final'">
+                            <h5 class="o_qm_section">AQL Sampling — ISO 2859-1, lot <t t-out="'%s' % o.lot_size"/>, level <t t-out="o.level"/>, code letter <t t-out="o.code_letter or '—'"/>, sample <t t-out="'%s' % o.sample_size"/> pcs (checked <t t-out="'%s' % o.checked_qty"/>)</h5>
                             <table class="table table-sm o_qm_table">
                                 <thead><tr><th>Severity</th><th class="text-center">AQL</th><th class="text-center">Accept (Ac)</th><th class="text-center">Reject (Re)</th><th class="text-center">Found</th><th class="text-center">Status</th></tr></thead>
                                 <tbody>
@@ -97,7 +209,74 @@
                                 </tbody>
                             </table>
                         </t>
-                        <p t-else="" class="o_qm_muted">DHU target: <t t-out="'%.2f' % o.target_dhu"/></p>
+
+                        <!-- packing -->
+                        <t t-if="o.stage == 'packing'">
+                            <table class="o_qm_facts">
+                                <tr>
+                                    <td><span>Shipment qty</span><div t-out="o.ship_qty or '—'"/></td>
+                                    <td><span>Cartons · to open (√n)</span><div><t t-out="'%s' % o.carton_total"/> · <t t-out="'%s' % o.cartons_to_open"/></div></td>
+                                    <td><span>Opened · not OK</span><div><t t-out="'%s' % o.cartons_checked"/> · <t t-out="'%s' % o.cartons_failed"/></div></td>
+                                    <td><span>Container / Truck</span><div t-out="o.container_no or '—'"/></td>
+                                </tr>
+                            </table>
+                            <h5 class="o_qm_section" t-if="o.carton_ids">Carton audit</h5>
+                            <table class="table table-sm o_qm_table" t-if="o.carton_ids">
+                                <thead><tr><th>Carton</th><th>Colour</th><th>Size</th><th class="text-end">Qty PL</th><th class="text-end">Found</th><th class="text-center">Assort.</th><th class="text-center">Barcode</th><th class="text-center">Marks</th><th class="text-center">Condition</th><th class="text-center">Result</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="o.carton_ids" t-as="c">
+                                        <td t-out="c.carton_no"/>
+                                        <td t-out="c.color or ''"/>
+                                        <td t-out="c.size or ''"/>
+                                        <td class="text-end" t-out="'%s' % c.qty_expected"/>
+                                        <td class="text-end" t-out="'%s' % c.qty_found"/>
+                                        <td class="text-center"><t t-call="quality_modern.report_ok"><t t-set="qm_ok" t-value="c.assortment_ok"/></t></td>
+                                        <td class="text-center"><t t-call="quality_modern.report_ok"><t t-set="qm_ok" t-value="c.barcode_ok"/></t></td>
+                                        <td class="text-center"><t t-call="quality_modern.report_ok"><t t-set="qm_ok" t-value="c.marks_ok"/></t></td>
+                                        <td class="text-center"><t t-call="quality_modern.report_ok"><t t-set="qm_ok" t-value="c.condition_ok"/></t></td>
+                                        <td class="text-center"><span t-attf-class="{{ 'o_qm_good' if c.result == 'pass' else 'o_qm_bad' }}" t-field="c.result"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+
+                        <!-- shared -->
+                        <t t-if="o.test_ids">
+                            <h5 class="o_qm_section">Tests</h5>
+                            <table class="table table-sm o_qm_table">
+                                <thead><tr><th>Test</th><th>Standard</th><th class="text-end">Requirement</th><th class="text-end">Result</th><th class="text-center">Status</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="o.test_ids" t-as="t">
+                                        <td t-out="t.method_id.name"/>
+                                        <td t-out="t.standard or ''"/>
+                                        <td class="text-end">
+                                            <t t-if="t.result_type == 'grade'">≥ <t t-out="'%g' % t.min_value"/></t>
+                                            <t t-elif="t.result_type == 'value'"><t t-out="'%g' % t.min_value"/><t t-if="t.max_value"> – <t t-out="'%g' % t.max_value"/></t> <t t-out="t.unit or ''"/></t>
+                                            <t t-else="">Pass</t>
+                                        </td>
+                                        <td class="text-end">
+                                            <t t-if="t.result_type == 'pass_fail'"><span t-field="t.manual_result"/></t>
+                                            <t t-else=""><t t-out="'%g' % t.value"/> <t t-out="t.unit or ''"/></t>
+                                        </td>
+                                        <td class="text-center"><span t-attf-class="{{ 'o_qm_good' if t.result == 'pass' else ('o_qm_bad' if t.result == 'fail' else 'o_qm_muted') }}" t-field="t.result"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+
+                        <t t-if="o.check_ids">
+                            <h5 class="o_qm_section">Checklist</h5>
+                            <table class="table table-sm o_qm_table">
+                                <thead><tr><th>Check</th><th class="text-center">Result</th><th>Remark</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="o.check_ids" t-as="c">
+                                        <td><t t-out="c.name"/><t t-if="c.critical"> <span class="o_qm_sev o_qm_sev_critical">Critical</span></t></td>
+                                        <td class="text-center"><span t-attf-class="{{ 'o_qm_good' if c.result == 'pass' else ('o_qm_bad' if c.result == 'fail' else 'o_qm_muted') }}" t-field="c.result"/></td>
+                                        <td t-out="c.note or ''"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
 
                         <h5 class="o_qm_section">Defects</h5>
                         <table class="table table-sm o_qm_table" t-if="o.defect_ids">
@@ -107,14 +286,14 @@
                                     <td t-out="d.defect_id.code or ''"/>
                                     <td t-out="d.defect_id.name"/>
                                     <td><span t-field="d.area"/></td>
-                                    <td><span t-attf-class="o_qm_sev o_qm_sev_{{ d.severity }}" t-out="d.severity.capitalize()"/></td>
+                                    <td><span t-attf-class="o_qm_sev o_qm_sev_{{ d.severity }}" t-out="(d.severity or '').capitalize()"/></td>
                                     <td t-out="d.size or ''"/>
                                     <td t-out="d.location or ''"/>
-                                    <td class="text-end fw-bold" t-out="d.qty"/>
+                                    <td class="text-end fw-bold" t-out="'%s' % d.qty"/>
                                 </tr>
                             </tbody>
                         </table>
-                        <p t-else="" class="o_qm_muted">No defect found.</p>
+                        <p t-else="" class="o_qm_muted">No defect recorded.</p>
 
                         <t t-if="o.measure_ids">
                             <h5 class="o_qm_section">Measurements</h5>
@@ -128,25 +307,9 @@
                                         <td class="text-end"><t t-out="'%.2f' % m.tol_minus"/> / <t t-out="'%.2f' % m.tol_plus"/></td>
                                         <td class="text-end" t-out="'%.2f' % m.actual if m.measured else '—'"/>
                                         <td class="text-end" t-out="'%+.2f' % m.deviation if m.measured else ''"/>
-                                        <td class="text-center"><span t-attf-class="{{ 'o_qm_good' if m.within_tolerance else 'o_qm_bad' }}" t-out="'✓' if m.within_tolerance else '✗'"/></td>
+                                        <td class="text-center"><t t-call="quality_modern.report_ok"><t t-set="qm_ok" t-value="m.within_tolerance"/></t></td>
                                     </tr>
                                 </tbody>
-                            </table>
-                        </t>
-
-                        <t t-if="o.inspection_type in ('final', 'pre_final') and o.carton_qty">
-                            <h5 class="o_qm_section">Cartons &amp; Packing</h5>
-                            <table class="o_qm_facts">
-                                <tr>
-                                    <td><span>Total cartons</span><div t-out="o.carton_qty"/></td>
-                                    <td><span>To open (√n)</span><div t-out="o.cartons_to_open"/></td>
-                                    <td><span>Opened</span><div t-out="o.cartons_opened"/></td>
-                                    <td><span>Checks</span><div>
-                                        <t t-foreach="[('Shipping marks', o.check_shipping_mark), ('Packing', o.check_packing), ('Labels', o.check_labels), ('Shade', o.check_shade), ('Barcode', o.check_barcode)]" t-as="c">
-                                            <span t-attf-class="{{ 'o_qm_good' if c[1] else 'o_qm_bad' }}"><t t-out="'✓' if c[1] else '✗'"/> <t t-out="c[0]"/></span><br/>
-                                        </t>
-                                    </div></td>
-                                </tr>
                             </table>
                         </t>
 
@@ -169,7 +332,8 @@
         </t>
     </template>
 
-    <template id="report_fabric">
+    <!-- ============================================================ the order's quality flow -->
+    <template id="report_plan">
         <t t-call="web.html_container">
             <t t-foreach="docs" t-as="o">
                 <t t-call="web.external_layout">
@@ -177,73 +341,72 @@
                         <table class="o_qm_head">
                             <tr>
                                 <td>
-                                    <div class="o_qm_eyebrow">Fabric Inspection Report · 4-Point System</div>
-                                    <h2 t-out="o.product_id.display_name or 'Fabric'"/>
-                                    <div class="o_qm_muted"><t t-out="o.name"/> · <t t-out="o.date" t-options="{'widget': 'date'}"/></div>
+                                    <div class="o_qm_eyebrow">Quality Flow — Order to Shipment</div>
+                                    <h2 t-out="o.style_ref or o.product_id.display_name or o.name"/>
+                                    <div class="o_qm_muted"><t t-out="o.name"/> · <span t-field="o.state"/></div>
                                 </td>
                                 <td class="text-end">
-                                    <t t-call="quality_modern.report_result_badge"><t t-set="qm_result" t-value="o.result"/></t>
+                                    <span t-attf-class="o_qm_result o_qm_result_{{ 'pass' if o.shipment_status == 'cleared' else ('fail' if o.has_failure else 'pending') }}"
+                                          t-out="'CLEARED TO SHIP' if o.shipment_status == 'cleared' else ('STAGE FAILING' if o.has_failure else 'IN PROGRESS')"/>
                                 </td>
                             </tr>
                         </table>
                         <table class="o_qm_facts">
                             <tr>
-                                <td><span>Supplier / Mill</span><div t-out="o.partner_id.name or '—'"/></td>
-                                <td><span>Colour / Shade</span><div t-out="o.color or '—'"/></td>
-                                <td><span>Buyer PO / Style</span><div t-out="o.buyer_po or '—'"/></td>
-                                <td><span>Receipt</span><div t-out="o.picking_id.name or '—'"/></td>
+                                <td><span>Buyer</span><div t-out="o.partner_id.name or '—'"/></td>
+                                <td><span>Buyer PO · Order</span><div><t t-out="o.buyer_po or '—'"/> · <t t-out="o.sale_order_id.name or '—'"/></div></td>
+                                <td><span>Order qty</span><div t-out="o.order_qty or '—'"/></td>
+                                <td><span>Ship date</span><div t-out="o.ship_date or '—'"/></td>
                             </tr>
                             <tr>
-                                <td><span>Spec width</span><div><t t-out="'%.2f' % o.width_spec"/> in</div></td>
-                                <td><span>GSM spec / actual</span><div><t t-out="'%.0f' % o.gsm_spec"/> / <t t-out="'%.0f' % o.gsm_actual"/></div></td>
-                                <td><span>Acceptance</span><div><t t-out="'%.0f' % o.acceptance_points"/> pts / 100 yd²</div></td>
-                                <td><span>Inspector</span><div t-out="o.inspector_id.name or '—'"/></td>
+                                <td><span>Standard</span><div t-out="o.standard_id.name or '—'"/></td>
+                                <td><span>AQL (level · major · minor)</span><div><t t-out="o.aql_level"/> · <t t-out="o.aql_major"/> · <t t-out="o.aql_minor"/></div></td>
+                                <td><span>Target DHU (inline · end · fin.)</span><div><t t-out="'%.1f' % o.target_dhu_inline"/> · <t t-out="'%.1f' % o.target_dhu_endline"/> · <t t-out="'%.1f' % o.target_dhu_finishing"/></div></td>
+                                <td><span>QA responsible</span><div t-out="o.user_id.name or '—'"/></td>
                             </tr>
                         </table>
-                        <table class="o_qm_kpis">
-                            <tr>
-                                <td><strong t-out="o.roll_count"/><span>Rolls</span></td>
-                                <td><strong t-out="'%.1f' % o.total_length"/><span>Yards inspected</span></td>
-                                <td><strong t-out="'%.2f' % o.points_per_100"/><span>Avg pts / 100 yd²</span></td>
-                                <td><strong t-out="o.rejected_rolls"/><span>Rejected rolls</span></td>
-                            </tr>
-                        </table>
-                        <h5 class="o_qm_section">Rolls</h5>
+
+                        <h5 class="o_qm_section">The 9 steps</h5>
                         <table class="table table-sm o_qm_table">
-                            <thead>
-                                <tr>
-                                    <th>Roll</th><th>Shade</th><th class="text-end">Ticket yd</th><th class="text-end">Actual yd</th><th class="text-end">Width</th>
-                                    <th class="text-center">1</th><th class="text-center">2</th><th class="text-center">3</th><th class="text-center">4</th>
-                                    <th class="text-end">Points</th><th class="text-end">Pts/100yd²</th><th class="text-center">Result</th>
-                                </tr>
-                            </thead>
+                            <thead><tr><th>#</th><th>Step</th><th class="text-center">Status</th><th class="text-end">Inspections</th><th>Facts</th></tr></thead>
                             <tbody>
-                                <tr t-foreach="o.roll_ids" t-as="r">
-                                    <td t-out="r.roll_no or ''"/>
-                                    <td t-out="r.shade or ''"/>
-                                    <td class="text-end" t-out="'%.1f' % r.ticket_length"/>
-                                    <td class="text-end" t-out="'%.1f' % r.actual_length"/>
-                                    <td class="text-end" t-out="'%.1f' % r.width"/>
-                                    <td class="text-center" t-out="r.points_1"/>
-                                    <td class="text-center" t-out="r.points_2"/>
-                                    <td class="text-center" t-out="r.points_3"/>
-                                    <td class="text-center" t-out="r.points_4"/>
-                                    <td class="text-end" t-out="r.total_points"/>
-                                    <td class="text-end fw-bold" t-out="'%.2f' % r.points_per_100"/>
-                                    <td class="text-center"><span t-attf-class="{{ 'o_qm_good' if r.result == 'pass' else 'o_qm_bad' }}" t-out="'Pass' if r.result == 'pass' else 'Reject'"/></td>
+                                <tr t-foreach="o._flow_steps()" t-as="step">
+                                    <td t-out="step['step']"/>
+                                    <td class="fw-bold" t-out="step['label']"/>
+                                    <td class="text-center">
+                                        <span t-attf-class="o_qm_step o_qm_step_{{ step['status'] }}"
+                                              t-out="{'pass': 'Passed', 'fail': 'Failed', 'progress': 'In progress'}.get(step['status'], 'Not started')"/>
+                                    </td>
+                                    <td class="text-end" t-out="step['count'] or ''"/>
+                                    <td class="o_qm_muted" t-out="' · '.join(step['facts'])"/>
                                 </tr>
                             </tbody>
                         </table>
-                        <p class="o_qm_muted small">Points per 100 yd² = total points × 3600 ÷ (yards × cuttable width in inches).</p>
-                        <t t-if="not is_html_empty(o.note)">
-                            <h5 class="o_qm_section">Remarks</h5>
-                            <div t-field="o.note"/>
+
+                        <t t-set="closed" t-value="o.inspection_ids.filtered(lambda i: i.state == 'done').sorted(lambda i: (i.date, i.id))"/>
+                        <t t-if="closed">
+                            <h5 class="o_qm_section">Inspections closed</h5>
+                            <table class="table table-sm o_qm_table">
+                                <thead><tr><th>Reference</th><th>Date</th><th>Stage</th><th>Line / Transfer</th><th class="text-end">Checked</th><th class="text-end">Defects</th><th class="text-center">Result</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="closed" t-as="i">
+                                        <td t-out="i.name"/>
+                                        <td t-out="i.date" t-options="{'widget': 'date'}"/>
+                                        <td><span t-field="i.stage"/></td>
+                                        <td t-out="i.line_id.name or i.picking_id.name or ''"/>
+                                        <td class="text-end" t-out="'%s' % i.total_checked"/>
+                                        <td class="text-end" t-out="'%s' % i.total_defects"/>
+                                        <td class="text-center"><span t-attf-class="{{ 'o_qm_good' if i.result == 'pass' else 'o_qm_bad' }}" t-field="i.result"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
                         </t>
+
                         <table class="o_qm_sign">
                             <tr>
-                                <td><div class="o_qm_sign_line"/>Inspector</td>
-                                <td><div class="o_qm_sign_line"/>Store In-charge</td>
                                 <td><div class="o_qm_sign_line"/>QA Manager</td>
+                                <td><div class="o_qm_sign_line"/>Production Manager</td>
+                                <td><div class="o_qm_sign_line"/>Buyer / Third Party</td>
                             </tr>
                         </table>
                     </div>
@@ -252,6 +415,7 @@
         </t>
     </template>
 
+    <!-- ============================================================ CAPA -->
     <template id="report_alert">
         <t t-call="web.html_container">
             <t t-foreach="docs" t-as="o">
@@ -273,14 +437,14 @@
                         <table class="o_qm_facts">
                             <tr>
                                 <td><span>Product / Style</span><div t-out="o.product_id.display_name or '—'"/></td>
-                                <td><span>Vendor / Buyer</span><div t-out="o.partner_id.name or '—'"/></td>
+                                <td><span>Buyer / Supplier</span><div t-out="o.partner_id.name or '—'"/></td>
                                 <td><span>Defect</span><div t-out="o.defect_id.display_name or '—'"/></td>
                                 <td><span>Affected Qty</span><div t-out="o.affected_qty or '—'"/></td>
                             </tr>
                             <tr>
-                                <td><span>Line / Section</span><div t-out="o.line_id.name or '—'"/></td>
+                                <td><span>Quality plan · step</span><div><t t-out="o.plan_id.name or '—'"/><t t-if="o.flow_stage"> · <span t-field="o.flow_stage"/></t></div></td>
                                 <td><span>Responsible</span><div t-out="o.user_id.name or '—'"/></td>
-                                <td><span>Root cause (6M)</span><div><t t-out="o.reason_id.name or '—'"/></div></td>
+                                <td><span>Root cause (6M)</span><div t-out="o.reason_id.name or '—'"/></td>
                                 <td><span>Deadline</span><div t-out="o.date_deadline or '—'"/></td>
                             </tr>
                         </table>

@@ -6,6 +6,8 @@ import { useService } from "@web/core/utils/hooks";
 import { session } from "@web/session";
 import { ListPage as KitListPage, loadViewIds as kitLoadViewIds, openFullForm } from "@modern_theme/js/app_kit/list_page";
 import { SaleOrdersPage, SaleQuotationsPage } from "@modern_theme/js/app_kit/sale_pages";
+import { SummaryListPage } from "@modern_theme/js/app_kit/summary_page";
+import { serializeDate, serializeDateTime } from "@web/core/l10n/dates";
 
 export { openFullForm };
 
@@ -40,15 +42,28 @@ function teamContext(ctx) {
 class QuotationsPage extends SaleQuotationsPage {
     static cssPrefix = "ss";
     static storagePrefix = "sales_modern";
+    static pro = true;
 }
 
 class OrdersPage extends SaleOrdersPage {
     static cssPrefix = "ss";
     static storagePrefix = "sales_modern";
+    static pro = true;
     static viewKey = "sales_modern.view.order.list";
 }
 
-class ToInvoicePage extends ListPage {
+const { DateTime } = luxon;
+// date_order is a UTC datetime: tiles compare (and filter on) the user's local days
+const day = (dt) => serializeDate(dt);
+const startOf = (dt) => serializeDateTime(dt.startOf("day"));
+const onDay = (value) => (value ? day(DateTime.fromSQL(value, { zone: "utc" }).toLocal()) : "");
+
+/** Orders with something left to invoice: how much, and how long it has been waiting. */
+class ToInvoicePage extends SummaryListPage {
+    static cssPrefix = "ss";
+    static storagePrefix = "sales_modern";
+    static viewIds = VIEW_IDS;
+    static pro = true;
     static title = _t("To Invoice");
     static emptyTitle = _t("Nothing to invoice");
     static emptyText = _t("Orders appear here as soon as something can be invoiced.");
@@ -58,7 +73,37 @@ class ToInvoicePage extends ListPage {
     static prefix = "invoice";
     static types = ["list", "kanban", "pivot", "graph"];
     static allowCreate = false;
-    get domain() {
+    static states = ["sale"];
+    static amountField = "amount_to_invoice";
+    static statFields = ["date_order"];
+    static tiles = [
+        { key: "all", label: _t("All to invoice"), icon: "fa-file-text", tone: "ink" },
+        {
+            key: "week",
+            label: _t("Ordered this week"),
+            icon: "fa-calendar-check-o",
+            tone: "info",
+            domain: (now) => [["date_order", ">=", startOf(now.startOf("week"))]],
+            test: (r, now) => onDay(r.date_order) >= day(now.startOf("week")),
+        },
+        {
+            key: "month",
+            label: _t("Ordered this month"),
+            icon: "fa-calendar",
+            tone: "muted",
+            domain: (now) => [["date_order", ">=", startOf(now.startOf("month"))]],
+            test: (r, now) => onDay(r.date_order) >= day(now.startOf("month")),
+        },
+        {
+            key: "old",
+            label: _t("Waiting over 30 days"),
+            icon: "fa-clock-o",
+            tone: "danger",
+            domain: (now) => [["date_order", "<", startOf(now.minus({ days: 30 }))]],
+            test: (r, now) => onDay(r.date_order) < day(now.minus({ days: 30 })),
+        },
+    ];
+    get scopeDomain() {
         return [["invoice_status", "=", "to invoice"], ...teamDomain(this.ctx)];
     }
     get context() {

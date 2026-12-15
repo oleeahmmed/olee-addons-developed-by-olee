@@ -17,4 +17,102 @@
             </xpath>
         </field>
     </record>
+
+    <!--
+        Requests for Quotation page: Odoo's own RFQ list, arranged to be read at a glance:
+        reference, vendor (avatar), deadline as "in 3 days" / "Yesterday", buyer (avatar),
+        next activity, total, status badge. Same fields, rights and actions as Odoo's list;
+        the page's summary tiles replace Odoo's KPI dashboard.
+    -->
+    <record id="purchase_order_rfq_list_modern" model="ir.ui.view">
+        <field name="name">purchase.order.list.modern.rfq</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_tree"/>
+        <field name="mode">primary</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="attributes">
+                <attribute name="class">o_mp_rfq_list</attribute>
+                <attribute name="multi_edit">1</attribute>
+                <attribute name="default_order">date_order asc, id desc</attribute>
+            </xpath>
+            <xpath expr="//list" position="inside">
+                <header>
+                    <button name="button_cancel" type="object" string="Cancel"
+                            confirm="Are you sure you want to cancel the selected RFQs?"/>
+                </header>
+            </xpath>
+            <xpath expr="//field[@name='name']" position="attributes">
+                <attribute name="decoration-info"/>
+                <attribute name="decoration-bf">1</attribute>
+            </xpath>
+            <!-- vendor right after the reference, with its avatar -->
+            <xpath expr="//field[@name='partner_id']" position="attributes">
+                <attribute name="widget">many2one_avatar</attribute>
+                <attribute name="string">Vendor</attribute>
+            </xpath>
+            <xpath expr="//field[@name='date_order']" position="attributes">
+                <attribute name="string">Deadline</attribute>
+                <attribute name="widget">remaining_days</attribute>
+                <attribute name="invisible">state in ('purchase', 'cancel')</attribute>
+            </xpath>
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <xpath expr="//field[@name='date_order']" position="move"/>
+            </xpath>
+            <xpath expr="//field[@name='user_id']" position="attributes">
+                <attribute name="widget">many2one_avatar_user</attribute>
+            </xpath>
+            <xpath expr="//field[@name='activity_ids']" position="attributes">
+                <attribute name="optional">show</attribute>
+            </xpath>
+            <xpath expr="//field[@name='amount_total']" position="attributes">
+                <attribute name="decoration-bf">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='state']" position="attributes">
+                <attribute name="widget">badge</attribute>
+                <attribute name="decoration-info">state == 'sent'</attribute>
+                <attribute name="decoration-warning">state == 'to approve'</attribute>
+                <attribute name="decoration-success">state == 'purchase'</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!--
+        Purchase Orders / To Bill pages: Odoo's own order list, made to fit one screen:
+        vendor with its avatar, "Source" off by default (still in the optional columns).
+    -->
+    <record id="purchase_order_list_modern" model="ir.ui.view">
+        <field name="name">purchase.order.list.modern.order</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_view_tree"/>
+        <field name="mode">primary</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <!-- no blue rows for orders to bill: the "To Bill" pill already says it -->
+            <xpath expr="//list" position="attributes">
+                <attribute name="decoration-info"/>
+            </xpath>
+            <xpath expr="//field[@name='name']" position="attributes">
+                <attribute name="decoration-info"/>
+            </xpath>
+            <xpath expr="//field[@name='partner_id']" position="attributes">
+                <attribute name="widget">many2one_avatar</attribute>
+                <attribute name="string">Vendor</attribute>
+            </xpath>
+            <xpath expr="//field[@name='invoice_status']" position="attributes">
+                <attribute name="decoration-info"/>
+                <attribute name="decoration-warning">invoice_status == 'to invoice'</attribute>
+            </xpath>
+            <xpath expr="//field[@name='date_planned']" position="attributes">
+                <attribute name="options">{'show_time': false}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='date_approve']" position="attributes">
+                <attribute name="string">Confirmed</attribute>
+                <attribute name="options">{'show_time': false}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='origin']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+        </field>
+    </record>
 </odoo>

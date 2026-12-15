@@ -1,0 +1,541 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ================================================================ list -->
+    <record id="tp_techpack_view_list" model="ir.ui.view">
+        <field name="name">tp.techpack.list</field>
+        <field name="model">tp.techpack</field>
+        <field name="arch" type="xml">
+            <list string="Tech Packs" sample="1">
+                <field name="image_128" widget="image" options="{'size': [32, 32]}" string=" " optional="show"/>
+                <field name="name" optional="show"/>
+                <field name="style_no"/>
+                <field name="style_name" optional="show"/>
+                <field name="revision" string="Rev" optional="show"/>
+                <field name="partner_id"/>
+                <field name="season_id" optional="show"/>
+                <field name="garment_type_id" optional="show"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="ex_factory_date" optional="show"/>
+                <field name="order_qty" sum="Total" optional="hide"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="fob_pc" optional="show"/>
+                <field name="total_smv" optional="hide"/>
+                <field name="completeness" widget="progressbar" optional="show"/>
+                <field name="pending_approvals" optional="hide"/>
+                <field name="state" widget="badge"
+                       decoration-info="state in ('draft', 'review')" decoration-warning="state == 'sent'"
+                       decoration-success="state in ('approved', 'production')" decoration-muted="state in ('superseded', 'cancel')"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ================================================================ kanban -->
+    <record id="tp_techpack_view_kanban" model="ir.ui.view">
+        <field name="name">tp.techpack.kanban</field>
+        <field name="model">tp.techpack</field>
+        <field name="arch" type="xml">
+            <kanban sample="1" default_group_by="state" class="o_tp_kanban">
+                <field name="state"/>
+                <field name="currency_id"/>
+                <progressbar field="state" colors='{"draft": "info", "review": "info", "sent": "warning", "approved": "success", "production": "success"}'/>
+                <templates>
+                    <t t-name="card" class="flex-row">
+                        <aside class="o_tp_card_img me-2">
+                            <field name="image_128" widget="image" options="{'size': [64, 64]}"/>
+                        </aside>
+                        <main class="o_tp_card_main">
+                            <div class="d-flex justify-content-between gap-2">
+                                <field name="style_no" class="fw-bold"/>
+                                <span class="text-muted small">Rev <field name="revision"/></span>
+                            </div>
+                            <field name="style_name" class="text-truncate"/>
+                            <field name="partner_id" class="text-muted small"/>
+                            <div class="d-flex gap-2 small text-muted">
+                                <field name="season_id"/>
+                                <field name="garment_type_id"/>
+                            </div>
+                            <field name="completeness" widget="progressbar"/>
+                            <footer class="pt-1">
+                                <div class="d-flex gap-2 align-items-center small">
+                                    <span t-if="record.fob_pc.raw_value">FOB <field name="fob_pc" widget="monetary"/></span>
+                                    <span t-if="record.pending_approvals.raw_value" class="badge text-bg-warning">
+                                        <field name="pending_approvals"/> to approve
+                                    </span>
+                                </div>
+                                <field name="user_id" widget="many2one_avatar_user" class="ms-auto"/>
+                            </footer>
+                        </main>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- ================================================================ form -->
+    <record id="tp_techpack_view_form" model="ir.ui.view">
+        <field name="name">tp.techpack.form</field>
+        <field name="model">tp.techpack</field>
+        <field name="arch" type="xml">
+            <form string="Tech Pack" class="o_tp_form">
+                <header>
+                    <button name="action_review" type="object" string="Internal Review" invisible="state != 'draft'"/>
+                    <button name="action_send_buyer" type="object" string="Send to Buyer" class="btn-primary"
+                            invisible="state not in ('draft', 'review')"/>
+                    <button name="action_approve" type="object" string="Buyer Approved" class="btn-primary"
+                            invisible="state != 'sent'"/>
+                    <button name="action_production" type="object" string="Release to Production" class="btn-primary"
+                            invisible="state != 'approved'"/>
+                    <button name="action_new_sample" type="object" string="New Sample"
+                            invisible="state in ('superseded', 'cancel')"/>
+                    <button name="action_new_revision" type="object" string="New Revision"
+                            invisible="state in ('draft', 'superseded', 'cancel') or not id"
+                            confirm="Copy this tech pack as the next revision? This one becomes superseded."/>
+                    <button name="action_print" type="object" string="Print Tech Pack" invisible="not id"/>
+                    <button name="action_draft" type="object" string="Back to Development"
+                            invisible="state not in ('review', 'sent', 'cancel')"/>
+                    <button name="action_cancel" type="object" string="Cancel"
+                            invisible="state in ('superseded', 'cancel', 'production')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,review,sent,approved,production"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_samples" type="object" class="oe_stat_button" icon="fa-cubes">
+                            <field name="sample_count" widget="statinfo" string="Samples"/>
+                        </button>
+                        <button name="action_view_orders" type="object" class="oe_stat_button" icon="fa-shopping-cart"
+                                invisible="not order_count">
+                            <field name="order_count" widget="statinfo" string="Orders"/>
+                        </button>
+                        <button name="action_view_revisions" type="object" class="oe_stat_button" icon="fa-history"
+                                invisible="revision_count &lt; 2">
+                            <field name="revision_count" widget="statinfo" string="Revisions"/>
+                        </button>
+                        <button name="action_create_product" type="object" class="oe_stat_button" icon="fa-tag">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text" invisible="not product_tmpl_id">Style Product</span>
+                                <span class="o_stat_text" invisible="product_tmpl_id">Create Product</span>
+                            </div>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Superseded" bg_color="text-bg-secondary" invisible="state != 'superseded'"/>
+                    <widget name="web_ribbon" title="Cancelled" bg_color="text-bg-danger" invisible="state != 'cancel'"/>
+                    <widget name="tp_techpack_hero"/>
+
+                    <div class="o_tp_details">
+                        <group col="3">
+                            <group string="Identity">
+                                <field name="style_no" placeholder="e.g. MTS-2401" readonly="state == 'superseded'"/>
+                                <field name="style_name" placeholder="e.g. Men's Basic Crew Neck Tee" readonly="state == 'superseded'"/>
+                                <field name="partner_id" readonly="state == 'superseded'"/>
+                                <field name="brand"/>
+                                <field name="season_id" options="{'no_quick_create': False}"/>
+                            </group>
+                            <group string="Garment">
+                                <field name="garment_type_id" options="{'no_create': True}" readonly="state == 'superseded'"/>
+                                <field name="department"/>
+                                <field name="fabric_kind"/>
+                                <field name="fit"/>
+                                <field name="wash"/>
+                            </group>
+                            <group string="Order &amp; Team">
+                                <field name="user_id"/>
+                                <field name="technologist_id"/>
+                                <field name="order_qty"/>
+                                <field name="ex_factory_date"/>
+                                <field name="sale_order_ids" widget="many2many_tags" domain="[('partner_id', 'child_of', partner_id)]"/>
+                                <field name="product_tmpl_id" readonly="1" invisible="not product_tmpl_id"/>
+                                <field name="sent_date" invisible="not sent_date"/>
+                                <field name="approved_date" invisible="not approved_date"/>
+                                <field name="company_id" groups="base.group_multi_company"/>
+                            </group>
+                        </group>
+                    </div>
+
+                    <notebook>
+                        <!-- 1 -->
+                        <page string="Sketch &amp; Details" name="details">
+                            <div class="o_tp_images">
+                                <div class="o_tp_image">
+                                    <div class="o_tp_image_label">Front</div>
+                                    <field name="image_front" widget="image" nolabel="1"/>
+                                </div>
+                                <div class="o_tp_image">
+                                    <div class="o_tp_image_label">Back</div>
+                                    <field name="image_back" widget="image" nolabel="1"/>
+                                </div>
+                                <div class="o_tp_image">
+                                    <div class="o_tp_image_label">Detail</div>
+                                    <field name="image_detail" widget="image" nolabel="1"/>
+                                </div>
+                            </div>
+                            <group>
+                                <group>
+                                    <field name="composition" placeholder="e.g. 100% Cotton"/>
+                                    <field name="description" placeholder="Silhouette, key features, details the factory must not miss…"/>
+                                </group>
+                                <group>
+                                    <field name="care_instructions" placeholder="e.g. Machine wash 30°C, do not bleach, tumble dry low, iron medium"/>
+                                </group>
+                            </group>
+                        </page>
+
+                        <!-- 2 -->
+                        <page string="Spec Sheet" name="spec">
+                            <group>
+                                <group>
+                                    <field name="size_range_id" readonly="state == 'superseded'"/>
+                                    <field name="size_ids" widget="many2many_tags" readonly="state == 'superseded'"
+                                           options="{'no_create': True}"/>
+                                </group>
+                                <group>
+                                    <field name="base_size_id" options="{'no_create': True}" readonly="state == 'superseded'"/>
+                                    <field name="spec_unit" widget="radio" options="{'horizontal': true}"/>
+                                </group>
+                            </group>
+                            <field name="spec_sheet" widget="tp_spec_sheet" nolabel="1" class="w-100"
+                                   readonly="state == 'superseded'"/>
+                            <field name="spec_note" placeholder="Measurement notes: when to measure (before / after wash), relaxed or stretched…"/>
+                        </page>
+
+                        <!-- 3 -->
+                        <page string="Fabric &amp; Trims" name="bom">
+                            <field name="bom_ids" readonly="state == 'superseded'" context="{'default_currency_id': currency_id}">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="category"/>
+                                    <field name="product_id" optional="hide"/>
+                                    <field name="name"/>
+                                    <field name="placement" optional="show"/>
+                                    <field name="composition" optional="show"/>
+                                    <field name="construction" optional="show"/>
+                                    <field name="gsm" optional="show"/>
+                                    <field name="width" optional="hide"/>
+                                    <field name="color" optional="show"/>
+                                    <field name="size_spec" optional="hide"/>
+                                    <field name="supplier_id" optional="show"/>
+                                    <field name="nominated" optional="hide"/>
+                                    <field name="consumption"/>
+                                    <field name="uom_id" options="{'no_create': True}"/>
+                                    <field name="cons_basis"/>
+                                    <field name="wastage" optional="show"/>
+                                    <field name="qty_per_pc" optional="hide"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="unit_price" optional="show"/>
+                                    <field name="cost_dozen" sum="Total / dz" optional="show"/>
+                                    <field name="approval_state" widget="badge" optional="show"
+                                           decoration-success="approval_state == 'approved'" decoration-danger="approval_state == 'rejected'"
+                                           decoration-warning="approval_state == 'submitted'"/>
+                                    <field name="note" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <!-- 4 -->
+                        <page string="Construction" name="construction">
+                            <field name="operation_ids" readonly="state == 'superseded'">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="section"/>
+                                    <field name="name"/>
+                                    <field name="machine_id" options="{'no_create': True}"/>
+                                    <field name="seam" optional="show"/>
+                                    <field name="spi" optional="show"/>
+                                    <field name="thread" optional="hide"/>
+                                    <field name="smv" sum="Total SMV"/>
+                                    <field name="note" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <!-- 5 -->
+                        <page string="Colourways &amp; Lab Dips" name="colorways">
+                            <field name="colorway_ids" readonly="state == 'superseded'">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="hex_color" widget="color" string=" " optional="show"/>
+                                    <field name="name"/>
+                                    <field name="code"/>
+                                    <field name="pantone"/>
+                                    <field name="trim_colors" optional="show"/>
+                                    <field name="qty" sum="Total"/>
+                                    <field name="lab_dip_state" widget="badge"
+                                           decoration-success="lab_dip_state == 'approved'" decoration-danger="lab_dip_state == 'rejected'"
+                                           decoration-warning="lab_dip_state == 'submitted'"/>
+                                    <field name="lab_dip_option" optional="show"/>
+                                    <field name="lab_dip_sent" optional="hide"/>
+                                    <field name="lab_dip_date" optional="show"/>
+                                    <field name="note" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <!-- 6 -->
+                        <page string="Artwork &amp; Embellishment" name="artwork">
+                            <field name="artwork_ids" readonly="state == 'superseded'" mode="kanban,list">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="kind"/>
+                                    <field name="name"/>
+                                    <field name="placement"/>
+                                    <field name="size"/>
+                                    <field name="colors" optional="show"/>
+                                    <field name="supplier_id" optional="show"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="cost_pc" optional="show"/>
+                                    <field name="approval_state" widget="badge"
+                                           decoration-success="approval_state == 'approved'" decoration-danger="approval_state == 'rejected'"
+                                           decoration-warning="approval_state == 'submitted'"/>
+                                </list>
+                                <kanban>
+                                    <field name="approval_state"/>
+                                    <templates>
+                                        <t t-name="card" class="flex-row">
+                                            <aside class="me-2"><field name="image" widget="image" options="{'size': [72, 72]}"/></aside>
+                                            <main>
+                                                <field name="name" class="fw-bold"/>
+                                                <div class="small text-muted"><field name="kind"/> · <field name="placement"/></div>
+                                                <div class="small"><field name="size"/> <field name="colors"/></div>
+                                                <field name="approval_state" widget="badge"/>
+                                            </main>
+                                        </t>
+                                    </templates>
+                                </kanban>
+                                <form string="Artwork">
+                                    <group>
+                                        <group>
+                                            <field name="kind"/>
+                                            <field name="name"/>
+                                            <field name="placement"/>
+                                            <field name="size"/>
+                                            <field name="colors"/>
+                                        </group>
+                                        <group>
+                                            <field name="supplier_id"/>
+                                            <field name="currency_id" invisible="1"/>
+                                            <field name="cost_pc"/>
+                                            <field name="approval_state"/>
+                                            <field name="note"/>
+                                        </group>
+                                    </group>
+                                    <field name="image" widget="image" class="o_tp_artwork_image"/>
+                                </form>
+                            </field>
+                        </page>
+
+                        <!-- 7 -->
+                        <page string="Labels &amp; Packing" name="packing">
+                            <group>
+                                <group string="Packing">
+                                    <field name="fold_method"/>
+                                    <field name="polybag"/>
+                                    <field name="pcs_per_polybag"/>
+                                    <field name="pcs_per_carton"/>
+                                    <field name="carton_size"/>
+                                    <field name="assortment"/>
+                                </group>
+                                <group string="Marks &amp; Labels">
+                                    <field name="carton_mark" placeholder="Buyer, PO, style, colour, size breakdown, carton no. ___ of ___, gross / net weight, made in Bangladesh"/>
+                                    <field name="label_note" placeholder="Main label: centre back neck, 1 cm below seam; care label: left side seam 10 cm above hem…"/>
+                                </group>
+                            </group>
+                            <field name="packing_note" placeholder="Packing instructions…"/>
+                        </page>
+
+                        <!-- 8 -->
+                        <page string="Costing" name="costing" groups="techpack_modern.group_techpack_user">
+                            <div class="o_tp_cost_head">
+                                <div class="o_tp_cost_kpi">
+                                    <span>FOB / pc</span>
+                                    <field name="fob_pc" widget="monetary" class="o_tp_cost_big"/>
+                                </div>
+                                <div class="o_tp_cost_kpi">
+                                    <span>FOB / dz</span>
+                                    <field name="fob_dozen" widget="monetary"/>
+                                </div>
+                                <div class="o_tp_cost_kpi" invisible="not target_fob">
+                                    <span>vs buyer target</span>
+                                    <field name="fob_gap" widget="monetary"
+                                           decoration-danger="fob_gap &lt; 0" decoration-success="fob_gap &gt;= 0"/>
+                                </div>
+                                <div class="o_tp_cost_kpi" invisible="not order_qty">
+                                    <span>Order value</span>
+                                    <field name="order_value" widget="monetary"/>
+                                </div>
+                            </div>
+                            <group>
+                                <group string="Materials (per dozen)">
+                                    <field name="currency_id" options="{'no_create': True}"/>
+                                    <field name="fabric_cost"/>
+                                    <field name="trims_cost"/>
+                                    <field name="emb_cost"/>
+                                    <field name="wash_cost"/>
+                                    <field name="test_cost"/>
+                                    <field name="freight_cost"/>
+                                    <field name="other_cost"/>
+                                </group>
+                                <group string="Cost of Making">
+                                    <field name="total_smv"/>
+                                    <field name="cpm"/>
+                                    <field name="efficiency"/>
+                                    <field name="cm_cost"/>
+                                </group>
+                                <group string="FOB">
+                                    <field name="total_cost"/>
+                                    <field name="commercial_pct"/>
+                                    <field name="commercial_cost"/>
+                                    <field name="margin_pct"/>
+                                    <field name="profit"/>
+                                    <field name="fob_dozen"/>
+                                    <field name="fob_pc"/>
+                                </group>
+                                <group string="Buyer">
+                                    <field name="target_fob"/>
+                                    <field name="fob_gap" invisible="not target_fob"/>
+                                    <field name="order_value" invisible="not order_qty"/>
+                                    <button name="action_print_costing" type="object" string="Print Cost Sheet"
+                                            icon="fa-print" class="btn-link ps-0" invisible="not id" colspan="2"/>
+                                </group>
+                            </group>
+                        </page>
+
+                        <!-- 9 -->
+                        <page string="Samples" name="samples">
+                            <field name="sample_ids" context="{'default_techpack_id': id}">
+                                <list>
+                                    <field name="sample_type"/>
+                                    <field name="round_no" string="Round"/>
+                                    <field name="size_id"/>
+                                    <field name="colorway_id"/>
+                                    <field name="qty"/>
+                                    <field name="due_date"/>
+                                    <field name="sent_date"/>
+                                    <field name="awb_no" optional="hide"/>
+                                    <field name="comment_date" optional="show"/>
+                                    <field name="buyer_comments" optional="show"/>
+                                    <field name="state" widget="badge"
+                                           decoration-success="state in ('approved', 'approved_comments')"
+                                           decoration-danger="state == 'rejected'" decoration-warning="state == 'sent'"
+                                           decoration-info="state in ('plan', 'making')"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <!-- 10 -->
+                        <page string="Revision" name="revision" invisible="not revision and not previous_id">
+                            <group>
+                                <group>
+                                    <field name="previous_id" invisible="not previous_id"/>
+                                    <field name="origin_id" invisible="not origin_id or origin_id == id"/>
+                                </group>
+                            </group>
+                            <field name="revision_note" placeholder="What changed in this revision (buyer comments, measurement updates, new trims…)"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- ================================================================ search -->
+    <record id="tp_techpack_view_search" model="ir.ui.view">
+        <field name="name">tp.techpack.search</field>
+        <field name="model">tp.techpack</field>
+        <field name="arch" type="xml">
+            <search string="Tech Packs">
+                <field name="style_no" string="Style" filter_domain="['|', '|', ('style_no', 'ilike', self), ('style_name', 'ilike', self), ('name', 'ilike', self)]"/>
+                <field name="partner_id"/>
+                <field name="brand"/>
+                <field name="season_id"/>
+                <field name="garment_type_id"/>
+                <field name="user_id"/>
+                <filter name="mine" string="My Tech Packs" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="development" string="Development" domain="[('state', 'in', ('draft', 'review'))]"/>
+                <filter name="sent" string="Sent to Buyer" domain="[('state', '=', 'sent')]"/>
+                <filter name="approved" string="Approved" domain="[('state', '=', 'approved')]"/>
+                <filter name="production" string="In Production" domain="[('state', '=', 'production')]"/>
+                <separator/>
+                <filter name="current" string="Current Revisions" domain="[('state', 'not in', ('superseded', 'cancel'))]"/>
+                <filter name="incomplete" string="Incomplete" domain="[('completeness', '&lt;', 100)]"/>
+                <filter name="pending" string="Approvals Pending" domain="[('pending_approvals', '&gt;', 0)]"/>
+                <group>
+                    <filter name="group_partner" string="Buyer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_season" string="Season" context="{'group_by': 'season_id'}"/>
+                    <filter name="group_type" string="Garment Type" context="{'group_by': 'garment_type_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_user" string="Merchandiser" context="{'group_by': 'user_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- costing analysis -->
+    <record id="tp_techpack_view_pivot" model="ir.ui.view">
+        <field name="name">tp.techpack.pivot</field>
+        <field name="model">tp.techpack</field>
+        <field name="arch" type="xml">
+            <pivot string="Style Costing">
+                <field name="partner_id" type="row"/>
+                <field name="season_id" type="col"/>
+                <field name="order_qty" type="measure"/>
+                <field name="order_value" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="tp_techpack_view_graph" model="ir.ui.view">
+        <field name="name">tp.techpack.graph</field>
+        <field name="model">tp.techpack</field>
+        <field name="arch" type="xml">
+            <graph string="Style Costing" type="bar">
+                <field name="partner_id"/>
+                <field name="order_value" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- costing list (Reporting) -->
+    <record id="tp_techpack_view_list_costing" model="ir.ui.view">
+        <field name="name">tp.techpack.list.costing</field>
+        <field name="model">tp.techpack</field>
+        <field name="priority">30</field>
+        <field name="arch" type="xml">
+            <list string="Style Costing">
+                <field name="style_no"/>
+                <field name="style_name" optional="show"/>
+                <field name="partner_id"/>
+                <field name="season_id" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="total_smv"/>
+                <field name="fabric_cost" optional="show"/>
+                <field name="trims_cost" optional="show"/>
+                <field name="emb_cost" optional="hide"/>
+                <field name="cm_cost"/>
+                <field name="total_cost" optional="show"/>
+                <field name="fob_dozen"/>
+                <field name="fob_pc"/>
+                <field name="target_fob" optional="show"/>
+                <field name="fob_gap" decoration-danger="fob_gap &lt; 0" optional="show"/>
+                <field name="order_qty" sum="Total"/>
+                <field name="order_value" sum="Total"/>
+                <field name="state" widget="badge" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_tp_techpack_window" model="ir.actions.act_window">
+        <field name="name">Tech Packs</field>
+        <field name="res_model">tp.techpack</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="context">{'search_default_current': 1}</field>
+    </record>
+    <record id="action_tp_costing" model="ir.actions.act_window">
+        <field name="name">Style Costing</field>
+        <field name="res_model">tp.techpack</field>
+        <field name="view_mode">list,pivot,graph,form</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('tp_techpack_view_list_costing')})]"/>
+        <field name="context">{'search_default_current': 1}</field>
+    </record>
+</odoo>

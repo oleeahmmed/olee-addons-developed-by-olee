@@ -49,4 +49,11 @@ $qm-bad: #b91c1c;
         td { padding: 0 14px; text-align: center; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
     }
     .o_qm_sign_line { border-top: 1px solid #94a3b8; margin-bottom: 4px; height: 1px; }
+    // traffic light (inline) and flow step pills
+    .o_qm_light, .o_qm_step { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 9px; font-weight: 700; }
+    .o_qm_light_green, .o_qm_step_pass { background-color: #dcfce7; color: $qm-good; }
+    .o_qm_light_yellow, .o_qm_step_progress { background-color: #fef3c7; color: #b45309; }
+    .o_qm_light_red, .o_qm_step_fail { background-color: #fee2e2; color: $qm-bad; }
+    .o_qm_step_todo { background-color: $qm-soft; color: $qm-muted; }
+    .o_qm_result_pending { background-color: $qm-soft; }
 }

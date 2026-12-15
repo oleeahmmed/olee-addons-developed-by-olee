@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- One report page (client action sale_report_modern.report); each menu opens it on its report. -->
+    <record id="action_report_orders" model="ir.actions.client">
+        <field name="name">Sales Order Report</field>
+        <field name="tag">sale_report_modern.report</field>
+        <field name="path">sales-report-orders</field>
+        <field name="context">{'report_kind': 'order'}</field>
+    </record>
+    <record id="action_report_deliveries" model="ir.actions.client">
+        <field name="name">Delivery Report</field>
+        <field name="tag">sale_report_modern.report</field>
+        <field name="path">sales-report-deliveries</field>
+        <field name="context">{'report_kind': 'delivery'}</field>
+    </record>
+    <record id="action_report_returns" model="ir.actions.client">
+        <field name="name">Return Report</field>
+        <field name="tag">sale_report_modern.report</field>
+        <field name="path">sales-report-returns</field>
+        <field name="context">{'report_kind': 'return'}</field>
+    </record>
+    <record id="action_report_invoices" model="ir.actions.client">
+        <field name="name">Invoice Report</field>
+        <field name="tag">sale_report_modern.report</field>
+        <field name="path">sales-report-invoices</field>
+        <field name="context">{'report_kind': 'invoice'}</field>
+    </record>
+</odoo>

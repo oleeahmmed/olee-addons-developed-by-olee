@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="tp_techpack_view_form_quality" model="ir.ui.view">
+        <field name="name">tp.techpack.form.quality</field>
+        <field name="model">tp.techpack</field>
+        <field name="inherit_id" ref="techpack_modern.tp_techpack_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_print']" position="before">
+                <button name="action_create_quality_plan" type="object" string="Quality Plan"
+                        invisible="state not in ('approved', 'production') or qm_plan_count"
+                        groups="quality_modern.group_quality_user"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_quality_plans" type="object" class="oe_stat_button" icon="fa-check-square-o"
+                        invisible="not qm_plan_count" groups="quality_modern.group_quality_user">
+                    <field name="qm_plan_count" widget="statinfo" string="Quality Plans"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="qm_plan_view_form_techpack" model="ir.ui.view">
+        <field name="name">qm.plan.form.techpack</field>
+        <field name="model">qm.plan</field>
+        <field name="inherit_id" ref="quality_modern.qm_plan_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group/field[@name='product_id']" position="before">
+                <field name="techpack_id" groups="techpack_modern.group_techpack_user" readonly="state in ('done', 'cancel')"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

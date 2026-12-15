@@ -159,3 +159,284 @@ $dl-lift: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 1px rgba(15, 23, 42, 0.03);
         > .btn-link, .o-mail-Chatter-attachFiles, .o-mail-Followers-button { min-width: 1.75rem; padding: 0 0.25rem !important; }
     }
 }
+
+// ===========================================================================
+// Header v2 (desktop): two calm rows instead of three loose levels
+//
+//   [+ New]  ‹ Quotations / S00048 ⚙             [Plan Quality] [Delivery 1]   1/1 ‹ ›
+//   ─────────────────────────────────────────────────────────────────────────────────
+//   [Send] [Print] [Confirm] [Preview] [Cancel]        ( Quotation · Sent · Order )
+//
+// The control panel row becomes a grid; Odoo's "actions" wrapper is dissolved
+// (display: contents) so the form's own header (buttons + steps) takes the second
+// row and the smart buttons stay on the first. Same markup, every button works.
+// ===========================================================================
+$dl-head: '#{$dl-form}:not(#dl1):not(#dl2):not(#dl3) .o_control_panel';
+
+@media (min-width: 992px) {
+    #{$dl-head} {
+        padding: 0.5rem 0.625rem 0.625rem 0.75rem !important;
+
+        > .o_control_panel_main {
+            display: grid !important;
+            grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto auto;
+            grid-template-areas: "crumbs . box nav" "acts acts acts acts";
+            align-items: center !important;
+            gap: 0.5rem 0.75rem !important;
+            min-height: 0;
+        }
+        .o_control_panel_breadcrumbs { grid-area: crumbs; max-width: none !important; }
+        .o_control_panel_actions { display: contents !important; }
+        .o_control_panel_actions > .o-form-buttonbox { grid-area: box; justify-self: end; }
+        .o_control_panel_navigation { grid-area: nav; }
+
+        // the document's own header: its row, under a hairline
+        .mt-head-actions {
+            grid-area: acts;
+            display: flex;
+            min-width: 0;
+            padding-top: 0.625rem;
+            border-top: 1px solid #{$dl-line};
+            &:not(:has(.o_form_statusbar > *)) { display: none !important; }
+            .o_form_statusbar { width: 100%; justify-content: space-between !important; align-items: center !important; }
+            // the steps keep their natural width: squeezed, Odoo folds them into one dropdown
+            .o_statusbar_buttons { flex: 1 1 auto; }
+            .o_field_statusbar { flex: 0 0 auto !important; min-width: max-content; }
+        }
+    }
+}
+
+// steps: one segmented control (the contact / product directories' tabs)
+#{$dl-head} .o_field_statusbar {
+    padding-left: 0 !important;
+    border-left: 0 !important;
+
+    // Odoo folds the steps into a dropdown as soon as this box is taller than one step
+    // (statusbar_field.js areItemsWrapping): the track is drawn by ::before, outside
+    // the box, so the box keeps exactly the height of a step.
+    .o_statusbar_status {
+        position: relative;
+        isolation: isolate;
+        gap: 2px !important;
+        margin: 0 3px !important;
+        padding: 0 !important;
+        border: 0 !important;
+        background: transparent !important;
+        &::before {
+            content: "";
+            position: absolute;
+            z-index: -1;
+            inset: -3px;
+            border: 1px solid #{$dl-line};
+            border-radius: 0.625rem;
+            background: color-mix(in srgb, var(--mt-muted) 75%, var(--mt-card));
+            pointer-events: none;
+        }
+
+        > .o_arrow_button {
+            height: calc(2.25rem - 6px) !important;
+            margin: 0 !important;
+            padding: 0 0.75rem !important;
+            border: 1px solid transparent !important;
+            border-radius: 0.4375rem !important;
+            background: transparent !important;
+            color: var(--mt-muted-foreground) !important;
+            font-size: 0.8125rem !important;
+            font-weight: 500 !important;
+            &:not(:disabled):not(.o_arrow_button_current):hover {
+                background: color-mix(in srgb, var(--mt-card) 70%, transparent) !important;
+                color: var(--mt-foreground) !important;
+            }
+        }
+        // steps already passed: plain ink
+        > .o_arrow_button.o_arrow_button_current ~ .o_arrow_button:not(.dropdown-toggle) {
+            background: transparent !important;
+            color: var(--mt-foreground) !important;
+        }
+        // the current step: a raised white chip with a dot
+        > .o_arrow_button.o_arrow_button_current {
+            border-color: #{$dl-line} !important;
+            background: var(--mt-card) !important;
+            color: var(--mt-foreground) !important;
+            font-weight: 600 !important;
+            box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08) !important;
+            &::before { background: var(--mt-success, #16a34a) !important; }
+        }
+    }
+}
+
+// breadcrumb: a little air after the back chevron
+#{$dl-head} .o_back_button a::before { margin-right: 0.25rem; }
+
+// ---------------------------------------------------------------- sheet details
+#{$dl-form}:not(#dl1):not(#dl2):not(#dl3) {
+    // every many2one of the details card reads the same (Payment Terms had 2px)
+    .o_form_sheet > .o_group .o_field_widget .o-autocomplete--input.o_input { padding-left: 0.75rem !important; }
+
+    // totals: labels on the left, amounts on the right, the grand total on a soft band
+    .o_field_account-tax-totals-field table {
+        width: 100%;
+        td.o_td_label { text-align: left !important; color: var(--mt-muted-foreground); font-weight: 500; }
+        tr:last-child td { color: var(--mt-foreground); }
+        tr:last-child td.o_td_label { font-weight: 600; }
+    }
+}
+
+// smart buttons (Delivery, Invoices…): one line, the label then its count as a pill
+#{$dl-head} .oe_stat_button .o_field_statinfo {
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 0.375rem;
+    .o_stat_text { order: 1; font-size: 0.8125rem; line-height: 1; }
+    .o_stat_value {
+        order: 2;
+        display: inline-grid !important;
+        place-items: center;
+        min-width: 1.25rem;
+        height: 1.125rem;
+        padding: 0 0.3125rem;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--mt-foreground) 8%, transparent);
+        font-size: 0.6875rem !important;
+        font-weight: 700;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+// RFQ / PO "Expected Arrival": the date keeps its line; the vendor's on-time rate
+// ("No data yet", "95% on time") becomes a small note under it
+#{$dl-form}:not(#dl1):not(#dl2):not(#dl3) .o_row[name="date_planned_div"] {
+    flex-wrap: wrap !important;
+    row-gap: 0.125rem !important;
+    > .o_field_widget { flex: 1 1 100% !important; max-width: none !important; }
+    > div:not(.o_field_widget) .btn-link {
+        padding: 0 !important;
+        border: 0 !important;
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: var(--mt-muted-foreground);
+        &:hover { color: var(--mt-foreground); }
+    }
+}
+
+// ===========================================================================
+// Save / Discard that users find (js/views/compact_form_head.xml adds the labels and note)
+//
+//   ‹ Sales Orders / New ⚙   ● New record  [✓ Save] [× Discard]
+//
+// Odoo hides these buttons with .invisible (keeping their room) while nothing changed:
+// here they take no room at all until there is something to save.
+// ===========================================================================
+$sv: 'html[data-mt-theme] .o_web_client .o_form_view .o_control_panel .o_form_status_indicator:not(#sv1):not(#sv2)';
+
+#{$sv} {
+    display: flex !important;
+    align-items: center !important;
+    align-self: center !important;
+    gap: 0.5rem;
+    margin-inline-start: 0.25rem;
+
+    .o_form_status_indicator_buttons { gap: 0.375rem; align-items: center; }
+    .o_form_status_indicator_buttons.invisible { display: none !important; }
+
+    .mt-dirty-note {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        height: 1.625rem;
+        padding: 0 0.625rem;
+        border: 1px solid color-mix(in srgb, var(--mt-warning, #d97706) 30%, transparent);
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--mt-warning, #d97706) 10%, var(--mt-card));
+        color: color-mix(in srgb, var(--mt-warning, #d97706) 85%, var(--mt-foreground));
+        font-size: 0.75rem;
+        font-weight: 600;
+        white-space: nowrap;
+        &::before { content: ""; width: 0.4375rem; height: 0.4375rem; border-radius: 50%; background: currentColor; animation: mt-dirty-pulse 1.6s ease-in-out infinite; }
+    }
+
+    .o_form_button_save, .o_form_button_cancel {
+        display: inline-flex !important;
+        width: auto !important;   // form.scss sizes header icon buttons 1.75rem square
+        align-items: center;
+        gap: 0.375rem;
+        height: 2rem;
+        padding: 0 0.75rem !important;
+        border-radius: 0.5rem !important;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        line-height: 1 !important;
+        white-space: nowrap;
+        .fa { width: auto; font-size: 0.8125rem; }
+    }
+    // Save: the one solid action while there is something to save
+    .o_form_button_save {
+        border: 1px solid var(--mt-primary) !important;
+        background: var(--mt-primary) !important;
+        color: var(--mt-primary-foreground, #fff) !important;
+        box-shadow: 0 1px 2px rgba(16, 24, 40, 0.12);
+        .fa-cloud-upload::before { content: "\f00c"; }   // a check mark reads "save" better than a cloud
+        &:hover { background: var(--mt-primary-hover, var(--mt-primary)) !important; }
+    }
+    .o_form_button_cancel {
+        border: 1px solid var(--mt-border) !important;
+        background: var(--mt-card) !important;
+        color: var(--mt-foreground) !important;
+        &:hover { border-color: color-mix(in srgb, var(--mt-destructive, #dc2626) 40%, var(--mt-border)) !important; color: var(--mt-destructive, #dc2626) !important; }
+    }
+    // the "can't save" warning next to them
+    > .text-danger { font-size: 0.875rem; }
+
+    @media (max-width: 767.98px) {
+        .mt-dirty-note { display: none; }
+        .mt-save-label { display: none; }
+        .o_form_button_save, .o_form_button_cancel { width: 2rem; padding: 0 !important; justify-content: center; }
+    }
+}
+@keyframes mt-dirty-pulse { 50% { opacity: 0.35; } }
+
+// ===========================================================================
+// Action buttons: an icon on each, and the step that commits the document
+// (Confirm, Confirm Order, Post, Validate) as the green solid button
+// ===========================================================================
+$ab: 'html[data-mt-theme] .o_web_client .o_form_view .o_control_panel .o_statusbar_buttons:not(#ab1):not(#ab2)';
+$ab-commit: '[name="action_confirm"], [name="button_confirm"], [name="action_post"], [name="button_validate"]';
+
+#{$ab} {
+    > .btn { display: inline-flex !important; align-items: center; gap: 0.4375rem; }
+    > .btn:not(:has(> i, > .fa))::before {
+        font-family: FontAwesome;
+        font-size: 0.8125rem;
+        font-weight: normal;
+        line-height: 1;
+        opacity: 0.75;
+    }
+    > .btn:is([name="action_quotation_send"], [name="action_rfq_send"], [name="action_invoice_sent"], [name="action_send_and_print"])::before { content: "\f1d8"; }
+    > .btn:is([name*="report"], [name*="print"])::before { content: "\f02f"; }
+    > .btn:is([name="action_preview_sale_order"], [name*="preview"])::before { content: "\f06e"; }
+    > .btn:is([name="action_cancel"], [name="button_cancel"])::before { content: "\f05e"; }
+    > .btn:is([name="action_draft"], [name="button_draft"])::before { content: "\f0e2"; }
+    > .btn:is([name="sale.action_view_sale_advance_payment_inv"], [name="action_create_invoice"])::before { content: "\f15c"; }
+    > .btn:is(#{$ab-commit})::before { content: "\f00c"; opacity: 1; }
+
+    // the commit step: green, solid, first in the row
+    > .btn:is(#{$ab-commit}) {
+        order: -2;   // the theme already moves the highlighted button to -1
+        border: 1px solid var(--mt-success, #16a34a) !important;
+        background: var(--mt-success, #16a34a) !important;
+        color: #fff !important;
+        font-weight: 600;
+        box-shadow: 0 1px 2px rgba(22, 163, 74, 0.25) !important;
+        &:hover { background: color-mix(in srgb, var(--mt-success, #16a34a) 88%, black) !important; }
+    }
+    // next to it, the other highlighted action (Send) steps back to an outline
+    &:has(> .btn:is(#{$ab-commit})) > .btn.btn-primary:not(#{$ab-commit}) {
+        border: 1px solid var(--mt-border) !important;
+        background: var(--mt-card) !important;
+        color: var(--mt-foreground) !important;
+        box-shadow: none !important;
+    }
+    // Cancel: quiet until hovered, then red
+    > .btn:is([name="action_cancel"], [name="button_cancel"]):hover { color: var(--mt-destructive, #dc2626) !important; border-color: color-mix(in srgb, var(--mt-destructive, #dc2626) 40%, var(--mt-border)) !important; }
+}

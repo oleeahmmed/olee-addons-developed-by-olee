@@ -18,4 +18,62 @@
             </xpath>
         </field>
     </record>
+    <!--
+        Quotations / Sales Orders lists (Odoo's own, used by Sales and Modern CRM alike),
+        read at a glance like the purchase lists: customer with its avatar, dates without
+        the time, a status pill whose colour says what to do (Quotation grey, Sent blue,
+        Sales Order green; To invoice amber), totals in plain ink instead of blue.
+        Same fields, rights and actions as Odoo's lists.
+    -->
+    <record id="sale_order_tree_modern" model="ir.ui.view">
+        <field name="name">sale.order.list.modern</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.sale_order_tree"/>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="attributes">
+                <attribute name="widget">many2one_avatar</attribute>
+            </xpath>
+            <xpath expr="//field[@name='date_order']" position="attributes">
+                <attribute name="options">{'show_time': false}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='amount_total']" position="attributes">
+                <attribute name="decoration-info"/>
+            </xpath>
+            <xpath expr="//field[@name='state']" position="attributes">
+                <attribute name="decoration-info">state == 'sent'</attribute>
+                <attribute name="decoration-primary"/>
+            </xpath>
+            <xpath expr="//field[@name='invoice_status']" position="attributes">
+                <attribute name="decoration-info">invoice_status == 'upselling'</attribute>
+                <attribute name="decoration-warning">invoice_status == 'to invoice'</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!--
+        Quotations list: when the offer expires, right after the customer, as
+        "In 3 days" / "Yesterday" (red when passed, amber today), the creation date
+        without the time.
+    -->
+    <record id="view_quotation_tree_modern" model="ir.ui.view">
+        <field name="name">sale.order.list.quotes.modern</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_quotation_tree"/>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='create_date']" position="attributes">
+                <attribute name="options">{'show_time': false}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='validity_date']" position="attributes">
+                <attribute name="string">Expires</attribute>
+                <attribute name="widget">remaining_days</attribute>
+                <attribute name="optional">show</attribute>
+                <attribute name="invisible">state in ('sale', 'cancel')</attribute>
+            </xpath>
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <xpath expr="//field[@name='validity_date']" position="move"/>
+            </xpath>
+        </field>
+    </record>
 </odoo>

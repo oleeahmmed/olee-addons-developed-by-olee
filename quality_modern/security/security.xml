@@ -4,14 +4,14 @@
         <field name="name">Quality</field>
         <field name="category_id" ref="base.module_category_supply_chain"/>
     </record>
-    <!-- Inspectors / QC staff: do checks and inspections, raise alerts -->
+    <!-- QC staff: quality plans, inspections of every stage, alerts -->
     <record id="group_quality_user" model="res.groups">
         <field name="name">User</field>
         <field name="sequence">10</field>
         <field name="privilege_id" ref="privilege_quality"/>
         <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
     </record>
-    <!-- QA managers: control points, defect library, AQL settings, teams, stages -->
+    <!-- QA managers: buyer standards, libraries (defects, tests, checklists), lines, stages -->
     <record id="group_quality_manager" model="res.groups">
         <field name="name">Administrator</field>
         <field name="sequence">20</field>
@@ -21,19 +21,9 @@
     </record>
 
     <!-- multi-company -->
-    <record id="rule_qm_point_company" model="ir.rule">
-        <field name="name">Quality control point: multi-company</field>
-        <field name="model_id" ref="model_qm_point"/>
-        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
-    </record>
-    <record id="rule_qm_check_company" model="ir.rule">
-        <field name="name">Quality check: multi-company</field>
-        <field name="model_id" ref="model_qm_check"/>
-        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
-    </record>
-    <record id="rule_qm_alert_company" model="ir.rule">
-        <field name="name">Quality alert: multi-company</field>
-        <field name="model_id" ref="model_qm_alert"/>
+    <record id="rule_qm_plan_company" model="ir.rule">
+        <field name="name">Quality plan: multi-company</field>
+        <field name="model_id" ref="model_qm_plan"/>
         <field name="domain_force">[('company_id', 'in', company_ids)]</field>
     </record>
     <record id="rule_qm_inspection_company" model="ir.rule">
@@ -41,44 +31,19 @@
         <field name="model_id" ref="model_qm_inspection"/>
         <field name="domain_force">[('company_id', 'in', company_ids)]</field>
     </record>
-    <record id="rule_qm_fabric_company" model="ir.rule">
-        <field name="name">Fabric inspection: multi-company</field>
-        <field name="model_id" ref="model_qm_fabric_inspection"/>
+    <record id="rule_qm_alert_company" model="ir.rule">
+        <field name="name">Quality alert: multi-company</field>
+        <field name="model_id" ref="model_qm_alert"/>
         <field name="domain_force">[('company_id', 'in', company_ids)]</field>
     </record>
-    <record id="rule_qm_team_company" model="ir.rule">
-        <field name="name">Quality team: multi-company</field>
-        <field name="model_id" ref="model_qm_team"/>
+    <record id="rule_qm_standard_company" model="ir.rule">
+        <field name="name">Buyer standard: multi-company</field>
+        <field name="model_id" ref="model_qm_standard"/>
         <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
     </record>
     <record id="rule_qm_line_company" model="ir.rule">
         <field name="name">Production line: multi-company</field>
         <field name="model_id" ref="model_qm_line"/>
         <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
-    </record>
-    <record id="rule_qm_tls_round_company" model="ir.rule">
-        <field name="name">Traffic light round: multi-company</field>
-        <field name="model_id" ref="model_qm_tls_round"/>
-        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
-    </record>
-    <record id="rule_qm_tls_check_company" model="ir.rule">
-        <field name="name">Traffic light check: multi-company</field>
-        <field name="model_id" ref="model_qm_tls_check"/>
-        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
-    </record>
-    <record id="rule_qm_endline_sheet_company" model="ir.rule">
-        <field name="name">End-line sheet: multi-company</field>
-        <field name="model_id" ref="model_qm_endline_sheet"/>
-        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
-    </record>
-    <record id="rule_qm_needle_log_company" model="ir.rule">
-        <field name="name">Broken needle: multi-company</field>
-        <field name="model_id" ref="model_qm_needle_log"/>
-        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
-    </record>
-    <record id="rule_qm_metal_check_company" model="ir.rule">
-        <field name="name">Metal detection: multi-company</field>
-        <field name="model_id" ref="model_qm_metal_check"/>
-        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
     </record>
 </odoo>

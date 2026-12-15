@@ -4,7 +4,7 @@
     <!-- A directory page: header (eyebrow, title, purpose, one tab per page with its count),
          then Odoo's own views in one card (search, filters, pager, view switcher). -->
     <t t-name="customer_modern.DirectoryPage">
-        <div class="o_cu o_cu_page o_cu_page--native o_cu_directory_page">
+        <div class="o_cu o_cu_page o_cu_page--native o_cu_directory_page mt-pro" t-att-data-page="page.prefix">
             <div class="cu-container cu-container--native">
                 <header class="cu-dir-hero">
                     <span class="cu-dir-eyebrow"><i t-attf-class="fa {{ page.icon }}"/><t t-esc="page.eyebrow"/></span>

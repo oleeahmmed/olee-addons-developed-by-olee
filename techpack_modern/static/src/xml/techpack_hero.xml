@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="techpack_modern.TechpackHero">
+        <div class="o_tp_hero" t-att-data-state="data.state">
+            <!-- new tech pack: what to do first -->
+            <div t-if="isNew" class="o_tp_hero_new">
+                <div class="o_tp_hero_new_icon"><i class="fa fa-file-text-o"/></div>
+                <div>
+                    <div class="o_tp_hero_new_title">New tech pack</div>
+                    <div class="o_tp_hero_new_text">
+                        Enter the style number and the buyer below, then pick the <b>garment type</b>:
+                        its spec sheet with grading, sewing operations with SMV and materials come in by themselves.
+                    </div>
+                </div>
+            </div>
+
+            <t t-else="">
+                <div class="o_tp_hero_main">
+                    <!-- sketch -->
+                    <div class="o_tp_hero_media">
+                        <button type="button" class="o_tp_hero_img" t-on-click="(ev) => this.open(ev, 'details')" title="Sketches">
+                            <img t-if="image" t-att-src="image" alt=""/>
+                            <span t-else="" class="o_tp_hero_noimg"><i class="fa fa-camera"/><span>Add sketch</span></span>
+                        </button>
+                        <div class="o_tp_hero_sides" t-if="hasBack">
+                            <button type="button" t-attf-class="#{ui.side === 'front' ? 'is-active' : ''}" t-on-click="() => this.setSide('front')">Front</button>
+                            <button type="button" t-attf-class="#{ui.side === 'back' ? 'is-active' : ''}" t-on-click="() => this.setSide('back')">Back</button>
+                        </div>
+                    </div>
+
+                    <!-- style -->
+                    <div class="o_tp_hero_body">
+                        <div class="o_tp_hero_eyebrow">
+                            <span class="o_tp_hero_ref" t-esc="data.name"/>
+                            <span class="o_tp_pill">Rev <t t-esc="data.revision"/></span>
+                            <span class="o_tp_pill o_tp_pill_state" t-att-data-state="data.state" t-esc="stateLabel"/>
+                        </div>
+                        <h2 class="o_tp_hero_title" t-esc="data.style_no or 'Style No.'"/>
+                        <div class="o_tp_hero_name" t-if="data.style_name" t-esc="data.style_name"/>
+                        <div class="o_tp_hero_buyer" t-if="buyer">
+                            <i class="fa fa-building-o"/>
+                            <b t-esc="buyer.name"/>
+                            <t t-if="data.brand"><span class="o_tp_dot"/><t t-esc="data.brand"/></t>
+                        </div>
+                        <div class="o_tp_chips" t-if="chips.length">
+                            <t t-foreach="chips" t-as="chip" t-key="chip_index">
+                                <span class="o_tp_chip"><i t-attf-class="fa #{chip.icon}"/><t t-esc="chip.text"/></span>
+                            </t>
+                        </div>
+
+                        <div t-if="closedLabel" class="o_tp_hero_closed">
+                            <i class="fa fa-ban"/> <t t-esc="closedLabel"/>
+                        </div>
+                        <ol t-else="" class="o_tp_steps">
+                            <t t-foreach="steps" t-as="step" t-key="step.key">
+                                <li t-attf-class="o_tp_step is-#{step.status}">
+                                    <span class="o_tp_step_dot">
+                                        <i t-if="step.status === 'done'" class="fa fa-check"/>
+                                        <t t-else="" t-esc="step_index + 1"/>
+                                    </span>
+                                    <span class="o_tp_step_label" t-esc="step.label"/>
+                                </li>
+                            </t>
+                        </ol>
+                    </div>
+
+                    <!-- completeness -->
+                    <div class="o_tp_hero_score">
+                        <svg viewBox="0 0 80 80" class="o_tp_ring" t-att-data-full="percent === 100 ? '1' : '0'">
+                            <circle cx="40" cy="40" t-att-r="ring.r" class="o_tp_ring_bg"/>
+                            <circle cx="40" cy="40" t-att-r="ring.r" class="o_tp_ring_fg"
+                                    t-att-stroke-dasharray="ring.length" t-att-stroke-dashoffset="ring.offset"/>
+                        </svg>
+                        <div class="o_tp_ring_text"><b t-esc="percent"/><small>%</small></div>
+                        <div class="o_tp_score_label">Tech pack ready</div>
+                        <div class="o_tp_score_note"><t t-esc="doneCount"/> of <t t-esc="sections.length"/> sections</div>
+                    </div>
+                </div>
+
+                <!-- sections: done or missing, each opens its tab -->
+                <div class="o_tp_sections">
+                    <t t-foreach="sections" t-as="section" t-key="section.key">
+                        <button type="button" t-attf-class="o_tp_section #{section.done ? 'is-done' : 'is-missing'}"
+                                t-on-click="(ev) => this.open(ev, section.key === 'style' ? 'style' : section.page)">
+                            <i t-attf-class="fa #{section.icon}"/>
+                            <span t-esc="section.label"/>
+                            <i t-attf-class="fa #{section.done ? 'fa-check-circle' : 'fa-circle-o'} o_tp_section_mark"/>
+                        </button>
+                    </t>
+                </div>
+
+                <!-- figures -->
+                <div class="o_tp_kpis">
+                    <t t-foreach="kpis" t-as="kpi" t-key="kpi.key">
+                        <button type="button" t-attf-class="o_tp_kpi tone-#{kpi.tone or 'none'}" t-att-disabled="!kpi.page"
+                                t-on-click="(ev) => this.openKpi(ev, kpi)">
+                            <span class="o_tp_kpi_label"><i t-attf-class="fa #{kpi.icon}"/><t t-esc="kpi.label"/></span>
+                            <span class="o_tp_kpi_value" t-esc="kpi.value"/>
+                            <span class="o_tp_kpi_note" t-esc="kpi.note"/>
+                        </button>
+                    </t>
+                </div>
+            </t>
+        </div>
+    </t>
+
+</templates>

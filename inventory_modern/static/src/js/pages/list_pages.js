@@ -6,6 +6,8 @@ import { user } from "@web/core/user";
 import { useService } from "@web/core/utils/hooks";
 import { session } from "@web/session";
 import { ListPage as KitListPage, loadViewIds as kitLoadViewIds, openFullForm } from "@modern_theme/js/app_kit/list_page";
+import { SummaryListPage } from "@modern_theme/js/app_kit/summary_page";
+import { serializeDate, serializeDateTime } from "@web/core/l10n/dates";
 
 export { openFullForm };
 
@@ -45,25 +47,87 @@ class TransferPage extends ListPage {
     }
 }
 
-class ReceiptsPage extends TransferPage {
+// scheduled_date is a UTC datetime: tiles compare (and filter on) the user's local days
+const { DateTime } = luxon;
+const day = (dt) => serializeDate(dt);
+const startOf = (dt) => serializeDateTime(dt.startOf("day"));
+const endOf = (dt) => serializeDateTime(dt.endOf("day"));
+const onDay = (value) => (value ? day(DateTime.fromSQL(value, { zone: "utc" }).toLocal()) : "");
+const WAITING = ["waiting", "confirmed"];
+
+/**
+ * Receipts / Deliveries: the full page design over Odoo's own transfer views. The
+ * tiles count the open transfers (ready, waiting, draft, today, late) and are filters.
+ */
+class TransferSummaryPage extends SummaryListPage {
+    static cssPrefix = "im";
+    static storagePrefix = "inventory_modern";
+    static viewIds = VIEW_IDS;
+    static resModel = "stock.picking";
+    static types = PICKING_VIEWS;
+    static pro = true;
+    static code = "";
+    static states = ["draft", "waiting", "confirmed", "assigned"];
+    static statFields = ["scheduled_date"];
+    static tileNote = () => "";
+    static tiles = [
+        { key: "all", label: _t("All open"), icon: "fa-list-ul", tone: "ink" },
+        { key: "ready", label: _t("Ready"), icon: "fa-check-circle-o", tone: "success", domain: () => [["state", "=", "assigned"]], test: (r) => r.state === "assigned" },
+        {
+            key: "waiting",
+            label: _t("Waiting"),
+            icon: "fa-hourglass-half",
+            tone: "info",
+            domain: () => [["state", "in", WAITING]],
+            test: (r) => WAITING.includes(r.state),
+        },
+        { key: "draft", label: _t("Draft"), icon: "fa-pencil", tone: "muted", domain: () => [["state", "=", "draft"]], test: (r) => r.state === "draft" },
+        {
+            key: "today",
+            label: _t("Scheduled today"),
+            icon: "fa-calendar",
+            tone: "warning",
+            domain: (now) => [["scheduled_date", ">=", startOf(now)], ["scheduled_date", "<=", endOf(now)]],
+            test: (r, now) => onDay(r.scheduled_date) === day(now),
+        },
+        {
+            key: "late",
+            label: _t("Late"),
+            icon: "fa-clock-o",
+            tone: "danger",
+            domain: (now) => [["state", "!=", "draft"], ["scheduled_date", "<", startOf(now)]],
+            test: (r, now) => r.state !== "draft" && onDay(r.scheduled_date) < day(now),
+        },
+    ];
+    get scopeDomain() {
+        const wh = this.ctx.inventory_modern_warehouse_id;
+        return [["picking_type_code", "=", this.constructor.code], ...(wh ? [["picking_type_id.warehouse_id", "=", Number(wh)]] : [])];
+    }
+    get context() {
+        // same context as Odoo's Inventory ▸ Operations menus: "New" creates the right type
+        return { contact_display: "partner_address", restricted_picking_type_code: this.constructor.code };
+    }
+}
+
+class ReceiptsPage extends TransferSummaryPage {
     static title = _t("Receipts");
     static subtitle = _t("Goods coming in from vendors — check, receive, validate");
     static icon = "fa-download";
     static newLabel = _t("New receipt");
     static prefix = "receipt";
     static code = "incoming";
-    static emptyTitle = _t("No receipt yet");
+    static emptyTitle = _t("No open receipt");
     static emptyText = _t("Receipts from your vendors (or purchase orders) show up here.");
 }
 
-class DeliveriesPage extends TransferPage {
+class DeliveriesPage extends TransferSummaryPage {
     static title = _t("Deliveries");
     static subtitle = _t("Goods going out to customers — pick, pack, deliver");
     static icon = "fa-truck";
     static newLabel = _t("New delivery");
     static prefix = "delivery";
     static code = "outgoing";
-    static emptyTitle = _t("No delivery yet");
+    static emptyTitle = _t("No open delivery");
     static emptyText = _t("Deliveries to your customers (or from sales orders) show up here.");
 }
 

@@ -1,4 +1,4 @@
-import { serializeDate } from "@web/core/l10n/dates";
+import { serializeDate, serializeDateTime } from "@web/core/l10n/dates";
 import { _t } from "@web/core/l10n/translation";
 import { SummaryListPage } from "./summary_page";
 
@@ -42,6 +42,8 @@ class SaleOrderPage extends SummaryListPage {
 }
 
 const day = (dt) => serializeDate(dt);
+/** The user's local day of a UTC datetime value ("2026-12-01 03:00:00" → "2026-12-01" in +06). */
+const onLocalDay = (value) => (value ? day(DateTime.fromSQL(value, { zone: "utc" }).toLocal()) : "");
 const isSoon = (r, now) => r.validity_date && r.validity_date >= day(now) && r.validity_date <= day(now.plus({ days: 7 }));
 const isExpired = (r, now) => r.validity_date && r.validity_date < day(now);
 
@@ -86,8 +88,9 @@ export class SaleOrdersPage extends SaleOrderPage {
             label: _t("This month"),
             icon: "fa-calendar",
             tone: "info",
-            domain: (now) => [["date_order", ">=", `${day(now.startOf("month"))} 00:00:00`]],
-            test: (r, now) => (r.date_order || "") >= day(now.startOf("month")),
+            // date_order is UTC: the month starts at the user's local midnight
+            domain: (now) => [["date_order", ">=", serializeDateTime(now.startOf("month"))]],
+            test: (r, now) => onLocalDay(r.date_order) >= day(now.startOf("month")),
         },
         { key: "to_invoice", label: _t("To invoice"), icon: "fa-file-text", tone: "warning", domain: () => [["invoice_status", "=", "to invoice"]], test: (r) => r.invoice_status === "to invoice" },
         { key: "invoiced", label: _t("Fully invoiced"), icon: "fa-check-circle-o", tone: "success", domain: () => [["invoice_status", "=", "invoiced"]], test: (r) => r.invoice_status === "invoiced" },

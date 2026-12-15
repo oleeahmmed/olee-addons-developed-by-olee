@@ -566,7 +566,8 @@ $pd-radius: 1rem;
 // ---------------------------------------------------------------- top bar: smart buttons as tiles
 #{$pd-form} .o_control_panel {
     .o_control_panel_main { flex-wrap: wrap !important; row-gap: 0.625rem !important; }
-    .o_control_panel_breadcrumbs { order: 0 !important; flex: 1 1 auto; min-width: 0; }
+    // the stat tiles have their own row below, so the breadcrumb may use the width
+    .o_control_panel_breadcrumbs { order: 0 !important; flex: 1 1 auto; min-width: 0; max-width: none !important; }
     .o_control_panel_navigation { order: 1 !important; flex: 0 0 auto !important; }
     .o_control_panel_actions:has(.o-form-buttonbox) {
         order: 2 !important;
@@ -581,6 +582,7 @@ $pd-radius: 1rem;
     .o_control_panel_actions .o-form-buttonbox {
         display: grid !important;
         grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+        grid-auto-rows: minmax(3.5rem, auto);
         gap: 0.5rem !important;
         width: 100% !important;
         max-width: none !important;
@@ -593,8 +595,9 @@ $pd-radius: 1rem;
             justify-content: flex-start !important;
             gap: 0.625rem;
             width: 100% !important;
-            height: 3.25rem !important;
-            padding: 0 0.75rem !important;
+            height: 100% !important;
+            min-height: 3.5rem;
+            padding: 0.5rem 0.75rem !important;
             border: 1px solid $pd-line !important;
             border-radius: 0.75rem !important;
             background: var(--mt-card) !important;
@@ -647,15 +650,41 @@ $pd-radius: 1rem;
             }
         }
 
-        // On Hand + Forecasted: two numbers in one button, so it takes two tiles
-        .oe_stat_button:has(.o_stat_info + .o_stat_info) {
-            grid-column: span 2;
+        // On Hand + Forecasted: a column of numbers beside a column of labels, two
+        // lines that must stay level:   28.00  On Hand
+        //                               128.00 Forecasted
+        .oe_stat_button:has(.o_stat_info.flex-column + .o_stat_info.flex-column) {
             > .d-flex { align-items: center; gap: 0.5rem !important; margin: 0 !important; }
-            .o_stat_info { align-items: flex-start !important; }
+            .o_stat_info { gap: 0.125rem !important; }
+            .o_stat_info:first-child { align-items: flex-end !important; }
+            .o_stat_info .o_stat_value, .o_stat_info .o_stat_value * { line-height: 1.375rem !important; }
+            .o_stat_info:first-child > .o_stat_value + .o_stat_value,
+            .o_stat_info:first-child > .o_stat_value + .o_stat_value * {
+                font-size: 0.875rem !important;
+                font-weight: 600 !important;
+                color: var(--mt-info, #2563eb) !important;
+            }
             .o_stat_info + .o_stat_info .o_stat_value, .o_stat_info + .o_stat_info .o_stat_value * {
                 font-size: 0.75rem !important;
                 font-weight: 500 !important;
                 color: var(--mt-muted-foreground) !important;
+            }
+        }
+
+        // Min / Max, In / Out: two "label value" lines, label first, numbers lined up
+        //   Min  0.00
+        //   Max  0.00
+        > .oe_stat_button > .d-flex.flex-column:has(> .o_stat_info.flex-row) {
+            gap: 0.125rem;
+            margin: 0 !important;
+            > div.o_stat_info.flex-row {
+                flex-direction: row !important;
+                align-items: baseline !important;
+                gap: 0.5rem !important;
+                margin: 0 !important;
+                > .o_stat_text { order: 0; width: 2rem; flex: 0 0 auto; }
+                > .o_stat_value { order: 1; }
+                > .o_stat_value, > .o_stat_value * { font-size: 0.875rem !important; line-height: 1.25rem; }
             }
         }
 
@@ -665,7 +694,7 @@ $pd-radius: 1rem;
             padding: 0 !important;
             border: 0 !important;
             background: transparent !important;
-            .o_button_more { width: 100%; height: 3.25rem; border-radius: 0.75rem !important; }
+            .o_button_more { width: 100%; height: 100%; min-height: 3.5rem; border-radius: 0.75rem !important; }
         }
     }
 }
@@ -929,6 +958,7 @@ $pd-radius: 1rem;
 
     // ---- section 1, right: Odoo's price / cost / category rows as label · value
     .o_form_sheet > .pd-profile-details {
+        container: pd-details / inline-size;
         display: block !important;
         margin: 0 !important;
         padding: 0.5rem 1.25rem 0.75rem !important;
@@ -937,21 +967,48 @@ $pd-radius: 1rem;
         background: var(--mt-card) !important;
         box-shadow: none !important;
 
+        // one field per cell: the label above its value; two columns when there is
+        // room (@container pd-details below), one on narrow screens
         > .o_inner_group {
             display: grid !important;
-            grid-template-columns: 9rem minmax(0, 1fr) !important;
+            grid-template-columns: minmax(0, 1fr) !important;
             width: 100% !important;
             max-width: none !important;
             margin: 0 !important;
             padding: 0 !important;
-            gap: 0 !important;
+            column-gap: 1.5rem !important;
+            row-gap: 0 !important;
             border: 0 !important;
             background: transparent !important;
             box-shadow: none !important;
         }
 
-        .mt-row { display: contents !important; }
-        .mt-row:not(:last-child) > .o_cell { border-bottom: 1px solid $pd-line; }
+        // a hairline between fields (above each one but the first row)
+        .mt-row {
+            display: flex !important;
+            flex-direction: column;
+            justify-content: flex-start;
+            gap: 0.3125rem;
+            min-width: 0;
+            padding: 0.75rem 0 0.875rem;
+            border-top: 1px solid $pd-line;
+        }
+        .mt-row:nth-child(1 of .mt-row:not(:has(> .o_invisible_modifier))) { border-top: 0; }
+        // every field fills its cell (tags, many2one, the taxes row…)
+        .mt-row > .o_cell > :is(.o_field_widget, .o_row, div[name]) { width: 100% !important; max-width: none !important; }
+        .o_row { display: flex !important; align-items: center; gap: 0.5rem; margin: 0 !important; > .o_field_widget { flex: 1 1 auto; margin: 0 !important; } }
+        .o_field_many2many_tags, .o_field_tags { width: 100% !important; }
+        // a many2one draws its own frame around the input on phones: one box only
+        .o_field_many2one:not(#pd-m2o), .o_field_many2one :is(.o_many2one, .o_field_many2one_selection, .o_input_dropdown, .o-autocomplete):not(input) {
+            border: 0 !important;
+            box-shadow: none !important;
+            background: transparent !important;
+        }
+        // prices fill the cell like every other field ("per Units" stays beside them)
+        :is([name="list_price_uom"], [name="standard_price_uom"]) > :is(.o_field_monetary, span:has(.o_field_monetary)) { flex: 1 1 auto; min-width: 0; }
+        :is([name="list_price"], [name="standard_price"], [name="lst_price"]).o_field_monetary { width: 100% !important; > div { width: 100% !important; max-width: none !important; } }
+        .mt-row > .o_cell { padding: 0 !important; border: 0 !important; }
+        .mt-row:has(> .o_cell:only-child) { grid-column: 1 / -1; }
         .mt-row:has(> .o_cell:empty:only-child) { display: none !important; }
         .mt-row:has(> .o_invisible_modifier), .o_cell.o_invisible_modifier { display: none !important; }
 
@@ -967,17 +1024,19 @@ $pd-radius: 1rem;
         .o_wrap_input > .o_field_widget, .o_cell_custom > .o_field_widget { display: block !important; width: 100% !important; }
         .o_wrap_label {
             display: flex;
-            align-items: flex-start;
-            padding-top: 0.9375rem !important;
-            padding-right: 0.75rem !important;
+            align-items: center;
+            padding: 0 !important;
 
             &, label, .o_form_label, span {
-                font-size: 0.8125rem !important;
+                margin: 0 !important;
+                font-size: 0.75rem !important;
                 font-weight: 500 !important;
+                letter-spacing: 0.01em;
                 color: var(--mt-muted-foreground) !important;
             }
+            label { display: inline !important; }
+            sup { padding: 0 0 0 0.25rem !important; opacity: 0.6; }
         }
-        .o_cell:only-child { grid-column: 1 / -1 !important; }
 
         // "$ 45.00 per Units": value and unit on one line
         :is([name="list_price_uom"], [name="standard_price_uom"]) {
@@ -993,29 +1052,37 @@ $pd-radius: 1rem;
         }
         :is([name="list_price"], [name="lst_price"]) .o_input { font-weight: 600 !important; color: var(--mt-foreground) !important; }
 
-        // quiet inputs: text until hovered / focused
+        // filled inputs: a soft grey field, so an empty one still reads as "fill me in"
         :is(.o_input, .o_field_many2one input, .o_field_char input, .o_field_many2many_tags .o_input, select) {
-            border-color: transparent !important;
-            background: transparent !important;
+            min-height: 2.25rem;
+            border: 1px solid transparent !important;
+            border-radius: 0.5rem !important;
+            background: color-mix(in srgb, var(--mt-muted) 60%, var(--mt-card)) !important;
             box-shadow: none !important;
-            transition: border-color 150ms ease, background-color 150ms ease;
+            transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
         }
+        .o_field_many2many_tags .o_field_tags.o_input { align-items: center; padding-block: 0.25rem; }
         .o_field_widget:hover :is(.o_input, input, select) {
             border-color: var(--mt-border) !important;
             background: var(--mt-card) !important;
         }
-        :is(.o_input, input, select):focus {
+        :is(.o_input, input, select):focus, .o_field_tags.o_input:focus-within {
             border-color: color-mix(in srgb, var(--mt-primary) 55%, var(--mt-border)) !important;
             background: var(--mt-card) !important;
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--mt-primary) 10%, transparent) !important;
         }
+        // tags inside a tags field: no second grey box
+        .o_field_tags .o_input { min-height: 0; background: transparent !important; border: 0 !important; box-shadow: none !important; }
         .o_field_many2many_tags { border-color: transparent !important; background: transparent !important; }
         :is(.o_input, input, select):not([type="checkbox"]):not([type="radio"]):not(.o_field_monetary *) { padding-left: 0.625rem !important; }
 
         // prices: Odoo draws the box on the monetary wrapper, not on the input
         .o_field_monetary > div {
-            border-color: transparent !important;
+            min-height: 2.25rem;
+            align-items: center !important;
+            border: 1px solid transparent !important;
             border-radius: 0.5rem !important;
-            background: transparent !important;
+            background: color-mix(in srgb, var(--mt-muted) 60%, var(--mt-card)) !important;
             box-shadow: none !important;
             transition: border-color 150ms ease, background-color 150ms ease;
         }
@@ -1024,7 +1091,7 @@ $pd-radius: 1rem;
             border-color: color-mix(in srgb, var(--mt-primary) 55%, var(--mt-border)) !important;
             background: var(--mt-card) !important;
         }
-        .o_field_monetary .o_input { border-color: transparent !important; background: transparent !important; }
+        .o_field_monetary .o_input { min-height: 0; border-color: transparent !important; background: transparent !important; }
         // the currency sign is drawn in a ghost box over the input: centre it on the same line
         .o_field_monetary span.o_input { align-items: center !important; }
     }
@@ -1141,16 +1208,20 @@ $pd-radius: 1rem;
     }
 }
 
+// the details: two columns of fields once the panel is wide enough
+@container pd-details (min-width: 26rem) {
+    #{$pd-form} .o_form_sheet > .pd-profile-details > .o_inner_group {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        > .mt-row:nth-child(2 of .mt-row:not(:has(> .o_invisible_modifier))):not(:has(> .o_cell:only-child)) { border-top: 0; }
+    }
+}
+
 // phone / narrow
 @container pd-sheet (max-width: 30rem) {
     #{$pd-form} .o_form_sheet {
         > .pd-profile-hero > .oe_avatar img { height: 9rem !important; }
         > .pd-profile-hero > .oe_title .o_field_widget[name="name"] :is(textarea, input) { font-size: 1.25rem !important; }
-        > .pd-profile-details > .o_inner_group {
-            grid-template-columns: minmax(0, 1fr) !important;
-            .o_wrap_label { padding: 0.625rem 0 0 !important; }
-            .mt-row > .o_wrap_label { border-bottom: 0 !important; }
-        }
+        > .pd-profile-details > .o_inner_group { grid-template-columns: minmax(0, 1fr) !important; }
     }
 }
 
@@ -1186,5 +1257,19 @@ $pd-radius: 1rem;
 @container pd-sheet (max-width: 50rem) {
     #{$pd-form} .o_notebook .tab-pane > .o_group:not(#pd-tg):not(#mt-ds) {
         grid-template-columns: minmax(0, 1fr) !important;
+    }
+}
+
+// Folder tab style (Theme options): the product's seven tabs stay on one row — a little
+// tighter, and they scroll sideways on a narrow screen instead of wrapping in two rows.
+html[data-mt-tabs="folder"][data-mt-theme] .o_web_client > .o_action_manager > .o_form_view.pd-profile:not(#mt-df):not(#mt-fg):not(#pd-pf) .o_form_sheet > .o_notebook.pd-profile-tabs:not(#mt-f1):not(#mt-f2):not(#mt-f3) {
+    > .o_notebook_headers > .nav-tabs {
+        flex-wrap: nowrap !important;
+        overflow-x: auto;
+        scrollbar-width: thin;
+    }
+    > .o_notebook_headers > .nav-tabs .nav-link {
+        padding: 0.125rem 1.125rem 0 !important;
+        letter-spacing: 0.02em !important;
     }
 }

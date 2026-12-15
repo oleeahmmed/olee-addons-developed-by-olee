@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Sales ▸ Reports: in the Sales sidebar, under Sell / Catalog. Odoo's own Reporting menu stays. -->
+    <menuitem id="menu_reports" name="Reports" parent="sale.sale_menu_root" sequence="-75"
+              groups="sales_team.group_sale_salesman"/>
+    <menuitem id="menu_report_orders" name="Sales Orders" parent="menu_reports" action="action_report_orders" sequence="1"/>
+    <menuitem id="menu_report_deliveries" name="Deliveries" parent="menu_reports" action="action_report_deliveries" sequence="2"/>
+    <menuitem id="menu_report_returns" name="Returns" parent="menu_reports" action="action_report_returns" sequence="3"/>
+    <menuitem id="menu_report_invoices" name="Invoices" parent="menu_reports" action="action_report_invoices" sequence="4"/>
+</odoo>

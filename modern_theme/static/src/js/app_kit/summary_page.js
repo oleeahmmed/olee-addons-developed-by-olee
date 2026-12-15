@@ -35,6 +35,10 @@ export function m2oId(value) {
  *                 (e.g. receipt_status comes with purchase_stock)
  *   tileNote(rows) – optional: the small line under the count, for pages without
  *                 amounts (e.g. "DHU 3.20" on inspections); default is the amount
+ *   tile.amountField – optional: the amount a tile sums (e.g. amount_residual on
+ *                 "Unpaid"); default is the page's amountField
+ *   pro         – the page uses the full page design (stat strip, one list card;
+ *                 modern_theme/static/src/scss/apps/sales.scss, `.mt-pro`)
  */
 export class SummaryListPage extends ListPage {
     static template = "modern_theme.SaleListPage";
@@ -44,6 +48,7 @@ export class SummaryListPage extends ListPage {
     static statFields = [];
     static tiles = [];
     static tileNote = null;
+    static pro = false;
 
     setup() {
         super.setup();
@@ -76,7 +81,8 @@ export class SummaryListPage extends ListPage {
         try {
             const fields = await loadFieldNames(this.orm, C.resModel);
             this.summary.fields = fields;
-            const wanted = [C.amountField, "currency_id", C.stateField, ...C.statFields];
+            const tileAmounts = C.tiles.map((t) => t.amountField).filter(Boolean);
+            const wanted = [C.amountField, ...tileAmounts, "currency_id", C.stateField, ...C.statFields];
             const names = [...new Set(wanted)].filter((f) => !fields || fields.has(f));
             this.summary.rows = await this.orm.searchRead(C.resModel, this.baseDomain, names, { limit: 5000 });
         } catch {
@@ -96,9 +102,10 @@ export class SummaryListPage extends ListPage {
         const currencyId = Number(Object.entries(currencyCount).sort((a, b) => b[1] - a[1])[0]?.[0]) || false;
         return this.availableTiles.map((t) => {
             const hit = rows.filter((r) => !t.test || t.test(r, now));
+            const amountField = t.amountField || C.amountField;
             const sum = hit
                 .filter((r) => m2oId(r.currency_id) === currencyId)
-                .reduce((s, r) => s + (r[C.amountField] || 0), 0);
+                .reduce((s, r) => s + (r[amountField] || 0), 0);
             let amount = this.summary.rows && currencyId ? formatCurrency(sum, currencyId) : "";
             if (C.tileNote) {
                 amount = this.summary.rows ? C.tileNote(hit) : "";

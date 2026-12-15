@@ -1,16 +1,29 @@
 import { Component, onWillStart, useState } from "@odoo/owl";
-import { serializeDateTime } from "@web/core/l10n/dates";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { user } from "@web/core/user";
 import { useService } from "@web/core/utils/hooks";
+import { STATUS_LABELS } from "../fields/flow_field";
 
 const { DateTime } = luxon;
 
+// page (client action) of each step of the flow
+const STEP_ACTIONS = {
+    plan: "quality_modern.action_plans",
+    incoming: "quality_modern.action_incoming",
+    fabric: "quality_modern.action_fabric",
+    cutting: "quality_modern.action_cutting",
+    inline: "quality_modern.action_inline",
+    endline: "quality_modern.action_endline",
+    finishing: "quality_modern.action_finishing",
+    final: "quality_modern.action_final",
+    packing: "quality_modern.action_packing",
+};
+
 /**
- * Quality overview: today's work (checks to do, open / critical alerts), the last 30 days
- * (inspections passed, DHU, fabric rejections), the top defects (Pareto), DHU by line and
- * the latest inspections. Every tile opens the page behind it.
+ * Quality overview: the order-to-shipment flow (9 steps, what is open and how each step did
+ * in the last 30 days), the orders in production with their 9 steps, top defects, DHU by
+ * line, open alerts and the latest failures. Numbers come from qm.overview get_data.
  */
 export class QualityOverview extends Component {
     static template = "quality_modern.Overview";
@@ -19,10 +32,10 @@ export class QualityOverview extends Component {
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
-        this.state = useState({ loading: true, data: null, canCreate: false });
+        this.state = useState({ loading: true, refreshing: false, data: null, canCreate: false });
         onWillStart(async () => {
             const [canCreate] = await Promise.all([
-                user.checkAccessRight("qm.inspection", "create").catch(() => false),
+                user.checkAccessRight("qm.plan", "create").catch(() => false),
                 this.load(),
             ]);
             this.state.canCreate = canCreate;
@@ -32,94 +45,116 @@ export class QualityOverview extends Component {
     get firstName() {
         return (user.name || "").split(" ")[0];
     }
+    get greeting() {
+        const hour = DateTime.now().hour;
+        return hour < 12 ? _t("Good morning") : hour < 17 ? _t("Good afternoon") : _t("Good evening");
+    }
+    get todayLabel() {
+        return DateTime.now().toFormat("cccc, d LLLL");
+    }
+    /** Pass rate of the last 30 days as a verdict: tone (ring colour) and a short title. */
+    get health() {
+        const rate = this.state.data && this.state.data.kpis.pass_rate;
+        if (rate === null || rate === undefined) {
+            return { tone: "is-none", title: _t("No inspection closed yet"), rate: 0 };
+        }
+        if (rate >= 95) {
+            return { tone: "is-good", title: _t("Excellent"), rate };
+        }
+        if (rate >= 85) {
+            return { tone: "is-good", title: _t("On track"), rate };
+        }
+        if (rate >= 70) {
+            return { tone: "is-warn", title: _t("Needs attention"), rate };
+        }
+        return { tone: "is-bad", title: _t("At risk"), rate };
+    }
 
     async load() {
-        const since = serializeDateTime(DateTime.now().minus({ days: 30 }).startOf("day"));
-        const done30 = [["state", "=", "done"], ["date", ">=", since]];
-        const safe = (promise, fallback) => promise.catch(() => fallback);
-        const [
-            checksTodo, checksFailed, alertsOpen, alertsCritical, inspections, fabrics, defects, lines, recent, openAlerts,
-        ] = await Promise.all([
-            safe(this.orm.searchCount("qm.check", [["quality_state", "=", "none"]]), 0),
-            safe(this.orm.searchCount("qm.check", [["quality_state", "=", "fail"], ["control_date", ">=", since]]), 0),
-            safe(this.orm.searchCount("qm.alert", [["done", "=", false]]), 0),
-            safe(this.orm.searchCount("qm.alert", [["done", "=", false], ["severity", "=", "critical"]]), 0),
-            safe(this.orm.searchRead("qm.inspection", done30, ["result", "total_defects", "checked_qty"], { limit: 5000 }), []),
-            safe(this.orm.searchRead("qm.fabric.inspection", done30, ["result", "roll_count", "rejected_rolls", "total_length"], { limit: 2000 }), []),
-            safe(this.orm.formattedReadGroup("qm.inspection.defect", [["inspection_id.date", ">=", since]], ["defect_id"], ["qty:sum"]), []),
-            safe(this.orm.formattedReadGroup("qm.inspection", [...done30, ["line_id", "!=", false]], ["line_id"], ["total_defects:sum", "checked_qty:sum"]), []),
-            safe(this.orm.searchRead("qm.inspection", [["state", "!=", "cancel"]], ["name", "inspection_type", "partner_id", "style_ref", "dhu", "result", "date", "state"], { limit: 6, order: "date desc, id desc" }), []),
-            safe(this.orm.searchRead("qm.alert", [["done", "=", false]], ["name", "title", "severity", "user_id", "date_deadline", "stage_id"], { limit: 6 }), []),
-        ]);
-        const passed = inspections.filter((i) => i.result === "pass").length;
-        const judged = inspections.filter((i) => i.result !== "pending").length;
-        const defectsTotal = inspections.reduce((s, i) => s + (i.total_defects || 0), 0);
-        const checked = inspections.reduce((s, i) => s + (i.checked_qty || 0), 0);
-        const rolls = fabrics.reduce((s, f) => s + (f.roll_count || 0), 0);
-        const rejectedRolls = fabrics.reduce((s, f) => s + (f.rejected_rolls || 0), 0);
-        const topDefects = defects
-            .map((d) => ({ id: d.defect_id?.[0], name: d.defect_id?.[1], qty: d["qty:sum"] || 0 }))
-            .sort((a, b) => b.qty - a.qty)
-            .slice(0, 8);
-        const maxDefect = Math.max(1, ...topDefects.map((d) => d.qty));
-        const lineRows = lines
-            .map((l) => ({
-                id: l.line_id?.[0],
-                name: l.line_id?.[1] || "",
-                dhu: l["checked_qty:sum"] ? (l["total_defects:sum"] * 100) / l["checked_qty:sum"] : 0,
-                checked: l["checked_qty:sum"] || 0,
-            }))
-            .sort((a, b) => b.dhu - a.dhu);
-        const maxDhu = Math.max(1, ...lineRows.map((l) => l.dhu));
-        this.state.data = {
-            checksTodo,
-            checksFailed,
-            alertsOpen,
-            alertsCritical,
-            inspectionCount: inspections.length,
-            passRate: judged ? Math.round((passed * 100) / judged) : null,
-            dhu: checked ? ((defectsTotal * 100) / checked).toFixed(2) : "0.00",
-            checked,
-            rolls,
-            rejectedRolls,
-            fabricLength: Math.round(fabrics.reduce((s, f) => s + (f.total_length || 0), 0)),
-            defects: topDefects.map((d) => ({
+        try {
+            const data = await this.orm.call("qm.overview", "get_data", []);
+            const maxDefect = Math.max(1, ...data.defects.map((d) => d.qty));
+            const totalDefects = data.defects.reduce((sum, d) => sum + d.qty, 0) || 1;
+            data.defects = data.defects.map((d) => ({
                 ...d,
-                name: d.name || _t("Undefined"),
                 width: Math.round((d.qty * 100) / maxDefect),
-            })),
-            lines: lineRows.map((l) => ({ ...l, dhuText: l.dhu.toFixed(2), width: Math.round((l.dhu * 100) / maxDhu) })),
-            recent,
-            openAlerts,
-        };
+                share: Math.round((d.qty * 100) / totalDefects),
+            }));
+            // a step's colour: failed in the period, work open now, passed, or not started
+            data.stages = data.stages.map((s) => ({
+                ...s,
+                tone: s.fail ? "fail" : s.open ? "progress" : s.pass ? "pass" : "todo",
+            }));
+            const maxDhu = Math.max(1, ...data.lines.map((l) => Math.max(l.dhu_value, l.target || 0)));
+            data.lines = data.lines.map((l) => ({
+                ...l,
+                width: Math.round((l.dhu_value * 100) / maxDhu),
+                targetAt: l.target ? Math.round((l.target * 100) / maxDhu) : null,
+                over: l.target && l.dhu_value > l.target,
+            }));
+            this.state.data = data;
+        } catch {
+            this.state.data = null;
+        }
         this.state.loading = false;
     }
 
-    typeLabel(type) {
-        return {
-            incoming: _t("Incoming"),
-            inline: _t("Inline"),
-            endline: _t("End-line"),
-            pre_final: _t("Pre-final"),
-            final: _t("Final"),
-        }[type] || type;
-    }
-    resultLabel(result) {
-        return { pass: _t("Passed"), fail: _t("Failed"), pending: _t("Pending") }[result] || "";
+    async refresh() {
+        this.state.refreshing = true;
+        await this.load();
+        this.state.refreshing = false;
     }
 
+    initials(text) {
+        const words = (text || "").replace(/[^\p{L}\p{N} ]/gu, " ").split(" ").filter(Boolean);
+        return ((words[0] || "?")[0] + (words[1] ? words[1][0] : (words[0] || "")[1] || "")).toUpperCase();
+    }
+    relative(date) {
+        return date ? DateTime.fromSQL(date, { zone: "utc" }).toRelative() : "";
+    }
+
+    statusLabel(status) {
+        return STATUS_LABELS[status] || "";
+    }
+    shipLabel(date) {
+        if (!date) {
+            return _t("No ship date");
+        }
+        const days = Math.round(DateTime.fromISO(date).diff(DateTime.now().startOf("day"), "days").days);
+        if (days < 0) {
+            return _t("%s days late", -days);
+        }
+        if (days === 0) {
+            return _t("Ships today");
+        }
+        return _t("Ships in %s days", days);
+    }
+    shipTone(date) {
+        if (!date) {
+            return "";
+        }
+        const days = DateTime.fromISO(date).diff(DateTime.now().startOf("day"), "days").days;
+        return days < 0 ? "is-late" : days <= 7 ? "is-soon" : "";
+    }
+
+    openStep(key) {
+        return this.action.doAction(STEP_ACTIONS[key]);
+    }
     open(xmlid) {
         return this.action.doAction(xmlid);
     }
     openRecord(model, id) {
         return this.action.doAction({ type: "ir.actions.act_window", res_model: model, res_id: id, views: [[false, "form"]] });
     }
-    newInspection(type) {
+    newPlan() {
+        return this.action.doAction({ type: "ir.actions.act_window", res_model: "qm.plan", views: [[false, "form"]] });
+    }
+    newInspection(stage) {
         return this.action.doAction({
             type: "ir.actions.act_window",
             res_model: "qm.inspection",
             views: [[false, "form"]],
-            context: { default_inspection_type: type },
+            context: { default_stage: stage },
         });
     }
 }

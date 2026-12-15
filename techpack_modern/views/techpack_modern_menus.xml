@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Tech Pack app. The sidebar of Modern Theme draws it from these menus
+         (static/src/js/sidebar/sidebar.js); Reporting and Configuration go to the top bar. -->
+    <menuitem id="menu_root" name="Tech Pack" sequence="44" action="action_techpacks"
+              web_icon="techpack_modern,static/description/icon.png"
+              groups="techpack_modern.group_techpack_user"/>
+
+    <menuitem id="menu_develop" name="Develop" parent="menu_root" sequence="1"/>
+    <menuitem id="menu_techpacks" name="Tech Packs" parent="menu_develop" action="action_techpacks" sequence="1"/>
+    <menuitem id="menu_samples" name="Samples" parent="menu_develop" action="action_samples" sequence="2"/>
+
+    <menuitem id="menu_reporting" name="Reporting" parent="menu_root" sequence="80"/>
+    <menuitem id="menu_report_costing" name="Style Costing" parent="menu_reporting" action="action_tp_costing" sequence="1"/>
+    <menuitem id="menu_report_techpacks" name="Tech Pack Analysis" parent="menu_reporting" action="action_tp_techpack_window" sequence="2"/>
+    <menuitem id="menu_report_samples" name="Sample Analysis" parent="menu_reporting" action="action_tp_sample_window" sequence="3"/>
+
+    <menuitem id="menu_config" name="Configuration" parent="menu_root" sequence="90" groups="techpack_modern.group_techpack_manager"/>
+    <menuitem id="menu_garment_types" name="Garment Types &amp; Templates" parent="menu_config" action="action_tp_garment_type" sequence="1"/>
+    <menuitem id="menu_size_ranges" name="Size Ranges" parent="menu_config" action="action_tp_size_range" sequence="2"/>
+    <menuitem id="menu_seasons" name="Seasons" parent="menu_config" action="action_tp_season" sequence="3"/>
+    <menuitem id="menu_machines" name="Machine Types" parent="menu_config" action="action_tp_machine_type" sequence="4"/>
+</odoo>

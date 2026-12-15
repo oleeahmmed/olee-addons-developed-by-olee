@@ -1,46 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- ===== Teams ===== -->
-    <record id="qm_team_view_list" model="ir.ui.view">
-        <field name="name">qm.team.list</field>
-        <field name="model">qm.team</field>
-        <field name="arch" type="xml">
-            <list editable="bottom">
-                <field name="sequence" widget="handle"/>
-                <field name="name"/>
-                <field name="leader_id" widget="many2one_avatar_user"/>
-                <field name="member_ids" widget="many2many_avatar_user"/>
-                <field name="company_id" groups="base.group_multi_company"/>
-            </list>
-        </field>
-    </record>
-    <record id="qm_team_view_form" model="ir.ui.view">
-        <field name="name">qm.team.form</field>
-        <field name="model">qm.team</field>
-        <field name="arch" type="xml">
-            <form>
-                <sheet>
-                    <div class="oe_title"><h1><field name="name" placeholder="e.g. Final Inspection"/></h1></div>
-                    <group>
-                        <group>
-                            <field name="leader_id" widget="many2one_avatar_user"/>
-                            <field name="company_id" groups="base.group_multi_company"/>
-                        </group>
-                        <group>
-                            <field name="member_ids" widget="many2many_avatar_user"/>
-                        </group>
-                    </group>
-                </sheet>
-            </form>
-        </field>
-    </record>
-    <record id="action_qm_team" model="ir.actions.act_window">
-        <field name="name">Quality Teams</field>
-        <field name="res_model">qm.team</field>
-        <field name="view_mode">list,form</field>
-    </record>
-
-    <!-- ===== Defect library ===== -->
+    <!-- Defect library -->
     <record id="qm_defect_view_list" model="ir.ui.view">
         <field name="name">qm.defect.list</field>
         <field name="model">qm.defect</field>
@@ -51,9 +11,9 @@
                 <field name="name"/>
                 <field name="area"/>
                 <field name="severity" widget="badge" decoration-danger="severity == 'critical'"
-                       decoration-warning="severity == 'major'" decoration-muted="severity == 'minor'"/>
+                       decoration-warning="severity == 'major'" decoration-info="severity == 'minor'"/>
                 <field name="description" optional="hide"/>
-                <field name="active" column_invisible="True"/>
+                <field name="active" widget="boolean_toggle" optional="hide"/>
             </list>
         </field>
     </record>
@@ -79,7 +39,7 @@
         <field name="context">{'search_default_group_area': 1}</field>
     </record>
 
-    <!-- ===== Lines / sections ===== -->
+    <!-- Lines & sections -->
     <record id="qm_line_view_list" model="ir.ui.view">
         <field name="name">qm.line.list</field>
         <field name="model">qm.line</field>
@@ -93,6 +53,7 @@
                 <field name="workcenter_id" optional="hide"/>
                 <field name="target_dhu"/>
                 <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="active" widget="boolean_toggle" optional="hide"/>
             </list>
         </field>
     </record>
@@ -101,19 +62,95 @@
         <field name="res_model">qm.line</field>
         <field name="view_mode">list</field>
         <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">Add your sewing lines and sections</p>
-            <p>Inline and end-line inspections follow each line's DHU against its target.</p>
+            <p class="o_view_nocontent_smiling_face">Add your lines and sections</p>
+            <p>Cutting tables, sewing lines, finishing and packing sections: inspections and DHU are kept per line.</p>
         </field>
     </record>
 
-    <!-- ===== Root causes, stages, tags ===== -->
+    <!-- Test methods -->
+    <record id="qm_test_method_view_list" model="ir.ui.view">
+        <field name="name">qm.test.method.list</field>
+        <field name="model">qm.test.method</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="stage"/>
+                <field name="result_type"/>
+                <field name="unit"/>
+                <field name="standard"/>
+                <field name="default_min" invisible="result_type == 'pass_fail'"/>
+                <field name="default_max" invisible="result_type != 'value'"/>
+                <field name="active" widget="boolean_toggle" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="qm_test_method_view_search" model="ir.ui.view">
+        <field name="name">qm.test.method.search</field>
+        <field name="model">qm.test.method</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('code', 'ilike', self)]"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <filter name="group_stage" string="Tested On" context="{'group_by': 'stage'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_qm_test_method" model="ir.actions.act_window">
+        <field name="name">Test Methods</field>
+        <field name="res_model">qm.test.method</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_group_stage': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No test method</p>
+            <p>GSM, shrinkage, colour fastness, pilling, pH… with their limits; buyer standards and plans pick from them.</p>
+        </field>
+    </record>
+
+    <!-- Checklist library -->
+    <record id="qm_checklist_item_view_list" model="ir.ui.view">
+        <field name="name">qm.checklist.item.list</field>
+        <field name="model">qm.checklist.item</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="stage"/>
+                <field name="name"/>
+                <field name="critical" widget="boolean_toggle"/>
+                <field name="instructions" optional="show"/>
+                <field name="active" widget="boolean_toggle" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="qm_checklist_item_view_search" model="ir.ui.view">
+        <field name="name">qm.checklist.item.search</field>
+        <field name="model">qm.checklist.item</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter name="critical" string="Critical" domain="[('critical', '=', True)]"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <filter name="group_stage" string="Stage" context="{'group_by': 'stage'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_qm_checklist_item" model="ir.actions.act_window">
+        <field name="name">Checklist Library</field>
+        <field name="res_model">qm.checklist.item</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_group_stage': 1}</field>
+    </record>
+
+    <!-- Root causes -->
     <record id="qm_reason_view_list" model="ir.ui.view">
         <field name="name">qm.reason.list</field>
         <field name="model">qm.reason</field>
         <field name="arch" type="xml">
             <list editable="bottom">
-                <field name="category"/>
                 <field name="name"/>
+                <field name="category"/>
+                <field name="active" widget="boolean_toggle" optional="hide"/>
             </list>
         </field>
     </record>
@@ -122,6 +159,8 @@
         <field name="res_model">qm.reason</field>
         <field name="view_mode">list</field>
     </record>
+
+    <!-- Alert stages and tags -->
     <record id="qm_alert_stage_view_list" model="ir.ui.view">
         <field name="name">qm.alert.stage.list</field>
         <field name="model">qm.alert.stage</field>

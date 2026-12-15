@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="techpack_modern.SpecSheetField">
+        <div class="o_tp_spec">
+            <div class="o_tp_spec_tools">
+                <div class="o_tp_spec_info">
+                    <b t-esc="rows.length"/> points of measure
+                    <t t-if="keyCount"> · <b t-esc="keyCount"/> key</t>
+                    · <t t-esc="sizes.length"/> sizes · in <b t-esc="unit"/>
+                </div>
+                <div class="o_tp_spec_actions">
+                    <button type="button" class="btn btn-sm btn-secondary" t-on-click="toggleMethod">
+                        <i class="fa fa-info-circle me-1"/>
+                        <t t-if="ui.showMethod">Hide how to measure</t>
+                        <t t-else="">Show how to measure</t>
+                    </button>
+                    <t t-if="!readonly">
+                        <button type="button" class="btn btn-sm btn-secondary" t-on-click="loadTemplate">
+                            <i class="fa fa-clone me-1"/>Load template
+                        </button>
+                        <button type="button" class="btn btn-sm btn-secondary" t-on-click="grade"
+                                title="Fill every size from the base size and the grade">
+                            <i class="fa fa-sort-amount-asc me-1"/>Grade from base
+                        </button>
+                        <button type="button" class="btn btn-sm btn-primary" t-on-click="addRow">
+                            <i class="fa fa-plus me-1"/>Add POM
+                        </button>
+                    </t>
+                </div>
+            </div>
+
+            <div t-if="!sizes.length" class="o_tp_spec_empty">
+                <i class="fa fa-arrows-h"/>
+                <div>Choose the size range and sizes above: the spec sheet gets one column per size.</div>
+            </div>
+
+            <div class="o_tp_spec_wrap" t-if="sizes.length or rows.length">
+                <table class="o_tp_spec_table">
+                    <thead>
+                        <tr>
+                            <th class="o_tp_c_key" title="Key measurement"><i class="fa fa-star-o"/></th>
+                            <th class="o_tp_c_code">POM</th>
+                            <th class="o_tp_c_name">Point of measure</th>
+                            <th class="o_tp_c_method" t-if="ui.showMethod">How to measure</th>
+                            <th class="o_tp_c_num" title="Tolerance minus">Tol −</th>
+                            <th class="o_tp_c_num" title="Tolerance plus">Tol +</th>
+                            <th class="o_tp_c_num" title="Increment from one size to the next">Grade</th>
+                            <t t-foreach="sizes" t-as="size" t-key="size.id">
+                                <th t-attf-class="o_tp_c_size #{isBase(size) ? 'is-base' : ''}">
+                                    <t t-esc="size.name"/>
+                                    <span t-if="isBase(size)" class="o_tp_base_tag">base</span>
+                                </th>
+                            </t>
+                            <th class="o_tp_c_row" t-if="!readonly"/>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-if="!rows.length">
+                            <td t-att-colspan="sizes.length + 8" class="o_tp_spec_none">
+                                No point of measure yet. <t t-if="!readonly">Load the garment type's template or add them one by one.</t>
+                            </td>
+                        </tr>
+                        <t t-foreach="rows" t-as="row" t-key="row.key or row_index">
+                            <tr t-attf-class="#{row.critical ? 'is-key' : ''}">
+                                <td class="o_tp_c_key">
+                                    <button type="button" class="btn btn-link p-0" t-att-disabled="readonly"
+                                            t-on-click="() => this.toggleKey(row_index)" title="Key measurement">
+                                        <i t-attf-class="fa #{row.critical ? 'fa-star' : 'fa-star-o'}"/>
+                                    </button>
+                                </td>
+                                <td class="o_tp_c_code">
+                                    <span t-if="readonly" t-esc="row.code"/>
+                                    <input t-else="" type="text" class="o_tp_in" t-att-value="row.code"
+                                           t-on-change="(ev) => this.setField(row_index, 'code', ev)"/>
+                                </td>
+                                <td class="o_tp_c_name">
+                                    <span t-if="readonly" t-esc="row.name"/>
+                                    <input t-else="" type="text" class="o_tp_in" t-att-value="row.name" placeholder="e.g. Chest width"
+                                           t-on-change="(ev) => this.setField(row_index, 'name', ev)"/>
+                                </td>
+                                <td class="o_tp_c_method" t-if="ui.showMethod">
+                                    <span t-if="readonly" t-esc="row.method"/>
+                                    <input t-else="" type="text" class="o_tp_in o_tp_in_muted" t-att-value="row.method"
+                                           placeholder="e.g. 1&quot; below armhole"
+                                           t-on-change="(ev) => this.setField(row_index, 'method', ev)"/>
+                                </td>
+                                <t t-foreach="['tol_minus', 'tol_plus', 'grade']" t-as="field" t-key="field">
+                                    <td class="o_tp_c_num">
+                                        <span t-if="readonly" t-esc="display(row[field])"/>
+                                        <input t-else="" type="text" inputmode="decimal" class="o_tp_in o_tp_in_num"
+                                               t-att-value="display(row[field])"
+                                               t-on-change="(ev) => this.setField(row_index, field, ev)"/>
+                                    </td>
+                                </t>
+                                <t t-foreach="sizes" t-as="size" t-key="size.id">
+                                    <td t-attf-class="o_tp_c_size #{isBase(size) ? 'is-base' : ''}">
+                                        <span t-if="readonly" t-esc="cellValue(row, size)"/>
+                                        <input t-else="" type="text" inputmode="decimal" class="o_tp_in o_tp_in_num"
+                                               t-att-value="cellValue(row, size)"
+                                               t-on-change="(ev) => this.setValue(row_index, size, ev)"
+                                               t-on-keydown="onCellKey"/>
+                                    </td>
+                                </t>
+                                <td class="o_tp_c_row" t-if="!readonly">
+                                    <div class="o_tp_row_btns">
+                                        <button type="button" class="btn btn-link p-0" title="Move up"
+                                                t-on-click="() => this.moveRow(row_index, -1)"><i class="fa fa-angle-up"/></button>
+                                        <button type="button" class="btn btn-link p-0" title="Move down"
+                                                t-on-click="() => this.moveRow(row_index, 1)"><i class="fa fa-angle-down"/></button>
+                                        <button type="button" class="btn btn-link p-0 text-danger" title="Remove"
+                                                t-on-click="() => this.removeRow(row_index)"><i class="fa fa-trash-o"/></button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+            </div>
+            <div class="o_tp_spec_hint" t-if="!readonly and rows.length">
+                Enter the base size, set the grade, then press <b>Grade from base</b>. Arrow keys and Enter move down a column.
+            </div>
+        </div>
+    </t>
+
+</templates>

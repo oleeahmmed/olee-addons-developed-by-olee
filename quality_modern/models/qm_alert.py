@@ -1,7 +1,7 @@
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
-from .qm_defect import SEVERITIES
+from .constants import SEVERITIES
 
 
 class QmAlertStage(models.Model):
@@ -36,27 +36,23 @@ class QmAlert(models.Model):
     priority = fields.Selection(
         [('0', 'Normal'), ('1', 'Low'), ('2', 'High'), ('3', 'Very High')], default='0', index=True)
     severity = fields.Selection(SEVERITIES, default='major', tracking=True)
-    team_id = fields.Many2one('qm.team', string='Team', check_company=True, tracking=True)
     user_id = fields.Many2one('res.users', string='Responsible', tracking=True,
                               default=lambda self: self.env.user, domain="[('share', '=', False)]")
     tag_ids = fields.Many2many('qm.alert.tag', string='Tags')
     color = fields.Integer()
     product_id = fields.Many2one('product.product', string='Product / Style', check_company=True)
-    lot_id = fields.Many2one('stock.lot', string='Lot / Serial', check_company=True,
+    lot_id = fields.Many2one('stock.lot', string='Lot / Batch', check_company=True,
                              domain="[('product_id', '=', product_id)]")
-    partner_id = fields.Many2one('res.partner', string='Vendor / Buyer')
+    partner_id = fields.Many2one('res.partner', string='Buyer / Supplier')
     line_id = fields.Many2one('qm.line', string='Line / Section')
     defect_id = fields.Many2one('qm.defect', string='Defect')
     affected_qty = fields.Float(string='Affected Qty', digits='Product Unit')
     picking_id = fields.Many2one('stock.picking', string='Transfer', check_company=True)
     production_id = fields.Many2one('mrp.production', string='Manufacturing Order', check_company=True)
-    check_id = fields.Many2one('qm.check', string='Quality Check', check_company=True)
-    inspection_id = fields.Many2one('qm.inspection', string='Inspection', check_company=True)
-    fabric_inspection_id = fields.Many2one('qm.fabric.inspection', string='Fabric Inspection', check_company=True)
-    tls_round_id = fields.Many2one('qm.tls.round', string='Traffic Light Round', check_company=True, index='btree_not_null')
-    endline_sheet_id = fields.Many2one('qm.endline.sheet', string='End-line Sheet', check_company=True, index='btree_not_null')
-    needle_log_id = fields.Many2one('qm.needle.log', string='Broken Needle', check_company=True, index='btree_not_null')
-    metal_check_id = fields.Many2one('qm.metal.check', string='Metal Detection', check_company=True, index='btree_not_null')
+    inspection_id = fields.Many2one('qm.inspection', string='Inspection', check_company=True, index='btree_not_null')
+    plan_id = fields.Many2one('qm.plan', string='Quality Plan', check_company=True, index='btree_not_null',
+                              compute='_compute_plan_id', store=True, readonly=False, precompute=True)
+    flow_stage = fields.Selection(related='inspection_id.stage', store=True, string='Flow Step')
     reason_id = fields.Many2one('qm.reason', string='Root Cause')
     disposition = fields.Selection(
         [('use', 'Use as is'), ('rework', 'Rework'), ('scrap', 'Scrap'), ('return', 'Return to vendor')],
@@ -88,6 +84,11 @@ class QmAlert(models.Model):
     def _read_group_stage_ids(self, stages, domain):
         return stages.search([])
 
+    @api.depends('inspection_id')
+    def _compute_plan_id(self):
+        for alert in self:
+            alert.plan_id = alert.inspection_id.plan_id or alert.plan_id
+
     def _compute_display_name(self):
         for alert in self:
             alert.display_name = ' - '.join(part for part in (alert.name, alert.title) if part)
@@ -97,7 +98,6 @@ class QmAlert(models.Model):
         for alert in self:
             end = alert.date_close or now
             alert.days_open = (end - alert.create_date).days if alert.create_date else 0
-
 
     @api.depends('scrap_ids')
     def _compute_scrap_count(self):
