@@ -1,14 +1,15 @@
 {
     'name': 'Sales Modern',
-    'summary': 'A simple, modern workspace for the Odoo Sales app — built only on the standard models',
+    'summary': 'A modern Sales workspace with a premium overview — built on Odoo’s standard models',
     'description': """
-Sales Modern gives Odoo's Sales app a clean, modern interface with a left sidebar:
-quotations, sales orders, orders to invoice, customers and products.
-Adding, viewing and editing all use Odoo's own forms, with a modern look.
+Sales Modern gives Odoo's Sales app a clean, modern interface with a premium live
+overview and a left sidebar for quotations, sales orders, invoicing, customers,
+products and teams. The overview summarizes the active company's pipeline, bookings,
+follow-ups and top performers; record work uses Odoo's own forms and modern pages.
 
-* No new app: it lives inside the Sales app, which now opens straight on the records.
-* No new tables or fields: every screen reads and writes sale.order, res.partner,
-  product.template... through Odoo's own views, wizards and methods.
+* No separate app: Sales opens on the overview, then links into the records.
+* No new tables or fields: the overview reads sale.order and sale.report; record
+  screens use Odoo's own views, wizards and methods.
 * Rights, record rules, settings, mail templates, taxes, pricelists and invoicing
   are Odoo's own. Odoo's original Sales menus stay available in the sidebar.
     """,
@@ -30,7 +31,7 @@ Adding, viewing and editing all use Odoo's own forms, with a modern look.
             'sales_modern/static/src/js/pages/*.js',
             'sales_modern/static/src/js/fields/*.js',
 
-            'sales_modern/static/src/xml/user_pick_field.xml',
+            'sales_modern/static/src/xml/*.xml',
         ],
     },
     'post_init_hook': 'post_init_hook',

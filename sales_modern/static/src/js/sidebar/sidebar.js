@@ -47,6 +47,7 @@ const REPLACEMENTS = {
 export const menuIcons = registry.category("sales_modern.menu_icons");
 for (const [xmlid, icon] of Object.entries({
     "sales_modern.menu_sell": "fa-shopping-cart",
+    "sales_modern.menu_overview": "fa-line-chart",
     "sales_modern.menu_catalog": "fa-cube",
     "sales_modern.menu_team": "fa-users",
     "sales_modern.menu_quotations": "fa-file-text-o",

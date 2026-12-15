@@ -27,22 +27,50 @@ class TestSalesModern(TransactionCase):
                       'sales_team.crm_team_action_config', 'product.product_category_action_form',
                       'sales_team.sales_team_crm_tag_action', 'product.product_pricelist_action2'):
             self.assertTrue(self.env.ref(xmlid, raise_if_not_found=False), f"{xmlid} is gone")
-        for name in ('quotations', 'orders', 'to_invoice', 'products', 'teams', 'salespeople'):
+        for name in ('overview', 'quotations', 'orders', 'to_invoice', 'products', 'teams', 'salespeople'):
             self.assertEqual(self.env.ref(f'sales_modern.action_{name}').tag, f'sales_modern.{name}')
         report_fields = self.env['sale.report']._fields
-        for name in ('price_subtotal', 'untaxed_amount_to_invoice', 'date', 'state', 'product_id', 'partner_id'):
+        for name in ('price_subtotal', 'untaxed_amount_to_invoice', 'date', 'state', 'product_id',
+                     'partner_id', 'company_id', 'order_id', 'team_id'):
             self.assertIn(name, report_fields, f"sale.report.{name} is gone")
 
     def test_lives_inside_the_sales_app(self):
-        """No app of its own and no dashboard: Sales opens on Quotations."""
+        """The Sales app opens on its overview, without creating a separate app."""
         root = self.env.ref('sale.sale_menu_root')
         self.assertFalse(self.env.ref('sales_modern.menu_dashboard', raise_if_not_found=False))
         self.assertFalse(self.env.ref('sales_modern.action_dashboard', raise_if_not_found=False))
+        overview = self.env.ref('sales_modern.menu_overview')
+        self.assertEqual(overview.action.tag, 'sales_modern.overview')
+        self.assertLess(overview.sequence, self.env.ref('sales_modern.menu_quotations').sequence)
         menus = self.env['ir.ui.menu'].load_web_menus(False)
         self.assertFalse(menus[root.id].get('actionID'))
         for xmlid in ('sale.sale_order_menu', 'sale.menu_sale_report', 'sale.menu_sale_config'):
             self.assertEqual(self.env.ref(xmlid).parent_id, root, f"{xmlid} moved")
         self.assertFalse(self.env['ir.module.module'].search([('name', '=', 'sales_modern')]).application)
+
+    def test_overview_data(self):
+        """The overview aggregates live Sales records and returns every dashboard section."""
+        quote = self.SaleOrder.create({
+            'partner_id': self.partner.id,
+            'order_line': [(0, 0, {'product_id': self.product.id, 'product_uom_qty': 2})],
+        })
+        order = self.SaleOrder.create({
+            'partner_id': self.partner.id,
+            'order_line': [(0, 0, {'product_id': self.product.id, 'product_uom_qty': 3})],
+        })
+        order.action_confirm()
+
+        data = self.env['sm.overview'].get_data()
+        self.assertEqual(data['currency']['code'], self.env.company.currency_id.name)
+        self.assertEqual({stage['key'] for stage in data['stages']}, {'draft', 'sent', 'sale', 'to_invoice'})
+        self.assertGreaterEqual(data['kpis']['quotations_open'], 1)
+        self.assertGreaterEqual(data['kpis']['orders_month'], 1)
+        self.assertTrue(any(row['id'] == quote.id for row in data['orders']))
+        self.assertTrue(any(row['id'] == order.id for row in data['orders']))
+        for section in ('attention', 'products', 'customers', 'months', 'teams'):
+            self.assertIn(section, data)
+        self.assertEqual(len(data['months']), 6)
+        self.assertIsInstance(data['can_see_teams'], bool)
 
     def test_standard_flow_and_team_cards(self):
         """Quotation → send → confirm with Odoo's own methods, then the team cards."""

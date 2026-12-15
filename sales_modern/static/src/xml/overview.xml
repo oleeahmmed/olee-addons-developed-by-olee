@@ -1,0 +1,339 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!--
+        Sales overview: a focused, company-currency view of the full order journey.
+          header       greeting · selected company · date range · refresh · new quote
+          pulse        quotation win rate + four commercial KPIs
+          pipeline     draft → sent → confirmed → ready to invoice
+          workspace    latest orders | expiries, ageing and follow-up
+          analysis     six-month bookings · top products · top customers · team performance
+    -->
+    <t t-name="sales_modern.Overview">
+        <div class="o_ss o_ss_page ss-overview">
+            <div class="ss-ov">
+                <header class="ss-ov-hero">
+                    <div class="ss-ov-hero-copy">
+                        <span class="ss-ov-eyebrow"><i class="fa fa-line-chart" aria-hidden="true"/>Sales · Overview</span>
+                        <h1><t t-esc="greeting"/>, <t t-esc="firstName"/></h1>
+                        <p>Your sales at a glance: what is moving, what is booked and what needs a follow-up.</p>
+                    </div>
+                    <div class="ss-ov-hero-side">
+                        <div class="ss-ov-toolbar">
+                            <span class="ss-ov-chip" t-if="state.data">
+                                <i class="fa fa-building-o" aria-hidden="true"/><t t-esc="state.data.company"/>
+                            </span>
+                            <span class="ss-ov-chip"><i class="fa fa-calendar-o" aria-hidden="true"/><t t-esc="todayLabel"/></span>
+                            <div class="ss-ov-period" role="group" aria-label="Analysis period">
+                                <button t-foreach="periods" t-as="period" t-key="period.days" type="button"
+                                        t-attf-class="{{ state.days === period.days ? 'is-active' : '' }}"
+                                        t-att-aria-pressed="state.days === period.days"
+                                        t-on-click="() => this.setPeriod(period.days)" t-esc="period.label"/>
+                            </div>
+                            <button type="button" t-attf-class="ss-ov-icon-btn {{ state.refreshing ? 'is-spinning' : '' }}"
+                                    title="Refresh overview" aria-label="Refresh overview" t-on-click="() => this.refresh()">
+                                <i class="fa fa-refresh" aria-hidden="true"/>
+                            </button>
+                        </div>
+                        <div class="ss-ov-hero-actions">
+                            <button type="button" class="ss-ov-btn ss-ov-btn--quiet" t-on-click="() => this.open('sales_modern.action_quotations')">
+                                <i class="fa fa-file-text-o" aria-hidden="true"/> View quotations
+                            </button>
+                            <button t-if="state.canCreate" type="button" class="ss-ov-btn ss-ov-btn--primary" t-on-click="() => this.newQuotation()">
+                                <i class="fa fa-plus" aria-hidden="true"/> New quotation
+                            </button>
+                        </div>
+                    </div>
+                </header>
+
+                <div t-if="state.loading" class="ss-ov-loading" aria-busy="true" aria-label="Loading sales overview">
+                    <div class="ss-ov-skeleton ss-ov-skeleton--kpis"/>
+                    <div class="ss-ov-skeleton ss-ov-skeleton--pipeline"/>
+                    <div class="ss-ov-skeleton ss-ov-skeleton--workspace"/>
+                </div>
+
+                <t t-elif="state.data">
+                    <t t-set="d" t-value="state.data"/>
+                    <t t-set="k" t-value="d.kpis"/>
+                    <t t-set="h" t-value="health"/>
+
+                    <div t-if="state.error" class="ss-ov-stale" role="status">
+                        <i class="fa fa-info-circle" aria-hidden="true"/> The latest refresh did not finish. Showing the last loaded figures.
+                    </div>
+
+                    <!-- win rate + commercial KPIs -->
+                    <section class="ss-ov-kpis" aria-label="Sales performance">
+                        <button type="button" t-attf-class="ss-ov-health {{ h.tone }}"
+                                t-on-click="() => this.open('sales_modern.action_quotations')" aria-label="Open quotations">
+                            <span class="ss-ov-ring" t-attf-style="--ss-ov-rate: {{ h.rate }}%;">
+                                <span class="ss-ov-ring-inner">
+                                    <strong>
+                                        <t t-if="k.conversion !== null"><t t-esc="k.conversion"/><small>%</small></t>
+                                        <t t-else="">–</t>
+                                    </strong>
+                                    <span>win rate</span>
+                                </span>
+                            </span>
+                            <span class="ss-ov-health-body">
+                                <span class="ss-ov-label">Quotation conversion · <t t-esc="periodLabel"/></span>
+                                <strong class="ss-ov-health-title" t-esc="h.title"/>
+                                <span class="ss-ov-health-stats">
+                                    <span><b t-esc="k.won"/>won</span>
+                                    <span class="is-muted"><b t-esc="k.lost"/>lost</span>
+                                    <span t-if="k.overdue" class="is-danger"><b t-esc="k.overdue"/>overdue</span>
+                                </span>
+                            </span>
+                            <i class="fa fa-arrow-right ss-ov-health-go" aria-hidden="true"/>
+                        </button>
+
+                        <div class="ss-ov-tiles">
+                            <button type="button" class="ss-ov-tile ss-ov-tile--info" t-on-click="() => this.open('sales_modern.action_quotations')">
+                                <span class="ss-ov-tile-top">
+                                    <span class="ss-ov-tile-icon"><i class="fa fa-file-text-o" aria-hidden="true"/></span>
+                                    <i class="fa fa-arrow-right ss-ov-tile-go" aria-hidden="true"/>
+                                </span>
+                                <strong t-esc="k.quotations_open"/>
+                                <span class="ss-ov-tile-label">Open quotations</span>
+                                <small><t t-esc="money(k.quotations_amount)"/> net pipeline</small>
+                            </button>
+                            <button type="button" class="ss-ov-tile ss-ov-tile--violet" t-on-click="() => this.open('sales_modern.action_orders')">
+                                <span class="ss-ov-tile-top">
+                                    <span class="ss-ov-tile-icon"><i class="fa fa-shopping-bag" aria-hidden="true"/></span>
+                                    <i class="fa fa-arrow-right ss-ov-tile-go" aria-hidden="true"/>
+                                </span>
+                                <strong t-esc="k.orders_month"/>
+                                <span class="ss-ov-tile-label">Orders this month</span>
+                                <small><t t-esc="money(k.revenue_month)"/> booked · net</small>
+                            </button>
+                            <button type="button" t-attf-class="ss-ov-tile ss-ov-tile--warning {{ k.to_invoice ? 'is-hot' : '' }}"
+                                    t-on-click="() => this.open('sales_modern.action_to_invoice')">
+                                <span class="ss-ov-tile-top">
+                                    <span class="ss-ov-tile-icon"><i class="fa fa-file-text" aria-hidden="true"/></span>
+                                    <i class="fa fa-arrow-right ss-ov-tile-go" aria-hidden="true"/>
+                                </span>
+                                <strong t-esc="k.to_invoice"/>
+                                <span class="ss-ov-tile-label">Ready to invoice</span>
+                                <small><t t-esc="money(k.to_invoice_amount)"/> remaining · net</small>
+                            </button>
+                            <button type="button" class="ss-ov-tile ss-ov-tile--success" t-on-click="() => this.open('sales_modern.action_orders')">
+                                <span class="ss-ov-tile-top">
+                                    <span class="ss-ov-tile-icon"><i class="fa fa-line-chart" aria-hidden="true"/></span>
+                                    <i class="fa fa-arrow-right ss-ov-tile-go" aria-hidden="true"/>
+                                </span>
+                                <strong class="ss-ov-tile-money" t-esc="money(k.revenue_month)"/>
+                                <span class="ss-ov-tile-label">Sales booked this month</span>
+                                <small>Untaxed · company currency</small>
+                            </button>
+                        </div>
+                    </section>
+
+                    <!-- quote-to-cash pipeline -->
+                    <section class="ss-ov-card ss-ov-pipeline-card">
+                        <div class="ss-ov-card-head">
+                            <div>
+                                <h2>Quote to cash</h2>
+                                <p>Live workload and net value at each step</p>
+                            </div>
+                            <span class="ss-ov-note"><i class="fa fa-info-circle" aria-hidden="true"/> Values in company currency</span>
+                        </div>
+                        <ol class="ss-ov-stages">
+                            <li t-foreach="d.stages" t-as="stage" t-key="stage.key" t-attf-class="ss-ov-stage ss-ov-stage--{{ stage.key }} is-{{ stage.tone }}">
+                                <button type="button" class="ss-ov-stage-btn" t-on-click="() => this.openStage(stage.key)" t-att-title="stage.label">
+                                    <span class="ss-ov-stage-top">
+                                        <span class="ss-ov-stage-icon"><i t-attf-class="fa {{ stage.icon }}" aria-hidden="true"/></span>
+                                        <span class="ss-ov-stage-count" t-esc="stage.open"/>
+                                    </span>
+                                    <strong t-esc="stage.short"/>
+                                    <span class="ss-ov-stage-sub" t-esc="stage.label"/>
+                                    <span class="ss-ov-stage-meter"><span t-attf-style="width: {{ stage.width }}%;"/></span>
+                                    <span class="ss-ov-stage-value" t-esc="money(stage.amount)"/>
+                                </button>
+                            </li>
+                        </ol>
+                    </section>
+
+                    <!-- recent activity + follow-up queue -->
+                    <div class="ss-ov-main">
+                        <section class="ss-ov-card ss-ov-orders-card">
+                            <div class="ss-ov-card-head">
+                                <div>
+                                    <h2>Recent orders</h2>
+                                    <p>Latest quotations and confirmed sales</p>
+                                </div>
+                                <button type="button" class="ss-ov-link" t-on-click="() => this.open('sales_modern.action_orders')">
+                                    All orders <i class="fa fa-angle-right" aria-hidden="true"/>
+                                </button>
+                            </div>
+                            <div t-if="!d.orders.length" class="ss-ov-empty">
+                                <span class="ss-ov-empty-icon"><i class="fa fa-shopping-bag" aria-hidden="true"/></span>
+                                <strong>No sales activity yet</strong>
+                                <span>Create a quotation to start your pipeline.</span>
+                            </div>
+                            <t t-else="">
+                                <div class="ss-ov-order-head" aria-hidden="true">
+                                    <span>Order · Customer</span><span>Date</span><span>Status</span><span>Untaxed</span>
+                                </div>
+                                <ul class="ss-ov-orders">
+                                    <li t-foreach="d.orders" t-as="order" t-key="order.id">
+                                        <button type="button" class="ss-ov-order-row" t-on-click="() => this.openRecord(order.id)">
+                                            <span class="ss-ov-order-who">
+                                                <span class="ss-ov-avatar" t-esc="initials(order.partner)"/>
+                                                <span class="ss-ov-order-text">
+                                                    <strong t-esc="order.name"/>
+                                                    <small t-esc="order.partner"/>
+                                                </span>
+                                            </span>
+                                            <span class="ss-ov-order-date" t-esc="dateLabel(order.date)"/>
+                                            <span t-attf-class="ss-ov-status is-{{ order.state }}" t-esc="stateLabel(order.state)"/>
+                                            <strong class="ss-ov-order-amount" t-esc="money(order.amount)"/>
+                                        </button>
+                                    </li>
+                                </ul>
+                            </t>
+                        </section>
+
+                        <aside class="ss-ov-card ss-ov-attention-card">
+                            <div class="ss-ov-card-head">
+                                <div>
+                                    <h2>Needs attention</h2>
+                                    <p>Keep follow-ups and billing moving</p>
+                                </div>
+                                <span t-if="k.overdue" class="ss-ov-count-badge is-danger" t-esc="k.overdue"/>
+                            </div>
+                            <div t-if="!d.attention.length" class="ss-ov-empty ss-ov-empty--compact">
+                                <span class="ss-ov-empty-icon is-success"><i class="fa fa-check" aria-hidden="true"/></span>
+                                <strong>All caught up</strong>
+                                <span>No urgent sales follow-up right now.</span>
+                            </div>
+                            <ul t-else="" class="ss-ov-attention">
+                                <li t-foreach="d.attention" t-as="row" t-key="row.id" t-attf-class="is-{{ row.kind }}">
+                                    <button type="button" class="ss-ov-attention-row" t-on-click="() => this.openRecord(row.id)">
+                                        <span t-attf-class="ss-ov-attention-icon is-{{ row.kind }}">
+                                            <i t-if="row.kind === 'overdue'" class="fa fa-calendar-times-o" aria-hidden="true"/>
+                                            <i t-elif="row.kind === 'expiring'" class="fa fa-hourglass-half" aria-hidden="true"/>
+                                            <i t-elif="row.kind === 'to_invoice'" class="fa fa-file-text" aria-hidden="true"/>
+                                            <i t-else="" class="fa fa-clock-o" aria-hidden="true"/>
+                                        </span>
+                                        <span class="ss-ov-attention-text">
+                                            <strong t-esc="row.name"/>
+                                            <small><t t-esc="attentionLabel(row.kind)"/> · <t t-esc="row.partner"/></small>
+                                        </span>
+                                        <span class="ss-ov-attention-age" t-esc="attentionAge(row)"/>
+                                    </button>
+                                </li>
+                            </ul>
+                            <div class="ss-ov-attention-footer">
+                                <span><b t-esc="k.overdue"/> expired</span>
+                                <span><b t-esc="k.expiring"/> expiring soon</span>
+                                <span><b t-esc="k.to_invoice_old"/> ageing to invoice</span>
+                                <span><b t-esc="k.draft_idle"/> idle drafts</span>
+                            </div>
+                        </aside>
+                    </div>
+
+                    <!-- performance analysis -->
+                    <div class="ss-ov-analysis">
+                        <section class="ss-ov-card ss-ov-revenue-card">
+                            <div class="ss-ov-card-head">
+                                <div>
+                                    <h2>Sales booked</h2>
+                                    <p>Untaxed bookings · last six months</p>
+                                </div>
+                                <span class="ss-ov-total-chip"><i class="fa fa-calendar-check-o" aria-hidden="true"/> This month <b t-esc="money(k.revenue_month)"/></span>
+                            </div>
+                            <div t-if="!d.hasRevenue" class="ss-ov-empty ss-ov-empty--compact">
+                                <span class="ss-ov-empty-icon"><i class="fa fa-line-chart" aria-hidden="true"/></span>
+                                <strong>No confirmed bookings in this period</strong>
+                                <span>Confirmed sales will build the trend here.</span>
+                            </div>
+                            <div t-else="" class="ss-ov-chart" role="img" aria-label="Sales booked over the last six months">
+                                <div t-foreach="d.months" t-as="month" t-key="month.date" t-attf-class="ss-ov-chart-month {{ month.current ? 'is-current' : '' }}">
+                                    <span class="ss-ov-chart-value" t-att-title="money(month.amount)" t-esc="money(month.amount)"/>
+                                    <span class="ss-ov-chart-rail">
+                                        <span t-if="month.amount" class="ss-ov-chart-bar" t-attf-style="height: {{ month.height }}%;"/>
+                                    </span>
+                                    <span class="ss-ov-chart-label" t-esc="month.label"/>
+                                    <small class="ss-ov-chart-year" t-esc="month.year"/>
+                                </div>
+                            </div>
+                            <div class="ss-ov-chart-foot"><span><i class="ss-ov-chart-dot"/> Monthly net bookings in <t t-esc="d.currency.code"/></span><span t-if="state.days !== 30">Top lists reflect the selected <t t-esc="periodLabel"/>.</span></div>
+                        </section>
+
+                        <section class="ss-ov-card ss-ov-ranking-card">
+                            <div class="ss-ov-card-head">
+                                <div><h2>Top products</h2><p>By net bookings · <t t-esc="periodLabel"/></p></div>
+                                <button type="button" class="ss-ov-link" t-on-click="() => this.open('sales_modern.action_products')">Catalog <i class="fa fa-angle-right" aria-hidden="true"/></button>
+                            </div>
+                            <div t-if="!d.products.length" class="ss-ov-empty ss-ov-empty--compact">
+                                <span class="ss-ov-empty-icon"><i class="fa fa-cube" aria-hidden="true"/></span>
+                                <strong>No product bookings yet</strong>
+                            </div>
+                            <ol t-else="" class="ss-ov-ranks">
+                                <li t-foreach="d.products" t-as="row" t-key="row.id">
+                                    <span class="ss-ov-rank-no" t-esc="row_index + 1"/>
+                                    <span class="ss-ov-rank-body">
+                                        <span class="ss-ov-rank-name" t-esc="row.name"/>
+                                        <span class="ss-ov-rank-track"><span t-attf-style="width: {{ row.width }}%;"/></span>
+                                    </span>
+                                    <strong class="ss-ov-rank-value" t-esc="money(row.amount)"/>
+                                </li>
+                            </ol>
+                        </section>
+
+                        <section class="ss-ov-card ss-ov-ranking-card">
+                            <div class="ss-ov-card-head">
+                                <div><h2>Top customers</h2><p>By net bookings · <t t-esc="periodLabel"/></p></div>
+                                <button type="button" class="ss-ov-link" t-on-click="() => this.open('customer_modern.action_customers')">Customers <i class="fa fa-angle-right" aria-hidden="true"/></button>
+                            </div>
+                            <div t-if="!d.customers.length" class="ss-ov-empty ss-ov-empty--compact">
+                                <span class="ss-ov-empty-icon"><i class="fa fa-address-book-o" aria-hidden="true"/></span>
+                                <strong>No customer bookings yet</strong>
+                            </div>
+                            <ol t-else="" class="ss-ov-ranks">
+                                <li t-foreach="d.customers" t-as="row" t-key="row.id">
+                                    <span class="ss-ov-rank-no" t-esc="row_index + 1"/>
+                                    <span class="ss-ov-rank-body">
+                                        <span class="ss-ov-rank-name" t-esc="row.name"/>
+                                        <span class="ss-ov-rank-track is-violet"><span t-attf-style="width: {{ row.width }}%;"/></span>
+                                    </span>
+                                    <strong class="ss-ov-rank-value" t-esc="money(row.amount)"/>
+                                </li>
+                            </ol>
+                        </section>
+
+                        <section t-if="d.can_see_teams" class="ss-ov-card ss-ov-team-card">
+                            <div class="ss-ov-card-head">
+                                <div><h2>Team performance</h2><p>This month · confirmed sales by team</p></div>
+                                <button type="button" class="ss-ov-link" t-on-click="() => this.open('sales_modern.action_teams')">Sales teams <i class="fa fa-angle-right" aria-hidden="true"/></button>
+                            </div>
+                            <div t-if="!d.teams.length" class="ss-ov-empty ss-ov-empty--compact">
+                                <span class="ss-ov-empty-icon"><i class="fa fa-users" aria-hidden="true"/></span>
+                                <strong>No team bookings this month</strong>
+                                <span>Assign confirmed orders to a sales team to compare performance.</span>
+                            </div>
+                            <ol t-else="" class="ss-ov-teams">
+                                <li t-foreach="d.teams" t-as="team" t-key="team.id">
+                                    <span class="ss-ov-team-avatar" t-esc="initials(team.name)"/>
+                                    <span class="ss-ov-team-body">
+                                        <strong t-esc="team.name"/>
+                                        <small><t t-esc="team.orders"/> confirmed <t t-if="team.orders === 1">order</t><t t-else="">orders</t></small>
+                                    </span>
+                                    <span class="ss-ov-team-track"><span t-attf-style="width: {{ team.width }}%;"/></span>
+                                    <strong class="ss-ov-team-value" t-esc="money(team.amount)"/>
+                                </li>
+                            </ol>
+                        </section>
+                    </div>
+                </t>
+
+                <div t-elif="!state.loading" class="ss-ov-card ss-ov-failure">
+                    <span class="ss-ov-empty-icon is-danger"><i class="fa fa-exclamation-triangle" aria-hidden="true"/></span>
+                    <strong>Sales overview could not be loaded</strong>
+                    <span>Check your Sales access and try again.</span>
+                    <button type="button" class="ss-ov-btn ss-ov-btn--primary" t-on-click="() => this.refresh()">
+                        <i class="fa fa-refresh" aria-hidden="true"/> Try again
+                    </button>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>
