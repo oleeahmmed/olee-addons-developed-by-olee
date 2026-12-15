@@ -209,11 +209,19 @@ class SmOverview(models.AbstractModel):
         } | {row['id'] for row in attention})
         order_amounts = {}
         if amount_order_ids:
+            order_refs = [f'sale.order,{oid}' for oid in amount_order_ids]
             amount_rows = Report._read_group(
-                company_domain + [('order_id', 'in', amount_order_ids)],
-                ['order_id'], ['price_subtotal:sum'],
+                company_domain + [('order_reference', 'in', order_refs)],
+                ['order_reference'], ['price_subtotal:sum'],
             )
-            order_amounts = {order.id: amount or 0.0 for order, amount in amount_rows if order}
+            for ref, amount in amount_rows:
+                if not ref:
+                    continue
+                # Reference value is "sale.order,<id>" (or a browsable reference).
+                if isinstance(ref, str) and ref.startswith('sale.order,'):
+                    order_amounts[int(ref.split(',')[1])] = amount or 0.0
+                elif hasattr(ref, 'id') and getattr(ref, '_name', '') == 'sale.order':
+                    order_amounts[ref.id] = amount or 0.0
 
         def recent_row(order):
             state = order.state
