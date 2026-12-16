@@ -15,8 +15,11 @@
     <menuitem id="menu_quotations" name="Quotations" parent="menu_sell" action="action_quotations" sequence="1"/>
     <menuitem id="menu_orders" name="Sales Orders" parent="menu_sell" action="action_orders" sequence="2"/>
     <menuitem id="menu_to_invoice" name="To Invoice" parent="menu_sell" action="action_to_invoice" sequence="3"/>
+    <!-- Delivery / Sales Return: Odoo's built-in stock actions (Inventory installed) -->
+    <menuitem id="menu_deliveries" name="Deliveries" parent="menu_sell" action="stock.action_picking_tree_outgoing" sequence="5" groups="stock.group_stock_user"/>
+    <menuitem id="menu_sales_returns" name="Sales Returns" parent="menu_sell" action="action_sales_returns" sequence="6" groups="stock.group_stock_user"/>
     <!-- One customer directory for every app: customer_modern.action_customers -->
-    <menuitem id="menu_customers" name="Customers" parent="menu_sell" action="customer_modern.action_customers" sequence="4"/>
+    <menuitem id="menu_customers" name="Customers" parent="menu_sell" action="customer_modern.action_customers" sequence="7"/>
 
     <menuitem id="menu_catalog" name="Catalog" parent="sale.sale_menu_root" sequence="-80" groups="sales_team.group_sale_salesman"/>
     <!-- One product directory for every app: inventory_modern.action_product_directory -->
@@ -39,6 +42,9 @@
     <record id="sale.res_partner_menu" model="ir.ui.menu">
         <field name="action" ref="customer_modern.action_customers"/>
     </record>
+
+    <!-- Invoices: only when Invoicing (account) app is installed, using Odoo's built-in action. -->
+    <function model="ir.ui.menu" name="_sales_modern_sync_invoice_menu"/>
 
     <!-- No own "Setup" group: Odoo's full Configuration menu is shown in the sidebar. -->
 </odoo>

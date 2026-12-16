@@ -35,4 +35,17 @@
         <field name="tag">sales_modern.salespeople</field>
         <field name="path">sales-modern-salespeople</field>
     </record>
+    <!-- Sales Return: Odoo's built-in stock picking views (no custom behavior). -->
+    <record id="action_sales_returns" model="ir.actions.act_window">
+        <field name="name">Sales Returns</field>
+        <field name="res_model">stock.picking</field>
+        <field name="view_mode">list,kanban,form,calendar,pivot,graph,activity</field>
+        <field name="domain">[('picking_type_code', '=', 'incoming'), ('location_id.usage', '=', 'customer')]</field>
+        <field name="context">{'contact_display': 'partner_address', 'default_company_id': allowed_company_ids[0], 'restricted_picking_type_code': 'incoming', 'search_default_reception': 1}</field>
+        <field name="search_view_id" ref="stock.view_picking_internal_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No sales return found</p>
+            <p>Returned products from customers will appear here.</p>
+        </field>
+    </record>
 </odoo>
