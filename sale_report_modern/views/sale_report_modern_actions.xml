@@ -1,28 +1,76 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- One report page (client action sale_report_modern.report); each menu opens it on its report. -->
+    <!-- One report page (client action sale_report_modern.report); each menu opens its preset. -->
+    <record id="action_report_sales" model="ir.actions.client">
+        <field name="name">Sales Analysis</field>
+        <field name="tag">sale_report_modern.report</field>
+        <field name="path">sales-report-analysis</field>
+        <field name="context">{'report_kind': 'order', 'report_mode': 'summary', 'report_group': 'month'}</field>
+    </record>
+    <record id="action_report_customers" model="ir.actions.client">
+        <field name="name">Customer Analysis</field>
+        <field name="tag">sale_report_modern.report</field>
+        <field name="path">sales-report-customers</field>
+        <field name="context">{'report_kind': 'order', 'report_mode': 'summary', 'report_group': 'partner'}</field>
+    </record>
+    <record id="action_report_products" model="ir.actions.client">
+        <field name="name">Product Analysis</field>
+        <field name="tag">sale_report_modern.report</field>
+        <field name="path">sales-report-products</field>
+        <field name="context">{'report_kind': 'order', 'report_mode': 'summary', 'report_group': 'product'}</field>
+    </record>
+    <record id="action_report_salespersons" model="ir.actions.client">
+        <field name="name">Salesperson Performance</field>
+        <field name="tag">sale_report_modern.report</field>
+        <field name="path">sales-report-salespersons</field>
+        <field name="context">{'report_kind': 'performance', 'report_mode': 'summary', 'report_group': 'user'}</field>
+    </record>
+    <record id="action_report_teams" model="ir.actions.client">
+        <field name="name">Sales Team Performance</field>
+        <field name="tag">sale_report_modern.report</field>
+        <field name="path">sales-report-teams</field>
+        <field name="context">{'report_kind': 'performance', 'report_mode': 'summary', 'report_group': 'team'}</field>
+    </record>
     <record id="action_report_orders" model="ir.actions.client">
-        <field name="name">Sales Order Report</field>
+        <field name="name">Order Analysis</field>
         <field name="tag">sale_report_modern.report</field>
         <field name="path">sales-report-orders</field>
-        <field name="context">{'report_kind': 'order'}</field>
+        <field name="context">{'report_kind': 'order', 'report_mode': 'details'}</field>
     </record>
     <record id="action_report_deliveries" model="ir.actions.client">
-        <field name="name">Delivery Report</field>
+        <field name="name">Delivery Analysis</field>
         <field name="tag">sale_report_modern.report</field>
         <field name="path">sales-report-deliveries</field>
-        <field name="context">{'report_kind': 'delivery'}</field>
+        <field name="context">{'report_kind': 'delivery', 'report_mode': 'details'}</field>
+    </record>
+    <record id="action_report_profitability" model="ir.actions.client">
+        <field name="name">Sales Profitability</field>
+        <field name="tag">sale_report_modern.report</field>
+        <field name="path">sales-report-profitability</field>
+        <field name="context">{'report_kind': 'profitability', 'report_mode': 'details'}</field>
+    </record>
+    <record id="action_report_outstanding" model="ir.actions.client">
+        <field name="name">Outstanding Sales</field>
+        <field name="tag">sale_report_modern.report</field>
+        <field name="path">sales-report-outstanding</field>
+        <field name="context">{'report_kind': 'outstanding', 'report_mode': 'summary', 'report_group': 'partner', 'report_preset': 'all'}</field>
+    </record>
+    <record id="action_report_forecast" model="ir.actions.client">
+        <field name="name">Sales Forecast</field>
+        <field name="tag">sale_report_modern.report</field>
+        <field name="path">sales-report-forecast</field>
+        <field name="context">{'report_kind': 'forecast', 'report_mode': 'details', 'report_preset': 'next_month'}</field>
     </record>
     <record id="action_report_returns" model="ir.actions.client">
         <field name="name">Return Report</field>
         <field name="tag">sale_report_modern.report</field>
         <field name="path">sales-report-returns</field>
-        <field name="context">{'report_kind': 'return'}</field>
+        <field name="context">{'report_kind': 'return', 'report_mode': 'details'}</field>
     </record>
     <record id="action_report_invoices" model="ir.actions.client">
         <field name="name">Invoice Report</field>
         <field name="tag">sale_report_modern.report</field>
         <field name="path">sales-report-invoices</field>
-        <field name="context">{'report_kind': 'invoice'}</field>
+        <field name="context">{'report_kind': 'invoice', 'report_mode': 'details'}</field>
     </record>
 </odoo>

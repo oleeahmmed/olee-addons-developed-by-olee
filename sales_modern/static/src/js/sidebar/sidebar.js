@@ -4,19 +4,79 @@ import { registry } from "@web/core/registry";
  * Sales in the theme's sidebar.
  *
  * Modern Theme draws one sidebar for every app from Odoo's own menus (so groups,
- * settings and installed modules always decide what is shown). This file only says
- * how to arrange this app: our groups first, Odoo's leftover entries merged into
- * them, entries we already show with a modern page hidden, and Reporting /
- * Configuration kept at the bottom, closed. Menus of apps that are not installed
- * do not exist in the database, so they can never appear.
+ * settings and installed modules always decide what is shown). Following the theme's
+ * convention:
+ *   - Groups 1–5 live in the left sidebar: Overview, Sales Operations,
+ *     Delivery & Fulfillment, Sales Team, and Customer Management.
+ *   - Groups 6–7 live in the top bar: Reporting / Reports and Configuration
+ *     (Odoo's remaining Configuration entries merge right beneath our setup items).
+ *   - Leftover Odoo groups (e.g. Orders to Upsell, Product Variants, MRP Order
+ *     Tracking) stay accessible in the top bar under "More".
  */
 const APP_XMLID = "sale.sale_menu_root";
-// Odoo's other Sales menus (Orders to Upsell, Product Variants…) stay in their own
-// groups: the top bar shows them under "More", the sidebar keeps the everyday pages.
-const MERGE_INTO = {};
-// In the top bar (not the sidebar): Reporting, Configuration and less used groups
-const SECONDARY = new Set(["sales_modern.menu_team", "sale.menu_sale_report", "sale.menu_sale_config"]);
-// Odoo entries already shown by a Sales Modern page on the same records
+
+// Merge Odoo's Configuration subtree into our single Configuration dropdown.
+const MERGE_INTO = {
+    "sale.menu_sale_config": "sales_modern.menu_config",
+};
+
+const SIDEBAR_ORDER = [
+    "sales_modern.menu_overview_group",
+    "sales_modern.menu_operations",
+    "sales_modern.menu_delivery",
+    "sales_modern.menu_team",
+    "sales_modern.menu_customer_mgmt",
+];
+
+const GROUP_CHILD_ORDER = {
+    "sales_modern.menu_overview_group": [
+        "sales_modern.menu_overview",
+        "sales_modern.menu_activities",
+    ],
+    "sales_modern.menu_operations": [
+        "sales_modern.menu_quotations",
+        "sales_modern.menu_orders",
+        "sales_modern.menu_customers",
+        "sales_modern.menu_products",
+        "sales_modern.menu_pricelists",
+        "sales_modern.menu_to_invoice",
+        "sales_modern.menu_invoices",
+    ],
+    "sales_modern.menu_delivery": [
+        "sales_modern.menu_deliveries",
+        "sales_modern.menu_pending_deliveries",
+        "sales_modern.menu_partial_deliveries",
+        "sales_modern.menu_sales_returns",
+    ],
+    "sales_modern.menu_team": [
+        "sales_modern.menu_salespeople",
+        "sales_modern.menu_teams",
+        "sales_modern.menu_sales_targets",
+        "sales_modern.menu_team_activities",
+        "sales_modern.menu_commissions",
+    ],
+    "sales_modern.menu_customer_mgmt": [
+        "sales_modern.menu_customer_followups",
+        "sales_modern.menu_customer_visits",
+        "sales_modern.menu_customer_complaints",
+        "sales_modern.menu_customer_groups",
+        "sales_modern.menu_customer_credit",
+    ],
+    "sales_modern.menu_config": [
+        "sales_modern.menu_config_settings",
+        "sales_modern.menu_config_teams",
+        "sales_modern.menu_order_types",
+        "sales_modern.menu_payment_terms",
+        "sales_modern.menu_sales_stages",
+        "sales_modern.menu_approval_rules",
+        "sales_modern.menu_commission_plans",
+    ],
+};
+
+// In the top bar (not the sidebar): Reporting and Configuration.
+const SECONDARY = new Set(["sale.menu_sale_report", "sales_modern.menu_config", "sale.menu_sale_config"]);
+
+// Odoo entries already shown by a Sales Modern page on the same records.
 const REPLACED = new Set([
     "sale.menu_sale_quotations",
     "sale.menu_sale_order",
@@ -27,7 +87,9 @@ const REPLACED = new Set([
     "sale.menu_product_pricelist_main",
     "sale.report_sales_team",
     "sale.sales_team_config",
+    "sale.menu_sale_general_settings",
 ]);
+
 // Where a pinned / recent shortcut of a replaced entry should go instead: the same
 // page, opened on its own records (Odoo's "Quotations" action starts on "My Quotations",
 // which hides quotations owned by another salesperson).
@@ -40,27 +102,55 @@ const REPLACEMENTS = {
     "sale.menu_products": "sales_modern.menu_products",
     "sale.menu_product_pricelist_main": "sales_modern.menu_pricelists",
     "sale.report_sales_team": "sales_modern.menu_teams",
-    "sale.sales_team_config": "sales_modern.menu_teams",
+    "sale.sales_team_config": "sales_modern.menu_config_teams",
+    "sale.menu_sale_general_settings": "sales_modern.menu_config_settings",
 };
 
 /** Font Awesome icon per menu xmlid (Odoo ships FA 4.7). Other addons may add entries. */
 export const menuIcons = registry.category("sales_modern.menu_icons");
 for (const [xmlid, icon] of Object.entries({
-    "sales_modern.menu_sell": "fa-shopping-cart",
+    // 1. Overview
+    "sales_modern.menu_overview_group": "fa-th-large",
     "sales_modern.menu_overview": "fa-line-chart",
-    "sales_modern.menu_catalog": "fa-cube",
-    "sales_modern.menu_team": "fa-users",
+    "sales_modern.menu_activities": "fa-clock-o",
+    // 2. Sales Operations
+    "sales_modern.menu_operations": "fa-shopping-cart",
     "sales_modern.menu_quotations": "fa-file-text-o",
     "sales_modern.menu_orders": "fa-shopping-cart",
-    "sales_modern.menu_to_invoice": "fa-file-text",
     "sales_modern.menu_customers": "fa-address-book-o",
     "sales_modern.menu_products": "fa-cube",
-    "sales_modern.menu_salespeople": "fa-user",
     "sales_modern.menu_pricelists": "fa-tags",
+    "sales_modern.menu_to_invoice": "fa-file-text",
+    "sales_modern.menu_invoices": "fa-file-text-o",
+    // 3. Delivery & Fulfillment
+    "sales_modern.menu_delivery": "fa-truck",
+    "sales_modern.menu_deliveries": "fa-truck",
+    "sales_modern.menu_pending_deliveries": "fa-hourglass-half",
+    "sales_modern.menu_partial_deliveries": "fa-adjust",
+    "sales_modern.menu_sales_returns": "fa-undo",
+    // 4. Sales Team
+    "sales_modern.menu_team": "fa-users",
+    "sales_modern.menu_salespeople": "fa-user",
     "sales_modern.menu_teams": "fa-users",
-    "sales_modern.menu_settings": "fa-cog",
-    "sales_modern.menu_categories": "fa-sitemap",
-    "sales_modern.menu_order_tags": "fa-tag",
+    "sales_modern.menu_sales_targets": "fa-bullseye",
+    "sales_modern.menu_team_activities": "fa-tasks",
+    "sales_modern.menu_commissions": "fa-percent",
+    // 5. Customer Management
+    "sales_modern.menu_customer_mgmt": "fa-handshake-o",
+    "sales_modern.menu_customer_followups": "fa-phone",
+    "sales_modern.menu_customer_visits": "fa-map-marker",
+    "sales_modern.menu_customer_complaints": "fa-exclamation-triangle",
+    "sales_modern.menu_customer_groups": "fa-object-group",
+    "sales_modern.menu_customer_credit": "fa-credit-card",
+    // 7. Configuration
+    "sales_modern.menu_config": "fa-cog",
+    "sales_modern.menu_config_settings": "fa-cog",
+    "sales_modern.menu_config_teams": "fa-users",
+    "sales_modern.menu_order_types": "fa-sitemap",
+    "sales_modern.menu_payment_terms": "fa-calendar-check-o",
+    "sales_modern.menu_sales_stages": "fa-list-ol",
+    "sales_modern.menu_approval_rules": "fa-check-square-o",
+    "sales_modern.menu_commission_plans": "fa-sliders",
     // Odoo's own Sales menus
     "sale.menu_sale_quotations": "fa-file-text-o",
     "sale.menu_sale_order": "fa-shopping-cart",
@@ -95,16 +185,13 @@ for (const [xmlid, icon] of Object.entries({
     menuIcons.add(xmlid, icon);
 }
 
-// Less used pages: in the top bar ("More"), so the sidebar keeps the everyday ones.
-const TOPBAR = new Set([
-    "sales_modern.menu_to_invoice",
-]);
-
+// Keep ownPrefixes as a mutable array: sale_report_modern appends its prefix to it.
 registry.category("modern_theme.sidebar_apps").add(APP_XMLID, {
     legacyPrefix: "ss",
-    topbar: TOPBAR,
     ownPrefixes: ["sales_modern."],
     mergeInto: MERGE_INTO,
+    order: SIDEBAR_ORDER,
+    childOrder: GROUP_CHILD_ORDER,
     replaced: REPLACED,
     replacements: REPLACEMENTS,
     secondary: SECONDARY,

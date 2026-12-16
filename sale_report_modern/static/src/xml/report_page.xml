@@ -59,7 +59,7 @@
                                 </t>
                             </select>
                         </div>
-                        <div class="srm-field" t-if="state.kind !== 'invoice'">
+                        <div class="srm-field" t-if="showOrderState">
                             <label class="srm-label" for="srm_ostate">Orders</label>
                             <select id="srm_ostate" class="form-select srm-select" t-model="state.filters.order_state">
                                 <t t-foreach="orderStates" t-as="opt" t-key="opt.key">
@@ -67,7 +67,7 @@
                                 </t>
                             </select>
                         </div>
-                        <div class="srm-field" t-else="">
+                        <div class="srm-field" t-elif="showInvoiceState">
                             <label class="srm-label" for="srm_istate">Invoices</label>
                             <select id="srm_istate" class="form-select srm-select" t-model="state.filters.invoice_state">
                                 <t t-foreach="invoiceStates" t-as="opt" t-key="opt.key">

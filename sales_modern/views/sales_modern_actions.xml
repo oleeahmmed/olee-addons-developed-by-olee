@@ -1,10 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <!-- 1. Overview -->
     <record id="action_overview" model="ir.actions.client">
-        <field name="name">Sales Overview</field>
+        <field name="name">Sales Dashboard</field>
         <field name="tag">sales_modern.overview</field>
         <field name="path">sales-modern-overview</field>
     </record>
+    <record id="action_activities" model="ir.actions.client">
+        <field name="name">Sales Activities</field>
+        <field name="tag">sales_modern.activities</field>
+        <field name="path">sales-modern-activities</field>
+    </record>
+
+    <!-- 2. Sales Operations -->
     <record id="action_quotations" model="ir.actions.client">
         <field name="name">Quotations</field>
         <field name="tag">sales_modern.quotations</field>
@@ -25,27 +33,103 @@
         <field name="tag">sales_modern.products</field>
         <field name="path">sales-modern-products</field>
     </record>
+
+    <!-- 3. Delivery & Fulfillment -->
+    <record id="action_deliveries" model="ir.actions.client">
+        <field name="name">Delivery Orders</field>
+        <field name="tag">sales_modern.deliveries</field>
+        <field name="path">sales-modern-deliveries</field>
+    </record>
+    <record id="action_pending_deliveries" model="ir.actions.client">
+        <field name="name">Pending Deliveries</field>
+        <field name="tag">sales_modern.pending_deliveries</field>
+        <field name="path">sales-modern-pending-deliveries</field>
+    </record>
+    <record id="action_partial_deliveries" model="ir.actions.client">
+        <field name="name">Partial Deliveries</field>
+        <field name="tag">sales_modern.partial_deliveries</field>
+        <field name="path">sales-modern-partial-deliveries</field>
+    </record>
+    <record id="action_returns" model="ir.actions.client">
+        <field name="name">Returns</field>
+        <field name="tag">sales_modern.returns</field>
+        <field name="path">sales-modern-returns</field>
+    </record>
+
+    <!-- 4. Sales Team -->
+    <record id="action_salespeople" model="ir.actions.client">
+        <field name="name">Salespersons</field>
+        <field name="tag">sales_modern.salespeople</field>
+        <field name="path">sales-modern-salespeople</field>
+    </record>
     <record id="action_teams" model="ir.actions.client">
         <field name="name">Sales Teams</field>
         <field name="tag">sales_modern.teams</field>
         <field name="path">sales-modern-teams</field>
     </record>
-    <record id="action_salespeople" model="ir.actions.client">
-        <field name="name">Salespeople</field>
-        <field name="tag">sales_modern.salespeople</field>
-        <field name="path">sales-modern-salespeople</field>
+    <record id="action_sales_targets" model="ir.actions.client">
+        <field name="name">Sales Targets</field>
+        <field name="tag">sales_modern.sales_targets</field>
+        <field name="path">sales-modern-sales-targets</field>
     </record>
-    <!-- Sales Return: Odoo's built-in stock picking views (no custom behavior). -->
-    <record id="action_sales_returns" model="ir.actions.act_window">
-        <field name="name">Sales Returns</field>
-        <field name="res_model">stock.picking</field>
-        <field name="view_mode">list,kanban,form,calendar,pivot,graph,activity</field>
-        <field name="domain">[('picking_type_code', '=', 'incoming'), ('location_id.usage', '=', 'customer')]</field>
-        <field name="context">{'contact_display': 'partner_address', 'default_company_id': allowed_company_ids[0], 'restricted_picking_type_code': 'incoming', 'search_default_reception': 1}</field>
-        <field name="search_view_id" ref="stock.view_picking_internal_search"/>
-        <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">No sales return found</p>
-            <p>Returned products from customers will appear here.</p>
-        </field>
+    <record id="action_team_activities" model="ir.actions.client">
+        <field name="name">Team Sales Activities</field>
+        <field name="tag">sales_modern.team_activities</field>
+        <field name="path">sales-modern-team-activities</field>
+    </record>
+    <record id="action_commissions" model="ir.actions.client">
+        <field name="name">Commissions</field>
+        <field name="tag">sales_modern.commissions</field>
+        <field name="path">sales-modern-commissions</field>
+    </record>
+
+    <!-- 5. Customer Management -->
+    <record id="action_customer_followups" model="ir.actions.client">
+        <field name="name">Customer Follow-ups</field>
+        <field name="tag">sales_modern.customer_followups</field>
+        <field name="path">sales-modern-customer-followups</field>
+    </record>
+    <record id="action_customer_visits" model="ir.actions.client">
+        <field name="name">Customer Visits</field>
+        <field name="tag">sales_modern.customer_visits</field>
+        <field name="path">sales-modern-customer-visits</field>
+    </record>
+    <record id="action_customer_complaints" model="ir.actions.client">
+        <field name="name">Customer Complaints</field>
+        <field name="tag">sales_modern.customer_complaints</field>
+        <field name="path">sales-modern-customer-complaints</field>
+    </record>
+    <record id="action_customer_groups" model="ir.actions.client">
+        <field name="name">Customer Groups</field>
+        <field name="tag">sales_modern.customer_groups</field>
+        <field name="path">sales-modern-customer-groups</field>
+    </record>
+    <record id="action_customer_credit" model="ir.actions.client">
+        <field name="name">Customer Credit Overview</field>
+        <field name="tag">sales_modern.customer_credit</field>
+        <field name="path">sales-modern-customer-credit</field>
+    </record>
+
+    <!-- 7. Configuration -->
+    <record id="action_order_types" model="ir.actions.client">
+        <field name="name">Sales Order Types</field>
+        <field name="tag">sales_modern.order_types</field>
+        <field name="path">sales-modern-order-types</field>
+    </record>
+    <!-- Optional: crm.stage, gated by _mt_menu_requirements -->
+    <record id="action_sales_stages" model="ir.actions.client">
+        <field name="name">Sales Stages</field>
+        <field name="tag">sales_modern.sales_stages</field>
+        <field name="path">sales-modern-sales-stages</field>
+    </record>
+    <record id="action_approval_rules" model="ir.actions.client">
+        <field name="name">Approval Rules</field>
+        <field name="tag">sales_modern.approval_rules</field>
+        <field name="path">sales-modern-approval-rules</field>
+    </record>
+    <record id="action_commission_plans" model="ir.actions.client">
+        <field name="name">Commission Plans</field>
+        <field name="tag">sales_modern.commission_plans</field>
+        <field name="path">sales-modern-commission-plans</field>
     </record>
 </odoo>

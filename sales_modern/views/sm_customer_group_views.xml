@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="sm_customer_group_view_list" model="ir.ui.view">
+        <field name="name">sm.customer.group.list</field>
+        <field name="model">sm.customer.group</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="code" optional="show"/>
+                <field name="partner_count" string="Customers"/>
+                <field name="pricelist_id" optional="show"/>
+                <field name="payment_term_id" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="default_credit_limit" widget="monetary" options="{'currency_field': 'currency_id'}" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="sm_customer_group_view_kanban" model="ir.ui.view">
+        <field name="name">sm.customer.group.kanban</field>
+        <field name="model">sm.customer.group</field>
+        <field name="arch" type="xml">
+            <kanban highlight_color="color" quick_create="false">
+                <field name="color"/>
+                <field name="currency_id"/>
+                <templates>
+                    <t t-name="card">
+                        <main>
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <field name="name" class="fw-bold fs-5"/>
+                                <field name="code" class="badge text-bg-light text-muted"/>
+                            </div>
+                            <div class="text-muted small mt-1">
+                                <span class="me-3">
+                                    <i class="fa fa-users me-1" title="Customers"/>
+                                    <field name="partner_count"/> customers
+                                </span>
+                                <span t-if="record.default_credit_limit.raw_value">
+                                    Limit: <field name="default_credit_limit" widget="monetary"/>
+                                </span>
+                            </div>
+                            <div class="small mt-2">
+                                <div t-if="record.pricelist_id.raw_value">
+                                    <span class="text-muted">Pricelist: </span>
+                                    <field name="pricelist_id"/>
+                                </div>
+                                <div t-if="record.payment_term_id.raw_value">
+                                    <span class="text-muted">Terms: </span>
+                                    <field name="payment_term_id"/>
+                                </div>
+                            </div>
+                        </main>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="sm_customer_group_view_form" model="ir.ui.view">
+        <field name="name">sm.customer.group.form</field>
+        <field name="model">sm.customer.group</field>
+        <field name="arch" type="xml">
+            <form string="Customer Group">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_partners" type="object" class="oe_stat_button" icon="fa-users">
+                            <field name="partner_count" widget="statinfo" string="Customers"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1>
+                            <field name="name" placeholder="e.g. Dealer, Wholesale, Retail"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Details">
+                            <field name="active" invisible="1"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="code" placeholder="e.g. DLR"/>
+                            <field name="color" widget="color_picker"/>
+                            <field name="sequence"/>
+                            <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                        </group>
+                        <group string="Defaults">
+                            <field name="pricelist_id" options="{'no_create': True}"/>
+                            <field name="payment_term_id" options="{'no_create': True}"/>
+                            <field name="default_credit_limit" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                        </group>
+                    </group>
+                    <group string="Notes">
+                        <field name="description" nolabel="1" placeholder="Commercial rules, eligibility, or dealer notes..."/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="sm_customer_group_view_search" model="ir.ui.view">
+        <field name="name">sm.customer.group.search</field>
+        <field name="model">sm.customer.group</field>
+        <field name="arch" type="xml">
+            <search string="Customer Groups">
+                <field name="name"/>
+                <field name="code"/>
+                <field name="pricelist_id"/>
+                <filter name="inactive" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+</odoo>

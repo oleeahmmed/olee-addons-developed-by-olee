@@ -2,49 +2,117 @@
 <odoo>
     <!--
         No app of its own: everything lives inside Odoo's Sales app (sale.sale_menu_root).
-        Opening Sales from the home screen goes straight to the Sales Overview.
-        Odoo's own Sales menus are left untouched and all shown in the sidebar (Reporting,
-        Configuration, menus of other apps...). Visibility comes from Odoo's groups.
-        One exception: Odoo's "Orders ▸ Sales Teams" menu (the built-in teams report) opens
-        the modern Sales Teams page instead, so that entry shows the same team cards as
-        Modern CRM. The built-in action itself is untouched and still linked anywhere else.
+        Opening Sales from the home screen lands on Overview ▸ Sales Dashboard.
+        Per Modern Theme's navigation convention:
+          * Sidebar (1–5): Overview, Sales Operations, Delivery & Fulfillment, Sales Team,
+            and Customer Management.
+          * Top bar (6–7): Reporting / Reports (Analysis & Reports in Phase 4) and
+            Configuration (Odoo's remaining setup entries merge into it in sidebar.js).
+        Odoo's own root sub-menus stay parented under sale.sale_menu_root for upgrade
+        safety; visibility comes from Odoo's groups and _mt_menu_requirements().
     -->
 
-    <menuitem id="menu_sell" name="Sell" parent="sale.sale_menu_root" sequence="-90" groups="sales_team.group_sale_salesman"/>
-    <menuitem id="menu_overview" name="Overview" parent="menu_sell" action="action_overview" sequence="0"/>
-    <menuitem id="menu_quotations" name="Quotations" parent="menu_sell" action="action_quotations" sequence="1"/>
-    <menuitem id="menu_orders" name="Sales Orders" parent="menu_sell" action="action_orders" sequence="2"/>
-    <menuitem id="menu_to_invoice" name="To Invoice" parent="menu_sell" action="action_to_invoice" sequence="3"/>
-    <!-- Delivery / Sales Return: Odoo's built-in stock actions (Inventory installed) -->
-    <menuitem id="menu_deliveries" name="Deliveries" parent="menu_sell" action="stock.action_picking_tree_outgoing" sequence="5" groups="stock.group_stock_user"/>
-    <menuitem id="menu_sales_returns" name="Sales Returns" parent="menu_sell" action="action_sales_returns" sequence="6" groups="stock.group_stock_user"/>
+    <!-- 1. Overview (sidebar) -->
+    <menuitem id="menu_overview_group" name="Overview" parent="sale.sale_menu_root" sequence="-90"
+              groups="sales_team.group_sale_salesman"/>
+    <menuitem id="menu_overview" name="Sales Dashboard" parent="menu_overview_group"
+              action="action_overview" sequence="1"/>
+    <menuitem id="menu_activities" name="Sales Activities" parent="menu_overview_group"
+              action="action_activities" sequence="2"/>
+
+    <!-- 2. Sales Operations (sidebar) -->
+    <menuitem id="menu_operations" name="Sales Operations" parent="sale.sale_menu_root" sequence="-80"
+              groups="sales_team.group_sale_salesman"/>
+    <menuitem id="menu_quotations" name="Quotations" parent="menu_operations"
+              action="action_quotations" sequence="1"/>
+    <menuitem id="menu_orders" name="Sales Orders" parent="menu_operations"
+              action="action_orders" sequence="2"/>
     <!-- One customer directory for every app: customer_modern.action_customers -->
-    <menuitem id="menu_customers" name="Customers" parent="menu_sell" action="customer_modern.action_customers" sequence="7"/>
-
-    <menuitem id="menu_catalog" name="Catalog" parent="sale.sale_menu_root" sequence="-80" groups="sales_team.group_sale_salesman"/>
+    <menuitem id="menu_customers" name="Customers" parent="menu_operations"
+              action="customer_modern.action_customers" sequence="3"/>
     <!-- One product directory for every app: inventory_modern.action_product_directory -->
-    <menuitem id="menu_products" name="Products" parent="menu_catalog" action="inventory_modern.action_product_directory" sequence="1"/>
-    <!-- Odoo's own pricelists, shown only when Settings ▸ Pricelists is on (same group as Odoo) -->
-    <menuitem id="menu_pricelists" name="Pricelists" parent="menu_catalog" action="product.product_pricelist_action2"
-              sequence="2" groups="product.group_product_pricelist"/>
+    <menuitem id="menu_products" name="Products" parent="menu_operations"
+              action="inventory_modern.action_product_directory" sequence="4"/>
+    <!-- Odoo's own pricelists, shown only when Settings ▸ Pricelists is on -->
+    <menuitem id="menu_pricelists" name="Pricelists" parent="menu_operations"
+              action="product.product_pricelist_action2" sequence="5"
+              groups="product.group_product_pricelist"/>
+    <menuitem id="menu_to_invoice" name="To Invoice" parent="menu_operations"
+              action="action_to_invoice" sequence="6"/>
+    <!-- sequence 7: menu_invoices is synced below under menu_operations -->
 
-    <!-- Teams are managed by sales managers, as in Odoo (Configuration ▸ Sales Teams) -->
-    <menuitem id="menu_team" name="Team" parent="sale.sale_menu_root" sequence="-70" groups="-sales_team.group_sale_salesman,sales_team.group_sale_manager"/>
-    <menuitem id="menu_teams" name="Sales Teams" parent="menu_team" action="action_teams" sequence="1"/>
-    <menuitem id="menu_salespeople" name="Salespeople" parent="menu_team" action="action_salespeople" sequence="2"/>
+    <!-- 3. Delivery & Fulfillment (sidebar) -->
+    <menuitem id="menu_delivery" name="Delivery &amp; Fulfillment" parent="sale.sale_menu_root" sequence="-70"
+              groups="sales_team.group_sale_salesman,stock.group_stock_user"/>
+    <menuitem id="menu_deliveries" name="Delivery Orders" parent="menu_delivery"
+              action="action_deliveries" sequence="1" groups="stock.group_stock_user"/>
+    <menuitem id="menu_pending_deliveries" name="Pending Deliveries" parent="menu_delivery"
+              action="action_pending_deliveries" sequence="2" groups="stock.group_stock_user"/>
+    <menuitem id="menu_partial_deliveries" name="Partial Deliveries" parent="menu_delivery"
+              action="action_partial_deliveries" sequence="3" groups="sales_team.group_sale_salesman"/>
+    <menuitem id="menu_sales_returns" name="Returns" parent="menu_delivery"
+              action="action_returns" sequence="4" groups="stock.group_stock_user"/>
 
-    <!-- Odoo's own "Orders ▸ Sales Teams" menu now opens the modern page above -->
+    <!-- 4. Sales Team (sidebar; personal Targets/Commissions open to salespeople, team views to managers) -->
+    <menuitem id="menu_team" name="Sales Team" parent="sale.sale_menu_root" sequence="-60"
+              groups="-sales_team.group_sale_manager,sales_team.group_sale_salesman,account.group_account_readonly,account.group_account_invoice"/>
+    <menuitem id="menu_salespeople" name="Salespersons" parent="menu_team"
+              action="action_salespeople" sequence="1" groups="sales_team.group_sale_manager"/>
+    <menuitem id="menu_teams" name="Sales Teams" parent="menu_team"
+              action="action_teams" sequence="2" groups="sales_team.group_sale_manager"/>
+    <menuitem id="menu_sales_targets" name="Sales Targets" parent="menu_team"
+              action="action_sales_targets" sequence="3" groups="sales_team.group_sale_salesman"/>
+    <menuitem id="menu_team_activities" name="Sales Activities" parent="menu_team"
+              action="action_team_activities" sequence="4" groups="sales_team.group_sale_manager"/>
+    <menuitem id="menu_commissions" name="Commissions" parent="menu_team"
+              action="action_commissions" sequence="5"
+              groups="sales_team.group_sale_salesman,account.group_account_readonly,account.group_account_invoice"/>
+
+    <!-- 5. Customer Management (sidebar) -->
+    <menuitem id="menu_customer_mgmt" name="Customer Management" parent="sale.sale_menu_root" sequence="-50"
+              groups="sales_team.group_sale_salesman,stock.group_stock_user,account.group_account_readonly,account.group_account_invoice"/>
+    <menuitem id="menu_customer_followups" name="Customer Follow-ups" parent="menu_customer_mgmt"
+              action="action_customer_followups" sequence="1" groups="sales_team.group_sale_salesman"/>
+    <menuitem id="menu_customer_visits" name="Customer Visits" parent="menu_customer_mgmt"
+              action="action_customer_visits" sequence="2" groups="sales_team.group_sale_salesman"/>
+    <menuitem id="menu_customer_complaints" name="Customer Complaints" parent="menu_customer_mgmt"
+              action="action_customer_complaints" sequence="3"
+              groups="sales_team.group_sale_salesman,stock.group_stock_user"/>
+    <menuitem id="menu_customer_groups" name="Customer Groups" parent="menu_customer_mgmt"
+              action="action_customer_groups" sequence="4" groups="sales_team.group_sale_salesman"/>
+    <menuitem id="menu_customer_credit" name="Customer Credit Overview" parent="menu_customer_mgmt"
+              action="action_customer_credit" sequence="5"
+              groups="sales_team.group_sale_salesman,account.group_account_readonly,account.group_account_invoice"/>
+
+    <!-- 7. Configuration (top bar; Odoo's remaining Configuration items merge here in sidebar.js) -->
+    <menuitem id="menu_config" name="Configuration" parent="sale.sale_menu_root" sequence="90"
+              groups="sales_team.group_sale_manager"/>
+    <menuitem id="menu_config_settings" name="Sales Settings" parent="menu_config"
+              action="sale.action_sale_config_settings" sequence="1" groups="base.group_system"/>
+    <menuitem id="menu_config_teams" name="Sales Teams" parent="menu_config"
+              action="sales_modern.action_teams" sequence="2"/>
+    <menuitem id="menu_order_types" name="Sales Order Types" parent="menu_config"
+              action="action_order_types" sequence="3"/>
+    <menuitem id="menu_payment_terms" name="Payment Terms" parent="menu_config"
+              action="account.action_payment_term_form" sequence="4"/>
+    <!-- Shown only when CRM (crm.stage) is installed via _mt_menu_requirements() -->
+    <menuitem id="menu_sales_stages" name="Sales Stages" parent="menu_config"
+              action="action_sales_stages" sequence="5"/>
+    <menuitem id="menu_approval_rules" name="Approval Rules" parent="menu_config"
+              action="action_approval_rules" sequence="6"/>
+    <menuitem id="menu_commission_plans" name="Commission Plans" parent="menu_config"
+              action="action_commission_plans" sequence="7"/>
+
+    <!-- Odoo's own "Orders ▸ Sales Teams" menu opens the modern Sales Teams page -->
     <record id="sale.report_sales_team" model="ir.ui.menu">
         <field name="action" ref="sales_modern.action_teams"/>
     </record>
 
-    <!-- Odoo's own "Orders ▸ Customers" menu opens the same Modern Contacts page -->
+    <!-- Odoo's own "Orders ▸ Customers" menu opens the shared Modern Contacts page -->
     <record id="sale.res_partner_menu" model="ir.ui.menu">
         <field name="action" ref="customer_modern.action_customers"/>
     </record>
 
-    <!-- Invoices: only when Invoicing (account) app is installed, using Odoo's built-in action. -->
+    <!-- Invoices: synced into Sales Operations (sequence 7) using Odoo's built-in action -->
     <function model="ir.ui.menu" name="_sales_modern_sync_invoice_menu"/>
-
-    <!-- No own "Setup" group: Odoo's full Configuration menu is shown in the sidebar. -->
 </odoo>

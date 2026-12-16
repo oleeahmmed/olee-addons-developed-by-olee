@@ -1,0 +1,311 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Commission Plans -->
+    <record id="sm_commission_plan_view_list" model="ir.ui.view">
+        <field name="name">sm.commission.plan.list</field>
+        <field name="model">sm.commission.plan</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="code" optional="show"/>
+                <field name="basis" optional="show"/>
+                <field name="rate_type" optional="show"/>
+                <field name="flat_rate" string="Flat %" invisible="rate_type != 'flat'" optional="show"/>
+                <field name="min_achievement_pct" string="Min Target %" optional="hide"/>
+                <field name="commission_count" string="Statements" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="active" widget="boolean_toggle" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="sm_commission_plan_view_form" model="ir.ui.view">
+        <field name="name">sm.commission.plan.form</field>
+        <field name="model">sm.commission.plan</field>
+        <field name="arch" type="xml">
+            <form string="Commission Plan">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_commissions" type="object" class="oe_stat_button" icon="fa-percent">
+                            <field name="commission_count" widget="statinfo" string="Statements"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1>
+                            <field name="name" placeholder="e.g. Standard Invoiced 2%, Dealer Tiered Plan"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Calculation">
+                            <field name="active" invisible="1"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="code" placeholder="e.g. STD-2"/>
+                            <field name="basis"/>
+                            <field name="rate_type"/>
+                            <field name="flat_rate" invisible="rate_type != 'flat'" required="rate_type == 'flat'"/>
+                            <field name="tier_mode" invisible="rate_type != 'tiered_amount'"/>
+                            <field name="min_achievement_pct"/>
+                        </group>
+                        <group string="Assignment &amp; Scope">
+                            <field name="sequence"/>
+                            <field name="team_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            <field name="user_ids" widget="many2many_avatar_user" options="{'no_create': True}"/>
+                            <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page name="tiers" string="Rate Tiers" invisible="rate_type == 'flat'">
+                            <field name="tier_ids">
+                                <list editable="bottom">
+                                    <field name="threshold"
+                                           string="From (Amount in company currency, or Target %)"/>
+                                    <field name="rate" string="Rate (%)"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="notes" string="Notes">
+                            <field name="description" placeholder="Commission policy, payout schedule, eligibility..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="sm_commission_plan_view_search" model="ir.ui.view">
+        <field name="name">sm.commission.plan.search</field>
+        <field name="model">sm.commission.plan</field>
+        <field name="arch" type="xml">
+            <search string="Commission Plans">
+                <field name="name"/>
+                <field name="code"/>
+                <field name="basis"/>
+                <filter name="inactive" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_basis" string="Basis" context="{'group_by': 'basis'}"/>
+                    <filter name="group_rate_type" string="Rate Type" context="{'group_by': 'rate_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Sales Commission Statements -->
+    <record id="sm_commission_view_list" model="ir.ui.view">
+        <field name="name">sm.commission.list</field>
+        <field name="model">sm.commission</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state == 'cancel'"
+                  decoration-success="state == 'paid'"
+                  decoration-info="state == 'approved'">
+                <field name="name"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="team_id" optional="show"/>
+                <field name="plan_id" optional="show"/>
+                <field name="basis" optional="hide"/>
+                <field name="date_from" optional="show"/>
+                <field name="date_to" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="base_amount" widget="monetary" options="{'currency_field': 'currency_id'}" sum="Sales Base"/>
+                <field name="achievement_pct" string="Target %" optional="show" invisible="target_amount &lt;= 0"/>
+                <field name="target_amount" column_invisible="1"/>
+                <field name="effective_rate" string="Rate %" optional="show"/>
+                <field name="adjustment_amount" widget="monetary" options="{'currency_field': 'currency_id'}" optional="hide"/>
+                <field name="commission_amount" widget="monetary" options="{'currency_field': 'currency_id'}" sum="Total Payable"/>
+                <field name="paid_date" optional="hide"/>
+                <field name="payment_ref" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="state" widget="badge"
+                       decoration-warning="state == 'draft'"
+                       decoration-info="state == 'approved'"
+                       decoration-success="state == 'paid'"
+                       decoration-muted="state == 'cancel'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="sm_commission_view_pivot" model="ir.ui.view">
+        <field name="name">sm.commission.pivot</field>
+        <field name="model">sm.commission</field>
+        <field name="arch" type="xml">
+            <pivot string="Commissions">
+                <field name="user_id" type="row"/>
+                <field name="date_from" interval="month" type="col"/>
+                <field name="base_amount" type="measure"/>
+                <field name="commission_amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="sm_commission_view_graph" model="ir.ui.view">
+        <field name="name">sm.commission.graph</field>
+        <field name="model">sm.commission</field>
+        <field name="arch" type="xml">
+            <graph string="Commissions" type="bar">
+                <field name="user_id"/>
+                <field name="commission_amount" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="sm_commission_view_form" model="ir.ui.view">
+        <field name="name">sm.commission.form</field>
+        <field name="model">sm.commission</field>
+        <field name="arch" type="xml">
+            <form string="Sales Commission">
+                <header>
+                    <button name="action_recalculate" type="object" string="Recalculate"
+                            invisible="state != 'draft'" groups="sales_team.group_sale_manager"/>
+                    <button name="action_approve" type="object" string="Approve"
+                            class="btn-primary" invisible="state != 'draft'"
+                            groups="sales_team.group_sale_manager"/>
+                    <button name="action_mark_paid" type="object" string="Mark as Paid"
+                            class="btn-success" invisible="state != 'approved'"
+                            groups="sales_team.group_sale_manager,account.group_account_invoice,account.group_account_manager"/>
+                    <button name="action_reset_draft" type="object" string="Reset to Draft"
+                            invisible="state not in ('approved', 'cancel')"
+                            groups="sales_team.group_sale_manager"/>
+                    <button name="action_cancel" type="object" string="Cancel"
+                            invisible="state in ('paid', 'cancel')"
+                            groups="sales_team.group_sale_manager"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,approved,paid"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_orders" type="object" class="oe_stat_button"
+                                icon="fa-shopping-cart" invisible="basis != 'confirmed'">
+                            <span class="o_stat_text">Sales Orders</span>
+                        </button>
+                        <button name="action_view_invoices" type="object" class="oe_stat_button"
+                                icon="fa-file-text-o" invisible="basis == 'confirmed'"
+                                groups="account.group_account_readonly,account.group_account_invoice">
+                            <span class="o_stat_text">Invoices</span>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Statement">
+                            <field name="currency_id" invisible="1"/>
+                            <field name="sm_is_manager" invisible="1"/>
+                            <field name="user_id" widget="many2one_avatar_user"
+                                   readonly="state != 'draft' or not sm_is_manager"/>
+                            <field name="team_id" readonly="state != 'draft' or not sm_is_manager"
+                                   options="{'no_create': True}"/>
+                            <field name="plan_id" readonly="state != 'draft' or not sm_is_manager"
+                                   options="{'no_create': True}"/>
+                            <field name="basis"/>
+                            <field name="date_from" readonly="state != 'draft' or not sm_is_manager"/>
+                            <field name="date_to" readonly="state != 'draft' or not sm_is_manager"/>
+                            <field name="target_id" groups="sales_team.group_sale_salesman"
+                                   readonly="state != 'draft' or not sm_is_manager"
+                                   options="{'no_create': True}"/>
+                            <field name="company_id" groups="base.group_multi_company"
+                                   readonly="state != 'draft' or not sm_is_manager"
+                                   options="{'no_create': True}"/>
+                        </group>
+                        <group string="Calculation Snapshot">
+                            <field name="base_amount" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                            <field name="target_amount" widget="monetary" options="{'currency_field': 'currency_id'}"
+                                   invisible="target_amount &lt;= 0"/>
+                            <field name="achievement_pct" invisible="target_amount &lt;= 0"/>
+                            <field name="effective_rate"/>
+                            <field name="calculated_amount" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                            <field name="adjustment_amount" widget="monetary" options="{'currency_field': 'currency_id'}"
+                                   readonly="state != 'draft' or not sm_is_manager"/>
+                            <field name="adjustment_reason"
+                                   invisible="adjustment_amount == 0"
+                                   readonly="state != 'draft' or not sm_is_manager"
+                                   placeholder="Reason for bonus or deduction..."/>
+                            <field name="commission_amount" widget="monetary" options="{'currency_field': 'currency_id'}"
+                                   class="fw-bold"/>
+                            <field name="last_computed_date" invisible="not last_computed_date"/>
+                        </group>
+                    </group>
+                    <group string="Approval &amp; Payout" invisible="state == 'draft' and not payment_ref">
+                        <group>
+                            <field name="approved_by" invisible="not approved_by"/>
+                            <field name="approved_date" invisible="not approved_date"/>
+                        </group>
+                        <group>
+                            <field name="paid_date" invisible="not paid_date"/>
+                            <field name="payment_ref" readonly="state in ('paid', 'cancel')"
+                                   placeholder="Bank transfer / payroll / voucher ref..."/>
+                        </group>
+                    </group>
+                    <group string="Notes">
+                        <field name="notes" nolabel="1" placeholder="Internal notes..."/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="sm_commission_view_search" model="ir.ui.view">
+        <field name="name">sm.commission.search</field>
+        <field name="model">sm.commission</field>
+        <field name="arch" type="xml">
+            <search string="Sales Commissions">
+                <field name="name"/>
+                <field name="user_id"/>
+                <field name="team_id"/>
+                <field name="plan_id"/>
+                <field name="payment_ref"/>
+                <filter name="my_commissions" string="My Commissions" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="approved" string="Approved" domain="[('state', '=', 'approved')]"/>
+                <filter name="paid" string="Paid" domain="[('state', '=', 'paid')]"/>
+                <filter name="cancel" string="Cancelled" domain="[('state', '=', 'cancel')]"/>
+                <group>
+                    <filter name="group_user" string="Salesperson" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_team" string="Sales Team" context="{'group_by': 'team_id'}"/>
+                    <filter name="group_plan" string="Plan" context="{'group_by': 'plan_id'}"/>
+                    <filter name="group_basis" string="Basis" context="{'group_by': 'basis'}"/>
+                    <filter name="group_month" string="Start Month" context="{'group_by': 'date_from:month'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Generate Commissions Wizard -->
+    <record id="sm_commission_generate_view_form" model="ir.ui.view">
+        <field name="name">sm.commission.generate.form</field>
+        <field name="model">sm.commission.generate</field>
+        <field name="arch" type="xml">
+            <form string="Generate Commissions">
+                <field name="company_id" invisible="1"/>
+                <group>
+                    <group>
+                        <field name="plan_id" options="{'no_create': True}"/>
+                        <field name="skip_existing"/>
+                    </group>
+                    <group>
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                        <field name="user_ids" widget="many2many_avatar_user" options="{'no_create': True}"
+                               placeholder="Leave empty for all eligible salespersons"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_generate" type="object" string="Generate" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_sm_commission_generate" model="ir.actions.act_window">
+        <field name="name">Generate Commissions</field>
+        <field name="res_model">sm.commission.generate</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

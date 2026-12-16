@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="sm_approval_rule_view_list" model="ir.ui.view">
+        <field name="name">sm.approval.rule.list</field>
+        <field name="model">sm.approval.rule</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="min_amount" widget="monetary" options="{'currency_field': 'currency_id'}"
+                       invisible="min_amount &lt;= 0" optional="show"/>
+                <field name="check_discount" column_invisible="1"/>
+                <field name="max_discount_pct" string="Max Discount %" optional="show" invisible="not check_discount"/>
+                <field name="on_credit_exceeded" string="Credit Limit" optional="show"/>
+                <field name="always_require" string="Always" optional="hide"/>
+                <field name="approver_group_id" optional="show"/>
+                <field name="approver_user_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="request_count" string="Requests" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="active" widget="boolean_toggle" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="sm_approval_rule_view_form" model="ir.ui.view">
+        <field name="name">sm.approval.rule.form</field>
+        <field name="model">sm.approval.rule</field>
+        <field name="arch" type="xml">
+            <form string="Sales Approval Rule">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_requests" type="object" class="oe_stat_button" icon="fa-history">
+                            <field name="request_count" widget="statinfo" string="Requests"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1>
+                            <field name="name" placeholder="e.g. High-Value Orders (Manager), Discount &gt; 10%"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Triggers (any enabled condition fires the rule)">
+                            <field name="active" invisible="1"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="min_amount" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                            <field name="check_discount"/>
+                            <field name="max_discount_pct" invisible="not check_discount"/>
+                            <field name="on_credit_exceeded"/>
+                            <field name="always_require"/>
+                        </group>
+                        <group string="Approver &amp; Level">
+                            <field name="sequence"/>
+                            <field name="approver_group_id" options="{'no_create': True}"/>
+                            <field name="approver_user_id" widget="many2one_avatar_user" options="{'no_create': True}"/>
+                            <field name="notify_approvers"/>
+                            <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                        </group>
+                    </group>
+                    <group string="Scope (leave empty to apply to all orders)">
+                        <group>
+                            <field name="order_type_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            <field name="customer_group_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="team_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                        </group>
+                    </group>
+                    <group string="Notes">
+                        <field name="description" nolabel="1" placeholder="Policy explanation for managers and salespeople..."/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="sm_approval_rule_view_search" model="ir.ui.view">
+        <field name="name">sm.approval.rule.search</field>
+        <field name="model">sm.approval.rule</field>
+        <field name="arch" type="xml">
+            <search string="Approval Rules">
+                <field name="name"/>
+                <field name="approver_group_id"/>
+                <field name="approver_user_id"/>
+                <field name="order_type_ids"/>
+                <field name="customer_group_ids"/>
+                <filter name="credit_rules" string="Credit Limit" domain="[('on_credit_exceeded', '=', True)]"/>
+                <filter name="discount_rules" string="Discount" domain="[('check_discount', '=', True)]"/>
+                <separator/>
+                <filter name="inactive" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- Approval request audit list / form (opened from an Approval Rule or inline on sale.order) -->
+    <record id="sm_approval_request_view_list" model="ir.ui.view">
+        <field name="name">sm.approval.request.list</field>
+        <field name="model">sm.approval.request</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0" decoration-muted="state == 'cancelled'">
+                <field name="order_id"/>
+                <field name="partner_id" optional="show"/>
+                <field name="order_user_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="amount_total" widget="monetary" options="{'currency_field': 'currency_id'}" optional="show"/>
+                <field name="rule_id"/>
+                <field name="reason" optional="show"/>
+                <field name="approver_group_id" optional="show"/>
+                <field name="approver_user_id" optional="show"/>
+                <field name="decided_by" optional="show"/>
+                <field name="decided_date" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-warning="state == 'pending'"
+                       decoration-success="state == 'approved'"
+                       decoration-danger="state == 'rejected'"
+                       decoration-muted="state == 'cancelled'"/>
+                <button name="action_open_order" type="object" string="Open Order" icon="fa-external-link"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="sm_approval_request_view_form" model="ir.ui.view">
+        <field name="name">sm.approval.request.form</field>
+        <field name="model">sm.approval.request</field>
+        <field name="arch" type="xml">
+            <form string="Approval Request" create="0" edit="0" delete="0">
+                <header>
+                    <button name="action_open_order" type="object" string="Open Sales Order" class="btn-primary"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="order_id"/>
+                            <field name="partner_id"/>
+                            <field name="order_user_id"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="amount_total" widget="monetary"/>
+                        </group>
+                        <group>
+                            <field name="rule_id"/>
+                            <field name="sequence"/>
+                            <field name="reason"/>
+                            <field name="approver_group_id"/>
+                            <field name="approver_user_id"/>
+                            <field name="decided_by"/>
+                            <field name="decided_date"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+</odoo>

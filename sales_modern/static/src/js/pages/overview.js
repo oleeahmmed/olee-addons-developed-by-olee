@@ -78,31 +78,47 @@ export class SalesOverview extends Component {
         try {
             const data = await this.orm.call("sm.overview", "get_data", [this.state.days]);
 
-            const maxMonth = Math.max(1, ...data.months.map((month) => Number(month.amount) || 0));
+            const cashflow = data.cashflow || [];
+            const maxMonth = Math.max(
+                1,
+                ...data.months.map((m) => Number(m.amount) || 0),
+                ...cashflow.map((m) => Math.max(Number(m.sold) || 0, Number(m.collected) || 0))
+            );
             data.months = data.months.map((month, index, months) => {
                 const date = DateTime.fromISO(month.date);
                 const amount = Number(month.amount) || 0;
+                const cf = cashflow[index] || {};
+                const invoiced = Number(cf.invoiced) || 0;
+                const collected = Number(cf.collected) || 0;
                 return {
                     ...month,
                     amount,
+                    invoiced,
+                    collected,
                     label: date.toFormat("LLL"),
                     year: date.toFormat("yyyy"),
                     height: amount > 0 ? Math.max(5, Math.round((amount * 100) / maxMonth)) : 0,
+                    collectedHeight: collected > 0 ? Math.max(5, Math.round((collected * 100) / maxMonth)) : 0,
                     current: index === months.length - 1,
                 };
             });
-            data.hasRevenue = data.months.some((month) => month.amount > 0);
+            data.hasRevenue = data.months.some((m) => m.amount > 0 || m.collected > 0);
 
             const prepareRanks = (rows) => {
-                const max = Math.max(1, ...rows.map((row) => Number(row.amount) || 0));
-                return rows.map((row) => ({
+                const list = rows || [];
+                const max = Math.max(1, ...list.map((row) => Math.abs(Number(row.amount) || 0)));
+                return list.map((row) => ({
                     ...row,
-                    width: Math.max(0, Math.round(((Number(row.amount) || 0) * 100) / max)),
+                    width: Math.max(0, Math.round((Math.abs(Number(row.amount) || 0) * 100) / max)),
                 }));
             };
             data.products = prepareRanks(data.products);
             data.customers = prepareRanks(data.customers);
             data.teams = prepareRanks(data.teams);
+            data.salespersons = prepareRanks(data.salespersons);
+            data.receivables = prepareRanks(data.receivables);
+            data.loss_orders = data.loss_orders || [];
+            data.flags = data.flags || {};
 
             this.state.data = data;
             this.state.error = false;
@@ -199,6 +215,19 @@ export class SalesOverview extends Component {
 
     open(xmlid) {
         return this.action.doAction(xmlid);
+    }
+
+    openReport(reportXmlid, fallbackXmlid) {
+        const target = this.state.data?.flags?.has_reports ? reportXmlid : fallbackXmlid;
+        return this.action.doAction(target);
+    }
+
+    openDeliveries() {
+        return this.open(
+            this.state.data?.flags?.can_see_stock
+                ? "sales_modern.action_pending_deliveries"
+                : "sales_modern.action_partial_deliveries"
+        );
     }
 
     openRecord(id) {

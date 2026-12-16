@@ -13,9 +13,13 @@ $srm-line: var(--mt-border, #e4e4e7);
     color: var(--mt-foreground);
 
     &[data-kind="order"] { --srm-tone: var(--mt-info, #2563eb); }
+    &[data-kind="performance"] { --srm-tone: #0891b2; }
     &[data-kind="delivery"] { --srm-tone: var(--mt-success, #16a34a); }
     &[data-kind="return"] { --srm-tone: var(--mt-warning, #d97706); }
     &[data-kind="invoice"] { --srm-tone: #7c3aed; }
+    &[data-kind="profitability"] { --srm-tone: #059669; }
+    &[data-kind="outstanding"] { --srm-tone: var(--mt-destructive, #dc2626); }
+    &[data-kind="forecast"] { --srm-tone: #4f46e5; }
 
     .srm-scroll {
         height: 100%;
@@ -94,9 +98,13 @@ $srm-line: var(--mt-border, #e4e4e7);
         cursor: pointer;
         transition: border-color 0.15s, box-shadow 0.15s;
 
+        &[data-kind="performance"] { --k: #0891b2; }
         &[data-kind="delivery"] { --k: var(--mt-success, #16a34a); }
         &[data-kind="return"] { --k: var(--mt-warning, #d97706); }
         &[data-kind="invoice"] { --k: #7c3aed; }
+        &[data-kind="profitability"] { --k: #059669; }
+        &[data-kind="outstanding"] { --k: var(--mt-destructive, #dc2626); }
+        &[data-kind="forecast"] { --k: #4f46e5; }
 
         &:hover { border-color: color-mix(in srgb, var(--k) 40%, $srm-line); }
         &.is-active {

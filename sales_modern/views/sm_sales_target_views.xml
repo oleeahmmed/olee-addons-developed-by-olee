@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="sm_sales_target_view_list" model="ir.ui.view">
+        <field name="name">sm.sales.target.list</field>
+        <field name="model">sm.sales.target</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state == 'closed'"
+                  decoration-danger="state == 'active' and progress_status == 'behind'"
+                  decoration-warning="state == 'active' and progress_status == 'at_risk'"
+                  decoration-success="progress_status == 'achieved'">
+                <field name="name"/>
+                <field name="target_scope" optional="show"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="team_id" optional="show"/>
+                <field name="period_type" optional="hide"/>
+                <field name="date_from" optional="show"/>
+                <field name="date_to" optional="show"/>
+                <field name="metric" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="target_amount" widget="monetary" options="{'currency_field': 'currency_id'}" sum="Total Target"/>
+                <field name="achieved_amount" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                <field name="remaining_amount" widget="monetary" options="{'currency_field': 'currency_id'}" optional="hide"/>
+                <field name="achievement_pct" string="Progress %" widget="progressbar"/>
+                <field name="progress_status" widget="badge"
+                       decoration-success="progress_status in ('achieved', 'on_track')"
+                       decoration-warning="progress_status == 'at_risk'"
+                       decoration-danger="progress_status == 'behind'"
+                       decoration-info="progress_status == 'upcoming'"/>
+                <field name="state" widget="badge" optional="show"
+                       decoration-info="state == 'active'"
+                       decoration-muted="state in ('draft', 'closed')"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="sm_sales_target_view_kanban" model="ir.ui.view">
+        <field name="name">sm.sales.target.kanban</field>
+        <field name="model">sm.sales.target</field>
+        <field name="arch" type="xml">
+            <kanban quick_create="false">
+                <field name="currency_id"/>
+                <field name="user_id"/>
+                <field name="target_scope"/>
+                <field name="progress_status"/>
+                <field name="state"/>
+                <templates>
+                    <t t-name="card">
+                        <main>
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <field name="name" class="fw-bold"/>
+                                <field name="progress_status" widget="badge"
+                                       decoration-success="progress_status in ('achieved', 'on_track')"
+                                       decoration-warning="progress_status == 'at_risk'"
+                                       decoration-danger="progress_status == 'behind'"
+                                       decoration-info="progress_status == 'upcoming'"/>
+                            </div>
+                            <div class="small text-muted">
+                                <field name="metric"/> · <field name="date_from"/> – <field name="date_to"/>
+                            </div>
+                            <div class="mt-2">
+                                <div class="d-flex justify-content-between small mb-1">
+                                    <strong><field name="achieved_amount" widget="monetary"/></strong>
+                                    <span class="text-muted">of <field name="target_amount" widget="monetary"/></span>
+                                </div>
+                                <field name="achievement_pct" widget="progressbar"/>
+                            </div>
+                            <footer class="pt-2">
+                                <field name="team_id" class="small text-muted"/>
+                                <field name="user_id" widget="many2one_avatar_user" class="ms-auto"
+                                       t-if="record.user_id.raw_value"/>
+                            </footer>
+                        </main>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="sm_sales_target_view_pivot" model="ir.ui.view">
+        <field name="name">sm.sales.target.pivot</field>
+        <field name="model">sm.sales.target</field>
+        <field name="arch" type="xml">
+            <pivot string="Sales Targets">
+                <field name="team_id" type="row"/>
+                <field name="user_id" type="row"/>
+                <field name="date_from" interval="month" type="col"/>
+                <field name="target_amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="sm_sales_target_view_graph" model="ir.ui.view">
+        <field name="name">sm.sales.target.graph</field>
+        <field name="model">sm.sales.target</field>
+        <field name="arch" type="xml">
+            <graph string="Sales Targets" type="bar">
+                <field name="user_id"/>
+                <field name="target_amount" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="sm_sales_target_view_form" model="ir.ui.view">
+        <field name="name">sm.sales.target.form</field>
+        <field name="model">sm.sales.target</field>
+        <field name="arch" type="xml">
+            <form string="Sales Target">
+                <header>
+                    <button name="action_activate" type="object" string="Activate"
+                            class="btn-primary" invisible="state == 'active'"
+                            groups="sales_team.group_sale_manager"/>
+                    <button name="action_close" type="object" string="Close"
+                            invisible="state != 'active'"
+                            groups="sales_team.group_sale_manager"/>
+                    <button name="action_draft" type="object" string="Set to Draft"
+                            invisible="state == 'draft'"
+                            groups="sales_team.group_sale_manager"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,active,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_orders" type="object" class="oe_stat_button"
+                                icon="fa-shopping-cart" invisible="metric != 'confirmed'">
+                            <span class="o_stat_text">Sales Orders</span>
+                        </button>
+                        <button name="action_view_invoices" type="object" class="oe_stat_button"
+                                icon="fa-file-text-o" invisible="metric == 'confirmed'"
+                                groups="account.group_account_readonly,account.group_account_invoice">
+                            <span class="o_stat_text">Invoices</span>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1>
+                            <field name="name" placeholder="Auto-filled from salesperson/team and period"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Target">
+                            <field name="active" invisible="1"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="target_scope" widget="radio" options="{'horizontal': true}"
+                                   readonly="state == 'closed'"/>
+                            <field name="user_id" widget="many2one_avatar_user"
+                                   invisible="target_scope != 'user'"
+                                   required="target_scope == 'user'"
+                                   readonly="state == 'closed'"/>
+                            <field name="team_id" required="target_scope == 'team'"
+                                   readonly="state == 'closed'" options="{'no_create': True}"/>
+                            <field name="metric" readonly="state == 'closed'"/>
+                            <field name="period_type" readonly="state == 'closed'"/>
+                            <field name="date_from" readonly="state == 'closed'"/>
+                            <field name="date_to" readonly="state == 'closed'"/>
+                            <field name="company_id" groups="base.group_multi_company"
+                                   readonly="state == 'closed'" options="{'no_create': True}"/>
+                        </group>
+                        <group string="Achievement (Live)">
+                            <field name="target_amount" widget="monetary" options="{'currency_field': 'currency_id'}"
+                                   readonly="state == 'closed'"/>
+                            <field name="achieved_amount" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                            <field name="remaining_amount" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                            <field name="variance_amount" widget="monetary" options="{'currency_field': 'currency_id'}"
+                                   decoration-success="variance_amount &gt;= 0"
+                                   decoration-danger="variance_amount &lt; 0"/>
+                            <field name="achievement_pct" widget="progressbar"/>
+                            <field name="progress_status" widget="badge"
+                                   decoration-success="progress_status in ('achieved', 'on_track')"
+                                   decoration-warning="progress_status == 'at_risk'"
+                                   decoration-danger="progress_status == 'behind'"
+                                   decoration-info="progress_status == 'upcoming'"/>
+                        </group>
+                    </group>
+                    <group string="Notes">
+                        <field name="notes" nolabel="1" placeholder="Quota notes, territory assumptions, or seasonal targets..."/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="sm_sales_target_view_search" model="ir.ui.view">
+        <field name="name">sm.sales.target.search</field>
+        <field name="model">sm.sales.target</field>
+        <field name="arch" type="xml">
+            <search string="Sales Targets">
+                <field name="name"/>
+                <field name="user_id"/>
+                <field name="team_id"/>
+                <filter name="my_targets" string="My Targets" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="scope_user" string="Salesperson Targets" domain="[('target_scope', '=', 'user')]"/>
+                <filter name="scope_team" string="Team Targets" domain="[('target_scope', '=', 'team')]"/>
+                <separator/>
+                <filter name="state_active" string="Active" domain="[('state', '=', 'active')]"/>
+                <filter name="state_draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="state_closed" string="Closed" domain="[('state', '=', 'closed')]"/>
+                <separator/>
+                <filter name="inactive" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_user" string="Salesperson" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_team" string="Sales Team" context="{'group_by': 'team_id'}"/>
+                    <filter name="group_scope" string="Target For" context="{'group_by': 'target_scope'}"/>
+                    <filter name="group_metric" string="Measure By" context="{'group_by': 'metric'}"/>
+                    <filter name="group_period" string="Period Type" context="{'group_by': 'period_type'}"/>
+                    <filter name="group_month" string="Start Month" context="{'group_by': 'date_from:month'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+</odoo>

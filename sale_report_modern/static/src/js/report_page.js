@@ -10,7 +10,8 @@ import { MtDateInput } from "@modern_theme/js/app_kit/date_input";
 
 const { DateTime } = luxon;
 const DAY = "yyyy-MM-dd";
-const NUMERIC = new Set(["money", "qty", "count", "percent", "share"]);
+const NUMERIC = new Set(["money", "qty", "count", "percent", "rate", "share"]);
+const ORDER_STATE_KINDS = new Set(["order", "delivery", "return", "profitability"]);
 const PAGE_SIZE = 200;
 const STORAGE_KEY = "sale_report_modern.last";
 
@@ -18,11 +19,18 @@ const STORAGE_KEY = "sale_report_modern.last";
 function presets() {
     const today = DateTime.now().startOf("day");
     const quarterStart = today.startOf("quarter");
+    const nextMonth = today.plus({ months: 1 });
     return [
         { key: "today", label: _t("Today"), from: today, to: today },
         { key: "yesterday", label: _t("Yesterday"), from: today.minus({ days: 1 }), to: today.minus({ days: 1 }) },
         { key: "week", label: _t("This week"), from: today.startOf("week"), to: today },
         { key: "month", label: _t("This month"), from: today.startOf("month"), to: today },
+        {
+            key: "next_month",
+            label: _t("Next month"),
+            from: nextMonth.startOf("month"),
+            to: nextMonth.endOf("month").startOf("day"),
+        },
         {
             key: "last_month",
             label: _t("Last month"),
@@ -37,6 +45,7 @@ function presets() {
             from: today.minus({ years: 1 }).startOf("year"),
             to: today.minus({ years: 1 }).endOf("year").startOf("day"),
         },
+        { key: "all", label: _t("All dates"), from: false, to: false },
     ];
 }
 
@@ -76,11 +85,16 @@ export class SalesReportPage extends Component {
         const context = this.props.action?.context || {};
         const saved = this.loadSaved();
         this.presets = presets();
+        const initialFilters = { ...emptyFilters(), ...(saved.filters || {}) };
+        if (context.report_group) {
+            initialFilters.group_by = context.report_group;
+        }
+        const initialPreset = context.report_preset || saved.preset || "month";
         this.state = useState({
             kind: context.report_kind || saved.kind || "order",
-            mode: saved.mode || "details",
-            filters: { ...emptyFilters(), ...(saved.filters || {}) },
-            preset: saved.preset || "month",
+            mode: context.report_mode || saved.mode || "details",
+            filters: initialFilters,
+            preset: initialPreset,
             moreFilters: false,
             options: null,
             report: null,
@@ -90,11 +104,15 @@ export class SalesReportPage extends Component {
             sort: null,
             limit: PAGE_SIZE,
         });
-        if (saved.preset && saved.preset !== "custom") {
-            this.applyPreset(saved.preset); // "This month" is this month again today
+        if (initialPreset && initialPreset !== "custom") {
+            this.applyPreset(initialPreset); // "This month" is this month again today
         }
         onWillStart(async () => {
             this.state.options = await this.orm.call("sale.report.modern", "get_options", []);
+            const allowed = new Set((this.state.options?.kinds || []).map((k) => k.key));
+            if (allowed.size && !allowed.has(this.state.kind)) {
+                this.state.kind = "order";
+            }
         });
     }
 
@@ -130,10 +148,20 @@ export class SalesReportPage extends Component {
     get dateLabel() {
         return {
             order: _t("Order date from"),
+            performance: _t("Order date from"),
+            profitability: _t("Order date from"),
             delivery: _t("Delivery date from"),
             return: _t("Return date from"),
             invoice: _t("Invoice date from"),
-        }[this.state.kind];
+            outstanding: _t("Invoice date from"),
+            forecast: _t("Expected date from"),
+        }[this.state.kind] || _t("Date from");
+    }
+    get showOrderState() {
+        return ORDER_STATE_KINDS.has(this.state.kind);
+    }
+    get showInvoiceState() {
+        return this.state.kind === "invoice";
     }
     get modeLabel() {
         return this.state.mode === "summary" ? _t("Summary") : _t("Details");
@@ -173,8 +201,8 @@ export class SalesReportPage extends Component {
     applyPreset(key) {
         const preset = this.presets.find((p) => p.key === key);
         if (preset) {
-            this.state.filters.date_from = preset.from.toFormat(DAY);
-            this.state.filters.date_to = preset.to.toFormat(DAY);
+            this.state.filters.date_from = preset.from ? preset.from.toFormat(DAY) : false;
+            this.state.filters.date_to = preset.to ? preset.to.toFormat(DAY) : false;
             this.state.preset = key;
         }
     }
@@ -293,6 +321,16 @@ export class SalesReportPage extends Component {
                 totals[col.key] = rows.reduce((sum, row) => sum + (row[col.key] || 0), 0);
             }
         }
+        if (report.kind === "profitability") {
+            totals.margin_pct = totals.untaxed ? (totals.margin / totals.untaxed) * 100 : 0;
+        } else if (report.kind === "performance") {
+            totals.collection_pct = totals.invoiced_amt > 0.005 ? (totals.collected / totals.invoiced_amt) * 100 : 0;
+            if ("target" in totals) {
+                totals.target_pct = totals.target > 0 ? (Math.max(totals.sold || 0, 0) / totals.target) * 100 : 0;
+            }
+        } else if (report.kind === "forecast") {
+            totals.probability = totals.expected ? (totals.weighted / totals.expected) * 100 : 0;
+        }
         return totals;
     }
     /** Up to four headline figures of the report, above the table. */
@@ -301,7 +339,17 @@ export class SalesReportPage extends Component {
         if (!report) {
             return [];
         }
-        const order = ["total", "value", "untaxed", "paid", "due", "orders", "pickings", "invoices", "qty", "delivered"];
+        const byKind = {
+            order: ["total", "untaxed", "orders", "qty"],
+            performance: ["sold", "invoiced_amt", "collected", "target"],
+            profitability: ["untaxed", "cost", "margin", "margin_pct"],
+            delivery: ["value", "qty", "pickings", "orders"],
+            return: ["value", "qty", "pickings", "orders"],
+            invoice: ["total", "paid", "due", "invoices"],
+            outstanding: ["due", "total", "paid", "invoices"],
+            forecast: ["weighted", "expected", "probability", "items"],
+        };
+        const order = byKind[report.kind] || ["total", "value", "untaxed", "orders", "qty"];
         const byKey = Object.fromEntries(this.columns.map((c) => [c.key, c]));
         const kpis = [];
         for (const key of order) {
@@ -362,7 +410,7 @@ export class SalesReportPage extends Component {
         if (type === "count") {
             return formatFloat(value, { digits: [69, 0] });
         }
-        if (type === "share") {
+        if (type === "share" || type === "rate") {
             return `${formatFloat(value, { digits: [69, 1] })}%`;
         }
         if (type === "percent") {

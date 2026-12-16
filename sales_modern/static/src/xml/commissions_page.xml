@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!--
+        Commissions summary page: extends modern_theme.SaleListPage with manager-only
+        "Plans" and "Generate" buttons beside the title (visible when canCreate is true).
+    -->
+    <t t-name="sales_modern.CommissionsPage" t-inherit="modern_theme.SaleListPage" t-inherit-mode="primary">
+        <xpath expr="//div[@class='mt-sales-title']" position="inside">
+            <div t-if="canCreate" class="ms-auto d-flex align-items-center gap-2 flex-shrink-0">
+                <button type="button" class="btn btn-secondary" t-on-click="() => this.openPlans()">
+                    <i class="fa fa-sliders me-1" aria-hidden="true"/>
+                    Plans
+                </button>
+                <button type="button" class="btn btn-primary" t-on-click="() => this.openGenerate()">
+                    <i class="fa fa-calculator me-1" aria-hidden="true"/>
+                    Generate
+                </button>
+            </div>
+        </xpath>
+    </t>
+</templates>

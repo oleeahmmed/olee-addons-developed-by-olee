@@ -1,10 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Sales ▸ Reports: in the Sales sidebar, under Sell / Catalog. Odoo's own Reporting menu stays. -->
-    <menuitem id="menu_reports" name="Reports" parent="sale.sale_menu_root" sequence="-75"
+    <!-- 6. Analysis & Reports (top bar via modern_theme REPORT_RE on menu_reports). -->
+    <menuitem id="menu_reports" name="Analysis &amp; Reports" parent="sale.sale_menu_root" sequence="-75"
               groups="sales_team.group_sale_salesman"/>
-    <menuitem id="menu_report_orders" name="Sales Orders" parent="menu_reports" action="action_report_orders" sequence="1"/>
-    <menuitem id="menu_report_deliveries" name="Deliveries" parent="menu_reports" action="action_report_deliveries" sequence="2"/>
-    <menuitem id="menu_report_returns" name="Returns" parent="menu_reports" action="action_report_returns" sequence="3"/>
-    <menuitem id="menu_report_invoices" name="Invoices" parent="menu_reports" action="action_report_invoices" sequence="4"/>
+    <menuitem id="menu_report_sales" name="Sales Analysis" parent="menu_reports"
+              action="action_report_sales" sequence="1"/>
+    <menuitem id="menu_report_customers" name="Customer Analysis" parent="menu_reports"
+              action="action_report_customers" sequence="2"/>
+    <menuitem id="menu_report_products" name="Product Analysis" parent="menu_reports"
+              action="action_report_products" sequence="3"/>
+    <menuitem id="menu_report_salespersons" name="Salesperson Performance" parent="menu_reports"
+              action="action_report_salespersons" sequence="4"/>
+    <menuitem id="menu_report_teams" name="Sales Team Performance" parent="menu_reports"
+              action="action_report_teams" sequence="5" groups="sales_team.group_sale_manager"/>
+    <menuitem id="menu_report_orders" name="Order Analysis" parent="menu_reports"
+              action="action_report_orders" sequence="6"/>
+    <menuitem id="menu_report_deliveries" name="Delivery Analysis" parent="menu_reports"
+              action="action_report_deliveries" sequence="7"/>
+    <menuitem id="menu_report_profitability" name="Sales Profitability" parent="menu_reports"
+              action="action_report_profitability" sequence="8"
+              groups="sales_team.group_sale_manager,account.group_account_readonly,account.group_account_invoice"/>
+    <menuitem id="menu_report_outstanding" name="Outstanding Sales" parent="menu_reports"
+              action="action_report_outstanding" sequence="9"/>
+    <menuitem id="menu_report_forecast" name="Sales Forecast" parent="menu_reports"
+              action="action_report_forecast" sequence="10"/>
+    <menuitem id="menu_report_returns" name="Returns" parent="menu_reports"
+              action="action_report_returns" sequence="11"/>
+    <menuitem id="menu_report_invoices" name="Invoices" parent="menu_reports"
+              action="action_report_invoices" sequence="12"/>
 </odoo>

@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="sm_customer_complaint_view_list" model="ir.ui.view">
+        <field name="name">sm.customer.complaint.list</field>
+        <field name="model">sm.customer.complaint</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="state in ('new', 'investigating') and priority == '3'"
+                  decoration-muted="state in ('closed', 'cancel')">
+                <field name="priority" widget="priority" nolabel="1"/>
+                <field name="name"/>
+                <field name="subject"/>
+                <field name="partner_id" widget="many2one_avatar"/>
+                <field name="category" optional="show"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="sale_order_id" optional="show"/>
+                <field name="date_reported" optional="show"/>
+                <field name="date_deadline" widget="remaining_days" optional="show"
+                       invisible="state in ('resolved', 'closed', 'cancel')"/>
+                <field name="activity_ids" widget="list_activity" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="state" widget="badge"
+                       decoration-danger="state == 'new'"
+                       decoration-warning="state == 'investigating'"
+                       decoration-success="state == 'resolved'"
+                       decoration-muted="state in ('closed', 'cancel')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="sm_customer_complaint_view_kanban" model="ir.ui.view">
+        <field name="name">sm.customer.complaint.kanban</field>
+        <field name="model">sm.customer.complaint</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" quick_create="false">
+                <field name="state"/>
+                <field name="priority"/>
+                <templates>
+                    <t t-name="card">
+                        <main>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <field name="name" class="text-muted small"/>
+                                <field name="category" class="badge text-bg-light text-muted"/>
+                            </div>
+                            <field name="subject" class="fw-bold"/>
+                            <field name="partner_id" class="small text-muted"/>
+                            <field name="sale_order_id" class="small text-muted"/>
+                            <footer class="pt-1">
+                                <div class="d-flex align-items-center gap-1">
+                                    <field name="priority" widget="priority"/>
+                                    <field name="activity_ids" widget="kanban_activity"/>
+                                    <field name="date_deadline" widget="remaining_days"/>
+                                </div>
+                                <field name="user_id" widget="many2one_avatar_user" class="ms-auto"/>
+                            </footer>
+                        </main>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="sm_customer_complaint_view_form" model="ir.ui.view">
+        <field name="name">sm.customer.complaint.form</field>
+        <field name="model">sm.customer.complaint</field>
+        <field name="arch" type="xml">
+            <form string="Customer Complaint">
+                <header>
+                    <button name="action_investigate" type="object" string="Start Investigating"
+                            class="btn-primary" invisible="state != 'new'"/>
+                    <button name="action_resolve" type="object" string="Mark Resolved"
+                            class="btn-primary" invisible="state not in ('new', 'investigating')"/>
+                    <button name="action_close" type="object" string="Close"
+                            class="btn-primary" invisible="state != 'resolved'"/>
+                    <button name="action_reopen" type="object" string="Reopen"
+                            invisible="state not in ('resolved', 'closed', 'cancel')"/>
+                    <button name="action_cancel" type="object" string="Cancel"
+                            invisible="state in ('closed', 'cancel')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="new,investigating,resolved,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="text-muted"><field name="name"/></span>
+                            <field name="priority" widget="priority"/>
+                        </div>
+                        <h1>
+                            <field name="subject" placeholder="Brief summary of the complaint..."/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Complaint">
+                            <field name="partner_id" options="{'no_create_edit': True}"/>
+                            <field name="category"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="team_id" options="{'no_create': True}"/>
+                            <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                        </group>
+                        <group string="Dates &amp; References">
+                            <field name="date_reported"/>
+                            <field name="date_deadline"/>
+                            <field name="date_resolved" invisible="not date_resolved"/>
+                            <field name="sale_order_id"
+                                   domain="partner_id and [('partner_id', 'child_of', partner_id)] or []"
+                                   options="{'no_create': True}"/>
+                            <field name="product_id" options="{'no_create': True}"/>
+                            <field name="picking_id" groups="stock.group_stock_user" options="{'no_create': True}"/>
+                            <field name="invoice_id" groups="account.group_account_readonly,account.group_account_invoice"
+                                   options="{'no_create': True}"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page name="details" string="Details">
+                            <field name="description" placeholder="What happened, batch/lot info, customer expectation..."/>
+                        </page>
+                        <page name="resolution" string="Root Cause &amp; Resolution">
+                            <group>
+                                <field name="root_cause" placeholder="Underlying cause identified..."/>
+                                <field name="resolution" placeholder="Replacement, credit note, apology, corrective action taken..."/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="sm_customer_complaint_view_search" model="ir.ui.view">
+        <field name="name">sm.customer.complaint.search</field>
+        <field name="model">sm.customer.complaint</field>
+        <field name="arch" type="xml">
+            <search string="Customer Complaints">
+                <field name="name"/>
+                <field name="subject"/>
+                <field name="partner_id"/>
+                <field name="sale_order_id"/>
+                <field name="product_id"/>
+                <field name="user_id"/>
+                <filter name="my_complaints" string="Assigned to Me" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="open" string="Open" domain="[('state', 'in', ('new', 'investigating'))]"/>
+                <filter name="high_priority" string="High / Urgent" domain="[('priority', 'in', ('2', '3'))]"/>
+                <filter name="resolved" string="Resolved / Closed" domain="[('state', 'in', ('resolved', 'closed'))]"/>
+                <group>
+                    <filter name="group_partner" string="Customer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_category" string="Category" context="{'group_by': 'category'}"/>
+                    <filter name="group_priority" string="Priority" context="{'group_by': 'priority'}"/>
+                    <filter name="group_user" string="Assigned To" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_reported" string="Reported Month" context="{'group_by': 'date_reported:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+</odoo>

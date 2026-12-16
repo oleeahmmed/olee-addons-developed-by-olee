@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Multi-company isolation -->
+    <record id="rule_sm_customer_group_company" model="ir.rule">
+        <field name="name">Customer Group: multi-company</field>
+        <field name="model_id" ref="model_sm_customer_group"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_sm_order_type_company" model="ir.rule">
+        <field name="name">Sales Order Type: multi-company</field>
+        <field name="model_id" ref="model_sm_order_type"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_sm_customer_visit_company" model="ir.rule">
+        <field name="name">Customer Visit: multi-company</field>
+        <field name="model_id" ref="model_sm_customer_visit"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_sm_customer_complaint_company" model="ir.rule">
+        <field name="name">Customer Complaint: multi-company</field>
+        <field name="model_id" ref="model_sm_customer_complaint"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_sm_approval_rule_company" model="ir.rule">
+        <field name="name">Sales Approval Rule: multi-company</field>
+        <field name="model_id" ref="model_sm_approval_rule"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_sm_approval_request_company" model="ir.rule">
+        <field name="name">Sales Approval Request: multi-company</field>
+        <field name="model_id" ref="model_sm_approval_request"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_sm_sales_target_company" model="ir.rule">
+        <field name="name">Sales Target: multi-company</field>
+        <field name="model_id" ref="model_sm_sales_target"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_sm_commission_plan_company" model="ir.rule">
+        <field name="name">Commission Plan: multi-company</field>
+        <field name="model_id" ref="model_sm_commission_plan"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_sm_commission_tier_company" model="ir.rule">
+        <field name="name">Commission Tier: multi-company</field>
+        <field name="model_id" ref="model_sm_commission_tier"/>
+        <field name="domain_force">[('plan_id.company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_sm_commission_company" model="ir.rule">
+        <field name="name">Sales Commission: multi-company</field>
+        <field name="model_id" ref="model_sm_commission"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <!-- Role-scoped visibility (mirrors Odoo Sales: own documents vs all documents) -->
+    <record id="rule_sm_customer_visit_personal" model="ir.rule">
+        <field name="name">Customer Visit: own records</field>
+        <field name="model_id" ref="model_sm_customer_visit"/>
+        <field name="domain_force">['|', ('user_id', '=', user.id), ('user_id', '=', False)]</field>
+        <field name="groups" eval="[(4, ref('sales_team.group_sale_salesman'))]"/>
+    </record>
+    <record id="rule_sm_customer_visit_all" model="ir.rule">
+        <field name="name">Customer Visit: all records</field>
+        <field name="model_id" ref="model_sm_customer_visit"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('sales_team.group_sale_salesman_all_leads'))]"/>
+    </record>
+
+    <record id="rule_sm_customer_complaint_personal" model="ir.rule">
+        <field name="name">Customer Complaint: own records</field>
+        <field name="model_id" ref="model_sm_customer_complaint"/>
+        <field name="domain_force">['|', '|', '|', ('user_id', '=', user.id), ('user_id', '=', False), ('create_uid', '=', user.id), ('sale_order_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('sales_team.group_sale_salesman'))]"/>
+    </record>
+    <record id="rule_sm_customer_complaint_all" model="ir.rule">
+        <field name="name">Customer Complaint: all records</field>
+        <field name="model_id" ref="model_sm_customer_complaint"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('sales_team.group_sale_salesman_all_leads')), (4, ref('stock.group_stock_user'))]"/>
+    </record>
+
+    <record id="rule_sm_approval_request_personal" model="ir.rule">
+        <field name="name">Sales Approval Request: own or assigned approver</field>
+        <field name="model_id" ref="model_sm_approval_request"/>
+        <field name="domain_force">['|', '|', ('order_user_id', '=', user.id), ('approver_user_id', '=', user.id), ('approver_group_id', 'in', user.all_group_ids.ids)]</field>
+        <field name="groups" eval="[(4, ref('sales_team.group_sale_salesman'))]"/>
+    </record>
+    <record id="rule_sm_approval_request_all" model="ir.rule">
+        <field name="name">Sales Approval Request: all records</field>
+        <field name="model_id" ref="model_sm_approval_request"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('sales_team.group_sale_salesman_all_leads'))]"/>
+    </record>
+
+    <record id="rule_sm_sales_target_personal" model="ir.rule">
+        <field name="name">Sales Target: own or led team</field>
+        <field name="model_id" ref="model_sm_sales_target"/>
+        <field name="domain_force">['|', '&amp;', ('target_scope', '=', 'user'), ('user_id', '=', user.id), '&amp;', ('target_scope', '=', 'team'), ('team_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('sales_team.group_sale_salesman'))]"/>
+    </record>
+    <record id="rule_sm_sales_target_all" model="ir.rule">
+        <field name="name">Sales Target: all records</field>
+        <field name="model_id" ref="model_sm_sales_target"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('sales_team.group_sale_salesman_all_leads'))]"/>
+    </record>
+
+    <!-- Commissions are confidential: salespeople only see their own statements -->
+    <record id="rule_sm_commission_personal" model="ir.rule">
+        <field name="name">Sales Commission: own records</field>
+        <field name="model_id" ref="model_sm_commission"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('sales_team.group_sale_salesman'))]"/>
+    </record>
+    <record id="rule_sm_commission_all" model="ir.rule">
+        <field name="name">Sales Commission: managers and accounting</field>
+        <field name="model_id" ref="model_sm_commission"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('sales_team.group_sale_manager')), (4, ref('account.group_account_readonly')), (4, ref('account.group_account_invoice'))]"/>
+    </record>
+</odoo>

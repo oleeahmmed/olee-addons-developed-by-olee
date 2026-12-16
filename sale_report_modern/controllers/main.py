@@ -32,7 +32,8 @@ class SaleReportModernController(http.Controller):
     def _workbook(self, report):
         output = io.BytesIO()
         book = xlsxwriter.Workbook(output, {'in_memory': True})
-        sheet = book.add_worksheet(report['title'][:31].replace(':', ''))
+        sheet_name = re.sub(r'[\\/*?:\[\]]', '', report['title']).strip()[:31] or 'Report'
+        sheet = book.add_worksheet(sheet_name)
         digits = report['currency']['digits']
         money_fmt = '#,##0.' + '0' * digits if digits else '#,##0'
         title = book.add_format({'bold': True, 'font_size': 14})
@@ -44,6 +45,7 @@ class SaleReportModernController(http.Controller):
             'qty': book.add_format({'num_format': '#,##0.##'}),
             'count': book.add_format({'num_format': '0'}),
             'percent': book.add_format({'num_format': '0.00'}),
+            'rate': book.add_format({'num_format': '0.0"%"'}),
             'share': book.add_format({'num_format': '0.0"%"'}),
         }
         total_formats = {
@@ -55,11 +57,11 @@ class SaleReportModernController(http.Controller):
         sheet.write(0, 0, report['title'], title)
         sheet.write(1, 0, f"{report['company']} · {report['period']} · {report['currency']['name']}", muted)
         columns = report['columns']
-        numeric = {'money', 'qty', 'count', 'percent', 'share'}
+        numeric = {'money', 'qty', 'count', 'percent', 'rate', 'share'}
         for col, column in enumerate(columns):
             sheet.write(3, col, column['label'], head_num if column['type'] in numeric else head)
             width = max(len(column['label']), 10)
-            if column['type'] in ('link', 'text') and column['key'] in ('product', 'partner', 'group'):
+            if column['type'] in ('link', 'text') and column['key'] in ('product', 'partner', 'group', 'ref'):
                 width = 32
             sheet.set_column(col, col, width + 2)
         row_no = 4

@@ -1,7 +1,8 @@
 from datetime import timedelta
 
 from odoo import Command, fields
-from odoo.tests import TransactionCase, tagged
+from odoo.exceptions import AccessError
+from odoo.tests import TransactionCase, new_test_user, tagged
 
 
 @tagged('post_install', '-at_install')
@@ -125,3 +126,99 @@ class TestSaleReportModern(TransactionCase):
         report = self.report.get_report('order', 'summary', dict(self.filters, group_by='month'))
         content = SaleReportModernController()._workbook(report)
         self.assertTrue(content.startswith(b'PK'), 'an xlsx file is a zip')
+
+    def test_phase4_menus_and_options(self):
+        """All 10 target Analysis & Reports menus + Returns/Invoices exist in order under menu_reports."""
+        parent = self.env.ref('sale_report_modern.menu_reports')
+        self.assertEqual(parent.parent_id, self.env.ref('sale.sale_menu_root'))
+        expected = [
+            'menu_report_sales', 'menu_report_customers', 'menu_report_products',
+            'menu_report_salespersons', 'menu_report_teams', 'menu_report_orders',
+            'menu_report_deliveries', 'menu_report_profitability', 'menu_report_outstanding',
+            'menu_report_forecast', 'menu_report_returns', 'menu_report_invoices',
+        ]
+        menus = [self.env.ref(f'sale_report_modern.{xmlid}') for xmlid in expected]
+        for menu in menus:
+            self.assertEqual(menu.parent_id, parent)
+            self.assertEqual(menu.action.tag, 'sale_report_modern.report')
+        self.assertEqual([m.id for m in menus], [m.id for m in sorted(menus, key=lambda m: m.sequence)])
+
+        salesman = new_test_user(self.env, login='srm_p4_rep', groups='sales_team.group_sale_salesman')
+        opts_rep = self.report.with_user(salesman).get_options()
+        self.assertFalse(opts_rep['can_see_profitability'])
+        self.assertNotIn('profitability', {k['key'] for k in opts_rep['kinds']})
+        opts_mgr = self.report.get_options()
+        self.assertTrue(opts_mgr['can_see_profitability'])
+        self.assertIn('profitability', {k['key'] for k in opts_mgr['kinds']})
+
+    def test_phase4_profitability_and_access(self):
+        """Sales Profitability uses sale_margin, flags loss rows, and blocks non-managers."""
+        salesman = new_test_user(self.env, login='srm_p4_prof_rep', groups='sales_team.group_sale_salesman')
+        accountant = new_test_user(
+            self.env, login='srm_p4_prof_acc',
+            groups='sales_team.group_sale_salesman_all_leads,account.group_account_readonly',
+        )
+        self.shirt.standard_price = 60.0
+        self.cap.standard_price = 80.0
+        loss_order = self.env['sale.order'].create({
+            'partner_id': self.customer.id,
+            'order_line': [
+                Command.create({'product_id': self.shirt.id, 'product_uom_qty': 2, 'price_unit': 100, 'purchase_price': 60, 'tax_ids': False}),
+                Command.create({'product_id': self.cap.id, 'product_uom_qty': 1, 'price_unit': 50, 'purchase_price': 80, 'tax_ids': False}),
+            ],
+        })
+        loss_order.action_confirm()
+        with self.assertRaises(AccessError):
+            self.report.with_user(salesman).get_report('profitability', 'details', self.filters)
+        # Accountant with read-only access can inspect profitability (no AccessError).
+        self.report.with_user(accountant).get_report('profitability', 'details', dict(self.filters, order_ids=[loss_order.id]))
+
+        rep = self.report.get_report('profitability', 'details', dict(self.filters, order_ids=[loss_order.id]))
+        by_prod = {r['product']: r for r in rep['rows']}
+        self.assertAlmostEqual(by_prod['SRM Shirt']['margin'], 80.0)
+        self.assertEqual(by_prod['SRM Shirt']['status_tone'], 'success')
+        self.assertAlmostEqual(by_prod['SRM Cap']['margin'], -30.0)
+        self.assertEqual(by_prod['SRM Cap']['status_tone'], 'danger')
+        self.assertAlmostEqual(rep['totals']['untaxed'], 250.0)
+        self.assertAlmostEqual(rep['totals']['cost'], 200.0)
+        self.assertAlmostEqual(rep['totals']['margin'], 50.0)
+        self.assertAlmostEqual(rep['totals']['margin_pct'], 20.0)
+
+        from ..controllers.main import SaleReportModernController
+        content = SaleReportModernController()._workbook(rep)
+        self.assertTrue(content.startswith(b'PK'))
+
+    def test_phase4_performance_outstanding_and_forecast(self):
+        """Performance links sold/invoiced/collected/target; outstanding ages; forecast weights quotes."""
+        self._deliver(self.order)
+        invoice = self.order._create_invoices()
+        invoice.action_post()
+
+        perf = self.report.get_report('performance', 'summary', dict(self.filters, group_by='user', order_ids=[self.order.id]))
+        self.assertEqual(perf['count'], 1)
+        self.assertAlmostEqual(perf['totals']['sold'], 1200.0)
+        self.assertAlmostEqual(perf['totals']['invoiced_amt'], 1200.0)
+        self.assertAlmostEqual(perf['totals']['collected'], 0.0)
+
+        out = self.report.get_report('outstanding', 'summary', {'partner_ids': [self.customer.id], 'order_ids': [self.order.id]})
+        self.assertEqual(out['count'], 1)
+        self.assertAlmostEqual(out['totals']['due'], 1200.0)
+
+        # Open sent quotation (50% weight) + draft quotation (25% weight)
+        target_day = self.today + timedelta(days=30)
+        q_sent = self.env['sale.order'].create({
+            'partner_id': self.customer.id, 'state': 'sent', 'validity_date': target_day,
+            'order_line': [Command.create({'product_id': self.shirt.id, 'product_uom_qty': 10, 'price_unit': 100, 'tax_ids': False})],
+        })
+        q_draft = self.env['sale.order'].create({
+            'partner_id': self.customer.id, 'state': 'draft', 'validity_date': target_day,
+            'order_line': [Command.create({'product_id': self.shirt.id, 'product_uom_qty': 4, 'price_unit': 100, 'tax_ids': False})],
+        })
+        fc = self.report.get_report('forecast', 'details', {
+            'date_from': fields.Date.to_string(target_day),
+            'date_to': fields.Date.to_string(target_day),
+            'order_ids': [q_sent.id, q_draft.id],
+        })
+        self.assertEqual(fc['count'], 2)
+        self.assertAlmostEqual(fc['totals']['expected'], 1400.0)
+        self.assertAlmostEqual(fc['totals']['weighted'], 600.0)

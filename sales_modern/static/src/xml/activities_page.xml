@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!--
+        Activities summary page: extends modern_theme.SaleListPage with a single
+        "Schedule activity" button (Odoo's mail.activity list disables inline create
+        because an activity needs target records via SelectCreateDialog).
+    -->
+    <t t-name="sales_modern.ActivitiesPage" t-inherit="modern_theme.SaleListPage" t-inherit-mode="primary">
+        <xpath expr="//div[@class='mt-sales-title']" position="inside">
+            <button t-if="canCreate" type="button" class="btn btn-primary ms-auto flex-shrink-0" t-on-click="() => this.onNew()">
+                <i class="fa fa-plus me-1" aria-hidden="true"/>
+                <t t-esc="page.newLabel"/>
+            </button>
+        </xpath>
+    </t>
+</templates>

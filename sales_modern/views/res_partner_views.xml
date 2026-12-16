@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Partner form: Customer Group, Credit Hold, live credit snapshot, and Visit/Complaint buttons -->
+    <record id="view_partner_form_sales_modern" model="ir.ui.view">
+        <field name="name">res.partner.form.sales.modern</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_sm_view_visits" type="object"
+                        class="oe_stat_button" icon="fa-map-marker"
+                        groups="sales_team.group_sale_salesman">
+                    <field name="sm_visit_count" widget="statinfo" string="Visits"/>
+                </button>
+                <button name="action_sm_view_complaints" type="object"
+                        class="oe_stat_button" icon="fa-exclamation-triangle"
+                        groups="sales_team.group_sale_salesman,stock.group_stock_user">
+                    <field name="sm_complaint_count" widget="statinfo" string="Complaints"/>
+                </button>
+            </xpath>
+            <xpath expr="//page[@name='sales_purchases']" position="inside">
+                <group name="sm_customer_mgmt_group" string="Customer Management &amp; Credit"
+                       groups="sales_team.group_sale_salesman,account.group_account_readonly,account.group_account_invoice">
+                    <group>
+                        <field name="sm_can_edit_credit_hold" invisible="1"/>
+                        <field name="sm_customer_group_id" options="{'no_create': True}"/>
+                        <field name="sm_credit_hold" invisible="parent_id"
+                               readonly="not sm_can_edit_credit_hold"/>
+                        <field name="sm_credit_hold_reason"
+                               invisible="parent_id or not sm_credit_hold"
+                               readonly="not sm_can_edit_credit_hold"
+                               placeholder="Reason for placing this customer on hold..."/>
+                    </group>
+                    <group>
+                        <field name="sm_currency_id" invisible="1"/>
+                        <field name="sm_credit_status" widget="badge"
+                               decoration-danger="sm_credit_status in ('hold', 'over_limit')"
+                               decoration-warning="sm_credit_status == 'near_limit'"
+                               decoration-success="sm_credit_status == 'safe'"
+                               decoration-muted="sm_credit_status == 'no_limit'"/>
+                        <field name="sm_credit_limit" widget="monetary" options="{'currency_field': 'sm_currency_id'}"/>
+                        <field name="sm_credit_exposure" widget="monetary" options="{'currency_field': 'sm_currency_id'}"/>
+                        <field name="sm_overdue_amount" widget="monetary" options="{'currency_field': 'sm_currency_id'}"
+                               decoration-danger="sm_overdue_amount &gt; 0"/>
+                        <field name="sm_credit_available" widget="monetary" options="{'currency_field': 'sm_currency_id'}"
+                               invisible="sm_credit_limit &lt;= 0"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Partner search: filter & group by Customer Group or Credit Hold -->
+    <record id="view_res_partner_filter_sales_modern" model="ir.ui.view">
+        <field name="name">res.partner.search.sales.modern</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_res_partner_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="sm_customer_group_id"/>
+                <separator/>
+                <filter name="sm_credit_hold_filter" string="On Credit Hold" domain="[('sm_credit_hold', '=', True)]"/>
+                <group>
+                    <filter name="group_sm_customer_group" string="Customer Group"
+                            context="{'group_by': 'sm_customer_group_id'}"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Standalone list & search views used exclusively by Customer Credit Overview (priority 99) -->
+    <record id="res_partner_credit_view_list" model="ir.ui.view">
+        <field name="name">res.partner.list.credit.overview</field>
+        <field name="model">res.partner</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0"
+                  decoration-danger="sm_credit_status in ('hold', 'over_limit')"
+                  decoration-warning="sm_credit_status == 'near_limit'">
+                <field name="display_name" string="Customer"/>
+                <field name="sm_customer_group_id" optional="show"/>
+                <field name="user_id" string="Salesperson" widget="many2one_avatar_user" optional="show"/>
+                <field name="sm_currency_id" column_invisible="1"/>
+                <field name="sm_credit_limit" widget="monetary" options="{'currency_field': 'sm_currency_id'}"/>
+                <field name="sm_credit_used" widget="monetary" options="{'currency_field': 'sm_currency_id'}"/>
+                <field name="sm_credit_to_invoice" widget="monetary" options="{'currency_field': 'sm_currency_id'}" optional="show"/>
+                <field name="sm_overdue_amount" widget="monetary" options="{'currency_field': 'sm_currency_id'}"
+                       decoration-danger="sm_overdue_amount &gt; 0" decoration-bf="sm_overdue_amount &gt; 0"/>
+                <field name="sm_credit_available" widget="monetary" options="{'currency_field': 'sm_currency_id'}"
+                       invisible="sm_credit_limit &lt;= 0" optional="show"/>
+                <field name="sm_credit_utilization" string="Used %" widget="progressbar"
+                       invisible="sm_credit_limit &lt;= 0" optional="show"/>
+                <field name="sm_credit_status" string="Status" widget="badge"
+                       decoration-danger="sm_credit_status in ('hold', 'over_limit')"
+                       decoration-warning="sm_credit_status == 'near_limit'"
+                       decoration-success="sm_credit_status == 'safe'"
+                       decoration-muted="sm_credit_status == 'no_limit'"/>
+                <button name="action_sm_view_unpaid_invoices" type="object" string="Invoices"
+                        icon="fa-file-text-o"
+                        groups="account.group_account_readonly,account.group_account_invoice"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="res_partner_credit_view_search" model="ir.ui.view">
+        <field name="name">res.partner.search.credit.overview</field>
+        <field name="model">res.partner</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <search string="Customer Credit Overview">
+                <field name="name" string="Customer"/>
+                <field name="sm_customer_group_id"/>
+                <field name="user_id" string="Salesperson"/>
+                <filter name="my_customers" string="My Customers" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="on_hold" string="On Hold" domain="[('sm_credit_hold', '=', True)]"/>
+                <filter name="over_limit" string="Over Limit" domain="[('sm_credit_status', '=', 'over_limit')]"/>
+                <filter name="near_limit" string="Near Limit" domain="[('sm_credit_status', '=', 'near_limit')]"/>
+                <filter name="overdue" string="Has Overdue" domain="[('sm_overdue_amount', '&gt;', 0)]"/>
+                <group>
+                    <filter name="group_customer_group" string="Customer Group"
+                            context="{'group_by': 'sm_customer_group_id'}"/>
+                    <filter name="group_salesperson" string="Salesperson"
+                            context="{'group_by': 'user_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+</odoo>
