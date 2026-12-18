@@ -375,12 +375,13 @@ class SalesPickingPage extends SummaryListPage {
 
 class DeliveryOrdersPage extends SalesPickingPage {
     static title = _t("Delivery Orders");
-    static subtitle = _t("Customer shipments — prepare, dispatch and track completed deliveries");
+    static subtitle = _t("Customer shipments - prepare, dispatch and track completed deliveries");
     static icon = "fa-truck";
     static newLabel = _t("New delivery");
     static emptyTitle = _t("No delivery order yet");
     static emptyText = _t("Confirmed sales orders with physical goods generate delivery orders here.");
     static states = [...OPEN_PICKING, "done"];
+    static statFields = ["scheduled_date", "backorder_id", "sale_id"];
     static tiles = [
         { key: "all", label: _t("All deliveries"), icon: "fa-truck", tone: "ink" },
         {
@@ -392,24 +393,20 @@ class DeliveryOrdersPage extends SalesPickingPage {
             test: (r) => r.state === "assigned",
         },
         {
+            key: "partial",
+            label: _t("Partial"),
+            icon: "fa-adjust",
+            tone: "warning",
+            domain: () => [["sale_id.delivery_status", "=", "partial"]],
+            test: (r) => Boolean(r._sm_partial),
+        },
+        {
             key: "waiting",
             label: _t("Waiting stock"),
             icon: "fa-hourglass-half",
             tone: "muted",
             domain: () => [["state", "in", WAITING_PICKING]],
             test: (r) => WAITING_PICKING.includes(r.state),
-        },
-        {
-            key: "today",
-            label: _t("Scheduled today"),
-            icon: "fa-calendar",
-            tone: "warning",
-            domain: (now) => [
-                ["state", "in", OPEN_PICKING],
-                ["scheduled_date", ">=", startOf(now)],
-                ["scheduled_date", "<=", endOf(now)],
-            ],
-            test: (r, now) => OPEN_PICKING.includes(r.state) && onDay(r.scheduled_date) === day(now),
         },
         {
             key: "late",
@@ -432,6 +429,20 @@ class DeliveryOrdersPage extends SalesPickingPage {
             test: (r) => r.state === "done",
         },
     ];
+
+    async loadSummary() {
+        await super.loadSummary();
+        const rows = this.summary.rows || [];
+        const saleIds = rows.map((r) => m2oId(r.sale_id)).filter(Boolean);
+        if (!saleIds.length) return;
+        try {
+            const sales = await this.orm.searchRead("sale.order", [["id", "in", [...new Set(saleIds)]], ["delivery_status", "=", "partial"]], ["id"]);
+            const partial = new Set(sales.map((s) => s.id));
+            for (const r of rows) r._sm_partial = partial.has(m2oId(r.sale_id));
+        } catch {
+            // sale_id/delivery_status unavailable: Partial tile falls back to domain-only filtering.
+        }
+    }
 }
 
 class PendingDeliveriesPage extends SalesPickingPage {

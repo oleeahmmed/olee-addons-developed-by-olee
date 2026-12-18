@@ -6,8 +6,8 @@ import { registry } from "@web/core/registry";
  * Modern Theme draws one sidebar for every app from Odoo's own menus (so groups,
  * settings and installed modules always decide what is shown). Following the theme's
  * convention:
- *   - Groups 1–5 live in the left sidebar: Overview, Sales Operations,
- *     Delivery & Fulfillment, Sales Team, and Customer Management.
+ *   - Groups 1–4 live in the left sidebar: Overview, Sales Operations,
+ *     Delivery & Fulfillment, and Sales Team.
  *   - Groups 6–7 live in the top bar: Reporting / Reports and Configuration
  *     (Odoo's remaining Configuration entries merge right beneath our setup items).
  *   - Leftover Odoo groups (e.g. Orders to Upsell, Product Variants, MRP Order
@@ -24,14 +24,11 @@ const SIDEBAR_ORDER = [
     "sales_modern.menu_overview_group",
     "sales_modern.menu_operations",
     "sales_modern.menu_delivery",
-    "sales_modern.menu_team",
-    "sales_modern.menu_customer_mgmt",
 ];
 
 const GROUP_CHILD_ORDER = {
     "sales_modern.menu_overview_group": [
         "sales_modern.menu_overview",
-        "sales_modern.menu_activities",
     ],
     "sales_modern.menu_operations": [
         "sales_modern.menu_quotations",
@@ -44,8 +41,6 @@ const GROUP_CHILD_ORDER = {
     ],
     "sales_modern.menu_delivery": [
         "sales_modern.menu_deliveries",
-        "sales_modern.menu_pending_deliveries",
-        "sales_modern.menu_partial_deliveries",
         "sales_modern.menu_sales_returns",
     ],
     "sales_modern.menu_team": [
@@ -54,13 +49,6 @@ const GROUP_CHILD_ORDER = {
         "sales_modern.menu_sales_targets",
         "sales_modern.menu_team_activities",
         "sales_modern.menu_commissions",
-    ],
-    "sales_modern.menu_customer_mgmt": [
-        "sales_modern.menu_customer_followups",
-        "sales_modern.menu_customer_visits",
-        "sales_modern.menu_customer_complaints",
-        "sales_modern.menu_customer_groups",
-        "sales_modern.menu_customer_credit",
     ],
     "sales_modern.menu_config": [
         "sales_modern.menu_config_settings",
@@ -73,8 +61,8 @@ const GROUP_CHILD_ORDER = {
     ],
 };
 
-// In the top bar (not the sidebar): Reporting and Configuration.
-const SECONDARY = new Set(["sale.menu_sale_report", "sales_modern.menu_config", "sale.menu_sale_config"]);
+// In the top bar (not the sidebar): Reporting, Sales Team and Configuration.
+const SECONDARY = new Set(["sale.menu_sale_report", "sales_modern.menu_team", "sales_modern.menu_config", "sale.menu_sale_config"]);
 
 // Odoo entries already shown by a Sales Modern page on the same records.
 const REPLACED = new Set([
@@ -135,13 +123,6 @@ for (const [xmlid, icon] of Object.entries({
     "sales_modern.menu_sales_targets": "fa-bullseye",
     "sales_modern.menu_team_activities": "fa-tasks",
     "sales_modern.menu_commissions": "fa-percent",
-    // 5. Customer Management
-    "sales_modern.menu_customer_mgmt": "fa-handshake-o",
-    "sales_modern.menu_customer_followups": "fa-phone",
-    "sales_modern.menu_customer_visits": "fa-map-marker",
-    "sales_modern.menu_customer_complaints": "fa-exclamation-triangle",
-    "sales_modern.menu_customer_groups": "fa-object-group",
-    "sales_modern.menu_customer_credit": "fa-credit-card",
     // 7. Configuration
     "sales_modern.menu_config": "fa-cog",
     "sales_modern.menu_config_settings": "fa-cog",

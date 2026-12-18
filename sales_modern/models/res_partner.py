@@ -168,6 +168,43 @@ class ResPartner(models.Model):
                 if cp_sudo.use_partner_credit_limit and (cp_sudo.credit_limit or 0.0) > 0:
                     limit_map[cp_sudo.id] = cp_sudo.credit_limit
 
+            # Fallback: compute uninvoiced confirmed-sale exposure directly from sale orders.
+            # Some environments/contexts do not populate res.partner.credit_to_invoice as expected.
+            if 'sale.order' in self.env:
+                sale_domain = [
+                    ('company_id', '=', company.id),
+                    ('state', '=', 'sale'),
+                    ('invoice_status', '=', 'to invoice'),
+                    '|',
+                    ('partner_id.commercial_partner_id', 'in', id_list),
+                    ('partner_invoice_id.commercial_partner_id', 'in', id_list),
+                ]
+                for order in self.env['sale.order'].sudo().search_read(
+                    sale_domain, ['partner_id', 'partner_invoice_id', 'amount_to_invoice', 'amount_untaxed']
+                ):
+                    amt = order.get('amount_to_invoice')
+                    if amt is None:
+                        amt = order.get('amount_untaxed') or 0.0
+                    amt = max(amt or 0.0, 0.0)
+                    if not amt:
+                        continue
+                    cp_id = False
+                    for pkey in ('partner_invoice_id', 'partner_id'):
+                        pval = order.get(pkey)
+                        pid = pval[0] if isinstance(pval, (list, tuple)) else pval
+                        if not pid:
+                            continue
+                        if pid in real_ids:
+                            cp_id = pid
+                            break
+                        partner = self.env['res.partner'].sudo().browse(pid)
+                        cpid = (partner.commercial_partner_id or partner).id
+                        if cpid in real_ids:
+                            cp_id = cpid
+                            break
+                    if cp_id:
+                        to_invoice_map[cp_id] = to_invoice_map.get(cp_id, 0.0) + amt
+
         company_default_limit = 0.0
         if 'account_use_credit_limit' in company_sudo._fields and company_sudo.account_use_credit_limit:
             company_default_limit = company_sudo.account_default_credit_limit or 0.0
@@ -247,7 +284,13 @@ class ResPartner(models.Model):
     def _search_sm_credit_status(self, operator, value):
         if operator not in ('=', '!=', 'in', 'not in'):
             raise NotImplementedError(f'Unsupported operator {operator} on sm_credit_status')
-        targets = set(value if isinstance(value, (list, tuple, set)) else [value])
+        if isinstance(value, (list, tuple, set)):
+            targets = set(value)
+        else:
+            try:
+                targets = set(value)
+            except TypeError:
+                targets = {value}
         negate = operator in ('!=', 'not in')
         # Evaluate top-level customers (credit lives on the commercial partner).
         candidates = self.search([

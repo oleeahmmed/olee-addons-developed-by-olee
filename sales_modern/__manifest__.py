@@ -4,7 +4,7 @@
     'description': """
 Sales Modern gives Odoo's Sales app a clean, modern interface with a live dashboard
 and a structured left sidebar for Overview, Sales Operations, Delivery & Fulfillment,
-Sales Team and Customer Management, with Reporting and Configuration in the top bar.
+and Sales Team, with Reporting and Configuration in the top bar.
 
 * No separate app: Sales opens on the Sales Dashboard, then links into the records.
 * Built on Odoo's own sale.order, sale.report, stock.picking, account.move and

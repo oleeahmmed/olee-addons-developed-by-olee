@@ -123,8 +123,9 @@ class SmCustomerComplaint(models.Model):
     @api.depends('user_id', 'partner_id')
     def _compute_team_id(self):
         for rec in self:
-            if rec.partner_id.team_id:
-                rec.team_id = rec.partner_id.team_id
+            partner_team = rec.partner_id.team_id if 'team_id' in rec.partner_id._fields else False
+            if partner_team:
+                rec.team_id = partner_team
             elif rec.user_id and 'sale_team_id' in rec.user_id._fields and rec.user_id.sale_team_id:
                 rec.team_id = rec.user_id.sale_team_id
             elif rec.user_id:

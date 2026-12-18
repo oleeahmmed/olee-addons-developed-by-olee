@@ -52,7 +52,7 @@ class SmSalesTarget(models.Model):
     _order = 'date_from desc, target_scope, id desc'
     _check_company_auto = True
 
-    name = fields.Char(required=True, compute='_compute_name', store=True, readonly=False)
+    name = fields.Char(compute='_compute_name', store=True, readonly=False, default='Sales Target')
     company_id = fields.Many2one(
         'res.company',
         required=True,
@@ -261,16 +261,16 @@ class SmSalesTarget(models.Model):
             field_name = 'user_id' if scope == 'user' else 'team_id'
             dt_from = datetime.combine(date_from, time.min)
             dt_next = datetime.combine(date_to + timedelta(days=1), time.min)
-            rows = self.env['sale.report'].sudo()._read_group(
+            rows = self.env['sale.order'].sudo()._read_group(
                 [
                     ('company_id', '=', company_id),
-                    ('state', '=', 'sale'),
-                    ('date', '>=', dt_from),
-                    ('date', '<', dt_next),
+                    ('state', 'in', ('sale', 'done')),
+                    ('date_order', '>=', fields.Datetime.to_datetime(dt_from)),
+                    ('date_order', '<', fields.Datetime.to_datetime(dt_next)),
                     (field_name, 'in', owner_list),
                 ],
                 [field_name],
-                ['price_subtotal:sum'],
+                ['amount_untaxed:sum'],
             )
             return {rec.id: (val or 0.0) for rec, val in rows if rec}
 
@@ -366,7 +366,13 @@ class SmSalesTarget(models.Model):
     def _search_progress_status(self, operator, value):
         if operator not in ('=', '!=', 'in', 'not in'):
             raise NotImplementedError(f'Unsupported operator {operator} on progress_status')
-        targets_set = set(value if isinstance(value, (list, tuple, set)) else [value])
+        if isinstance(value, (list, tuple, set)):
+            targets_set = set(value)
+        else:
+            try:
+                targets_set = set(value)
+            except TypeError:
+                targets_set = {value}
         negate = operator in ('!=', 'not in')
         records = self.search([])
         matched = records.filtered(lambda r: (r.progress_status not in targets_set) if negate else (r.progress_status in targets_set)).ids

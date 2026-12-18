@@ -196,13 +196,16 @@ class SmApprovalRequest(models.Model):
     def _user_can_approve(self, user=None):
         self.ensure_one()
         user = user or self.env.user
-        if self.env.su or user.has_group('base.group_system'):
+        if user._is_superuser() or user.has_group('base.group_system'):
             return True
         req_sudo = self.sudo()
         if req_sudo.approver_user_id and req_sudo.approver_user_id == user:
             return True
-        if req_sudo.approver_group_id and req_sudo.approver_group_id in user.sudo().all_group_ids:
-            return True
+        if req_sudo.approver_group_id:
+            group = req_sudo.approver_group_id.sudo()
+            group_users = getattr(group, 'all_user_ids', group.user_ids)
+            if user in group_users:
+                return True
         return False
 
     def _approver_users(self):

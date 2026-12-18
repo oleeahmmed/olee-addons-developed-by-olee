@@ -124,8 +124,9 @@ class SmCustomerVisit(models.Model):
     @api.depends('user_id', 'partner_id')
     def _compute_team_id(self):
         for visit in self:
-            if visit.partner_id.team_id:
-                visit.team_id = visit.partner_id.team_id
+            partner_team = visit.partner_id.team_id if 'team_id' in visit.partner_id._fields else False
+            if partner_team:
+                visit.team_id = partner_team
             elif visit.user_id and 'sale_team_id' in visit.user_id._fields and visit.user_id.sale_team_id:
                 visit.team_id = visit.user_id.sale_team_id
             elif visit.user_id:
