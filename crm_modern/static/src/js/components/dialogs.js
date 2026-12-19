@@ -6,6 +6,7 @@ import { user } from "@web/core/user";
 import { TagInput } from "./tag_input";
 import { ActivityIcon, TagChips } from "./ui";
 import { FormDrawer } from "./form_drawer";
+import { RecordPicker } from "./record_picker";
 import { MtDateInput } from "@modern_theme/js/app_kit/date_input";
 import { OrSelectCard } from "@modern_theme/js/or_select_card";
 
@@ -27,6 +28,67 @@ async function loadChoices(orm, { stages = false, campaigns = false } = {}) {
         campaigns ? orm.searchRead("utm.campaign", [], ["title"], { order: "id desc" }) : [],
     ]);
     return { users, teams, stages: stageList, campaigns: campaignList };
+}
+
+export class QuickNoteDialog extends Component {
+    static template = "crm_modern.QuickNoteDialog";
+    static components = { FormDrawer, RecordPicker };
+    static props = {
+        close: Function,
+        onSaved: { type: Function, optional: true },
+    };
+
+    setup() {
+        this.orm = useService("orm");
+        this.notification = useService("notification");
+        this.state = useState({
+            resModel: "crm.lead",
+            record: false,
+            body: "",
+            error: null,
+            saving: false,
+        });
+    }
+
+    get title() {
+        return _t("New CRM note");
+    }
+
+    get recordPlaceholder() {
+        return this.state.resModel === "crm.lead"
+            ? _t("Search a lead or opportunity")
+            : _t("Search a contact or company");
+    }
+
+    onModelChange(ev) {
+        this.state.resModel = ev.target.value;
+        this.state.record = false;
+    }
+
+    pickRecord(record) {
+        this.state.record = record;
+    }
+
+    async save() {
+        const { resModel, record, body } = this.state;
+        if (!record || !body.trim() || this.state.saving) {
+            this.state.error = _t("Choose a CRM record and write a note.");
+            return;
+        }
+        this.state.saving = true;
+        this.state.error = null;
+        try {
+            await this.orm.call(resModel, "crm_modern_post", [[record[0]], body, "note"]);
+            this.notification.add(_t("Note logged"), { type: "success" });
+            this.props.onSaved?.();
+            this.props.close();
+        } catch (error) {
+            this.state.error = rpcMessage(error);
+            this.notification.add(this.state.error, { type: "danger" });
+        } finally {
+            this.state.saving = false;
+        }
+    }
 }
 
 /** Quick create for a lead or an opportunity (standard crm.lead fields). */

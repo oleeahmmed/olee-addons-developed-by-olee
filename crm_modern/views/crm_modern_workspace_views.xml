@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="crm_message_note_list" model="ir.ui.view">
+        <field name="name">mail.message.crm.note.list</field>
+        <field name="model">mail.message</field>
+        <field name="arch" type="xml">
+            <list string="CRM Notes" create="1" edit="0" delete="0">
+                <field name="date"/>
+                <field name="subject"/>
+                <field name="record_name" string="CRM Record"/>
+                <field name="author_id"/>
+            </list>
+        </field>
+    </record>
+    <record id="crm_message_note_search" model="ir.ui.view">
+        <field name="name">mail.message.crm.note.search</field>
+        <field name="model">mail.message</field>
+        <field name="arch" type="xml">
+            <search string="CRM Notes">
+                <field name="body" string="Content" filter_domain="['|', ('subject', 'ilike', self), ('body', 'ilike', self)]"/>
+                <field name="author_id"/>
+                <filter name="my_notes" string="My Notes" domain="[('author_id', '=', uid)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="crm_message_email_list" model="ir.ui.view">
+        <field name="name">mail.message.crm.email.list</field>
+        <field name="model">mail.message</field>
+        <field name="arch" type="xml">
+            <list string="CRM Emails" create="0" edit="0" delete="0">
+                <field name="date"/>
+                <field name="subject"/>
+                <field name="email_from"/>
+                <field name="author_id"/>
+            </list>
+        </field>
+    </record>
+    <record id="crm_message_email_search" model="ir.ui.view">
+        <field name="name">mail.message.crm.email.search</field>
+        <field name="model">mail.message</field>
+        <field name="arch" type="xml">
+            <search string="CRM Emails">
+                <field name="subject"/>
+                <field name="email_from"/>
+                <field name="record_name" string="CRM Record"/>
+                <field name="author_id"/>
+            </search>
+        </field>
+    </record>
+</odoo>

@@ -12,10 +12,13 @@
     <!-- Shown only when CRM ▸ Settings ▸ "Leads" is enabled, exactly like the standard CRM Leads menu. -->
     <menuitem id="menu_leads" name="Leads" parent="menu_marketing" action="action_leads" sequence="2" groups="crm.group_use_lead"/>
     <menuitem id="menu_pipeline" name="Pipeline" parent="menu_marketing" action="action_pipeline" sequence="3" groups="sales_team.group_sale_salesman"/>
-    <menuitem id="menu_activities" name="Activities" parent="menu_marketing" action="action_activities" sequence="4" groups="sales_team.group_sale_salesman"/>
+    <menuitem id="menu_activities" name="Tasks &amp; Activities" parent="menu_marketing" action="action_activities" sequence="4" groups="sales_team.group_sale_salesman"/>
+    <menuitem id="menu_notes" name="Notes" parent="menu_marketing" action="action_notes" sequence="5" groups="sales_team.group_sale_salesman"/>
+    <menuitem id="menu_emails" name="Emails" parent="menu_marketing" action="action_emails" sequence="6" groups="sales_team.group_sale_salesman"/>
+    <menuitem id="menu_calendar" name="Calendar" parent="menu_marketing" action="calendar.action_calendar_event" sequence="7" groups="sales_team.group_sale_salesman"/>
 
     <menuitem id="menu_sales" name="Sales" parent="crm.crm_menu_root" sequence="-90" groups="sales_team.group_sale_salesman" active="True"/>
-    <menuitem id="menu_quotations" name="Quotations" parent="menu_sales" action="action_quotations" sequence="1" groups="sales_team.group_sale_salesman"/>
+    <menuitem id="menu_quotations" name="Quotations" parent="menu_sales" action="sales_modern.action_quotations" sequence="1" groups="sales_team.group_sale_salesman"/>
     <menuitem id="menu_sale_orders" name="Sales Orders" parent="menu_sales" action="action_sale_orders" sequence="2" groups="sales_team.group_sale_salesman"/>
     <!-- One customer directory for every app: customer_modern.action_customers -->
     <menuitem id="menu_customers" name="Customers" parent="menu_sales" action="customer_modern.action_customers" sequence="3" groups="sales_team.group_sale_salesman"/>

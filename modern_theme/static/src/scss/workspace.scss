@@ -285,6 +285,8 @@
 .o_#{$p}.o_#{$p}_page.o_#{$p}_page--native {
     background: transparent;
     overflow: hidden;
+    height: 100%;
+    min-height: 0;
     .#{$p}-container--native {
         max-width: none;
         width: 100%;

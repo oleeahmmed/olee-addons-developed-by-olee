@@ -158,53 +158,6 @@ export class BaseActivitiesPage extends SummaryListPage {
     }
 }
 
-class SalesActivitiesPage extends BaseActivitiesPage {
-    static title = _t("Sales Activities");
-    static subtitle = _t("Calls, emails, meetings and to-dos on quotations and sales orders");
-    static icon = "fa-clock-o";
-    static emptyTitle = _t("No open sales activity");
-    static emptyText = _t("Schedule a follow-up on a quotation or order to keep it moving.");
-    static viewKey = "sales_modern.view.activities";
-    static tiles = [
-        { key: "all", label: _t("All open"), icon: "fa-clock-o", tone: "ink" },
-        {
-            key: "mine",
-            label: _t("My activities"),
-            icon: "fa-user",
-            tone: "info",
-            domain: () => [["user_id", "=", user.userId]],
-            test: (r) => m2oId(r.user_id) === user.userId,
-        },
-        {
-            key: "overdue",
-            label: _t("Overdue"),
-            icon: "fa-exclamation-circle",
-            tone: "danger",
-            domain: (now) => [["date_deadline", "!=", false], ["date_deadline", "<", day(now)]],
-            test: (r, now) => Boolean(r.date_deadline) && r.date_deadline < day(now),
-        },
-        {
-            key: "today",
-            label: _t("Due today"),
-            icon: "fa-calendar-check-o",
-            tone: "warning",
-            domain: (now) => [["date_deadline", "=", day(now)]],
-            test: (r, now) => r.date_deadline === day(now),
-        },
-        {
-            key: "upcoming",
-            label: _t("Next 7 days"),
-            icon: "fa-calendar",
-            tone: "success",
-            domain: (now) => [
-                ["date_deadline", ">", day(now)],
-                ["date_deadline", "<=", day(now.plus({ days: 7 }))],
-            ],
-            test: (r, now) => r.date_deadline > day(now) && r.date_deadline <= day(now.plus({ days: 7 })),
-        },
-    ];
-}
-
 class TeamActivitiesPage extends BaseActivitiesPage {
     static title = _t("Team Sales Activities");
     static subtitle = _t("Open quotation and order activities across your sales team");
@@ -445,128 +398,6 @@ class DeliveryOrdersPage extends SalesPickingPage {
     }
 }
 
-class PendingDeliveriesPage extends SalesPickingPage {
-    static title = _t("Pending Deliveries");
-    static subtitle = _t("Open customer deliveries waiting to be picked, packed or dispatched");
-    static icon = "fa-hourglass-half";
-    static emptyTitle = _t("No pending delivery");
-    static emptyText = _t("Every scheduled customer delivery has been completed.");
-    static viewKey = "sales_modern.view.pending_delivery";
-    static allowCreate = false;
-    static states = OPEN_PICKING;
-    static tiles = [
-        { key: "all", label: _t("All pending"), icon: "fa-hourglass-half", tone: "ink" },
-        {
-            key: "ready",
-            label: _t("Ready to ship"),
-            icon: "fa-check-circle-o",
-            tone: "success",
-            domain: () => [["state", "=", "assigned"]],
-            test: (r) => r.state === "assigned",
-        },
-        {
-            key: "waiting",
-            label: _t("Waiting stock"),
-            icon: "fa-pause-circle-o",
-            tone: "info",
-            domain: () => [["state", "in", WAITING_PICKING]],
-            test: (r) => WAITING_PICKING.includes(r.state),
-        },
-        {
-            key: "today",
-            label: _t("Due today"),
-            icon: "fa-calendar",
-            tone: "warning",
-            domain: (now) => [["scheduled_date", ">=", startOf(now)], ["scheduled_date", "<=", endOf(now)]],
-            test: (r, now) => onDay(r.scheduled_date) === day(now),
-        },
-        {
-            key: "late",
-            label: _t("Late"),
-            icon: "fa-clock-o",
-            tone: "danger",
-            domain: (now) => [
-                ["state", "in", ACTIVE_PICKING],
-                ["scheduled_date", "!=", false],
-                ["scheduled_date", "<", startOf(now)],
-            ],
-            test: (r, now) => ACTIVE_PICKING.includes(r.state) && Boolean(r.scheduled_date) && onDay(r.scheduled_date) < day(now),
-        },
-        {
-            key: "backorder",
-            label: _t("Backorders"),
-            icon: "fa-repeat",
-            tone: "muted",
-            field: "backorder_id",
-            domain: () => [["backorder_id", "!=", false]],
-            test: (r) => Boolean(m2oId(r.backorder_id)),
-        },
-    ];
-}
-
-/** Confirmed orders whose delivery_status is 'partial' (includes no-backorder partials). */
-class PartialDeliveriesPage extends SummaryListPage {
-    static cssPrefix = "ss";
-    static storagePrefix = "sales_modern";
-    static viewIds = VIEW_IDS;
-    static pro = true;
-    static title = _t("Partial Deliveries");
-    static subtitle = _t("Confirmed sales orders partly delivered with remaining quantity still open");
-    static icon = "fa-adjust";
-    static emptyTitle = _t("No partial delivery");
-    static emptyText = _t("Orders appear here when some items are delivered and a balance remains.");
-    static resModel = "sale.order";
-    static prefix = "order";
-    static viewKey = "sales_modern.view.partial_delivery";
-    static types = ["list", "kanban", "calendar", "pivot", "graph", "activity"];
-    static allowCreate = false;
-    static states = ["sale"];
-    static amountField = "amount_total";
-    static statFields = ["date_order", "commitment_date"];
-    static tiles = [
-        { key: "all", label: _t("All partial"), icon: "fa-adjust", tone: "ink" },
-        {
-            key: "late",
-            label: _t("Past delivery date"),
-            icon: "fa-clock-o",
-            tone: "danger",
-            field: "commitment_date",
-            domain: (now) => [["commitment_date", "!=", false], ["commitment_date", "<", startOf(now)]],
-            test: (r, now) => Boolean(r.commitment_date) && onDay(r.commitment_date) < day(now),
-        },
-        {
-            key: "week",
-            label: _t("Ordered this week"),
-            icon: "fa-calendar-check-o",
-            tone: "info",
-            domain: (now) => [["date_order", ">=", startOf(now.startOf("week"))]],
-            test: (r, now) => onDay(r.date_order) >= day(now.startOf("week")),
-        },
-        {
-            key: "month",
-            label: _t("Ordered this month"),
-            icon: "fa-calendar",
-            tone: "muted",
-            domain: (now) => [["date_order", ">=", startOf(now.startOf("month"))]],
-            test: (r, now) => onDay(r.date_order) >= day(now.startOf("month")),
-        },
-        {
-            key: "old",
-            label: _t("Open over 14 days"),
-            icon: "fa-exclamation-circle",
-            tone: "warning",
-            domain: (now) => [["date_order", "!=", false], ["date_order", "<", startOf(now.minus({ days: 14 }))]],
-            test: (r, now) => Boolean(r.date_order) && onDay(r.date_order) < day(now.minus({ days: 14 })),
-        },
-    ];
-    get scopeDomain() {
-        return [["delivery_status", "=", "partial"], ...teamDomain(this.ctx)];
-    }
-    get context() {
-        return { ...teamContext(this.ctx), create: false };
-    }
-}
-
 class ReturnsPage extends SalesPickingPage {
     static title = _t("Returns");
     static subtitle = _t("Returned goods from customers — open a completed delivery and click Return to create one");
@@ -794,7 +625,21 @@ class CustomerFollowupsPage extends BaseActivitiesPage {
     static targetModel = "res.partner";
     static pickerTitle = _t("Select customer");
     static pickerDomain = [["type", "=", "contact"]];
-    static tiles = SalesActivitiesPage.tiles;
+    static tiles = [
+        { key: "all", label: _t("All open"), icon: "fa-clock-o", tone: "ink" },
+        { key: "mine", label: _t("My activities"), icon: "fa-user", tone: "info",
+          domain: () => [["user_id", "=", user.userId]], test: (r) => m2oId(r.user_id) === user.userId },
+        { key: "overdue", label: _t("Overdue"), icon: "fa-exclamation-circle", tone: "danger",
+          domain: (now) => [["date_deadline", "!=", false], ["date_deadline", "<", startOf(now)]],
+          test: (r, now) => Boolean(r.date_deadline) && onDay(r.date_deadline) < day(now) },
+        { key: "today", label: _t("Today"), icon: "fa-calendar-check-o", tone: "warning",
+          domain: (now) => [["date_deadline", "=", day(now)]], test: (r, now) => onDay(r.date_deadline) === day(now) },
+        { key: "week", label: _t("This week"), icon: "fa-calendar", tone: "success",
+          domain: (now) => [["date_deadline", ">=", startOf(now.startOf("week"))], ["date_deadline", "<=", endOf(now.endOf("week"))]],
+          test: (r, now) => { const d = onDay(r.date_deadline); return Boolean(d) && d >= day(now.startOf("week")) && d <= day(now.endOf("week")); } },
+        { key: "planned", label: _t("Planned"), icon: "fa-calendar-o", tone: "muted",
+          domain: (now) => [["date_deadline", ">", endOf(now)]], test: (r, now) => Boolean(r.date_deadline) && onDay(r.date_deadline) > day(now) },
+    ];
 }
 
 class CustomerVisitsPage extends SummaryListPage {
@@ -1078,15 +923,12 @@ class CommissionPlansPage extends ListPage {
 }
 
 const actions = registry.category("actions");
-actions.add("sales_modern.activities", SalesActivitiesPage);
 actions.add("sales_modern.team_activities", TeamActivitiesPage);
 actions.add("sales_modern.quotations", QuotationsPage);
 actions.add("sales_modern.orders", OrdersPage);
 actions.add("sales_modern.to_invoice", ToInvoicePage);
 actions.add("sales_modern.products", ProductsPage);
 actions.add("sales_modern.deliveries", DeliveryOrdersPage);
-actions.add("sales_modern.pending_deliveries", PendingDeliveriesPage);
-actions.add("sales_modern.partial_deliveries", PartialDeliveriesPage);
 actions.add("sales_modern.returns", ReturnsPage);
 actions.add("sales_modern.teams", TeamsPage);
 actions.add("sales_modern.salespeople", SalespeoplePage);

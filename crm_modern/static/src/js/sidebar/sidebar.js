@@ -1,7 +1,7 @@
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { user } from "@web/core/user";
-import { CampaignDialog, QuickCreateDialog } from "../components/dialogs";
+import { CampaignDialog, QuickCreateDialog, QuickNoteDialog } from "../components/dialogs";
 import { ActivityPlanDialog, ActivityTypeDialog, LostReasonDialog, MemberDialog, StageDialog, TagDialog, UserDialog } from "../components/config_dialogs";
 import { TeamDialog } from "../pages/team_pages";
 
@@ -32,6 +32,9 @@ const GROUP_CHILD_ORDER = {
         "crm_modern.menu_leads",
         "crm_modern.menu_pipeline",
         "crm_modern.menu_activities",
+        "crm_modern.menu_notes",
+        "crm_modern.menu_emails",
+        "crm_modern.menu_calendar",
     ],
     "crm_modern.menu_sales": [
         "crm_modern.menu_quotations",
@@ -105,7 +108,10 @@ export const menuIcons = registry.category("crm_modern.menu_icons");
 for (const [xmlid, icon] of Object.entries({
     "crm_modern.menu_pipeline": "fa-columns",
     "crm_modern.menu_leads": "fa-user-plus",
-    "crm_modern.menu_activities": "fa-clock-o",
+    "crm_modern.menu_activities": "fa-tasks",
+    "crm_modern.menu_notes": "fa-sticky-note-o",
+    "crm_modern.menu_emails": "fa-envelope-o",
+    "crm_modern.menu_calendar": "fa-calendar",
     "crm_modern.menu_campaigns": "fa-bullhorn",
     "crm_modern.menu_salespeople": "fa-user",
     "crm_modern.menu_users": "fa-user-circle",
@@ -156,6 +162,7 @@ export const createTargets = registry.category("crm_modern.create_targets");
 for (const [xmlid, spec] of Object.entries({
     "crm_modern.menu_pipeline": { resModel: "crm.lead", label: _t("New opportunity"), context: { default_type: "opportunity" } },
     "crm_modern.menu_activities": { resModel: "mail.activity", label: _t("Schedule activity"), schedule: true },
+    "crm_modern.menu_notes": { resModel: "crm.lead", label: _t("New note"), note: true },
     "crm_modern.menu_leads": { resModel: "crm.lead", label: _t("New lead"), context: { default_type: "lead" } },
     "crm_modern.menu_campaigns": { resModel: "utm.campaign", label: _t("New campaign") },
     "crm_modern.menu_quotations": { resModel: "sale.order", label: _t("New quotation") },
@@ -193,6 +200,10 @@ const CREATE_DIALOGS = {
 async function onCreate(spec, env) {
     const reload = () => env.bus.trigger("crm_modern:list-reload");
     const context = { ...(spec.context || {}) };
+    if (spec.note) {
+        env.services.dialog.add(QuickNoteDialog, { onSaved: reload });
+        return true;
+    }
     if (spec.schedule) {
         await env.services.action.doAction(
             {

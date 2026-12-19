@@ -38,9 +38,8 @@ class TestSalesModern(TransactionCase):
                       'sales_team.sales_team_crm_tag_action', 'product.product_pricelist_action2',
                       'account.action_payment_term_form', 'account.action_move_out_invoice'):
             self.assertTrue(self.env.ref(xmlid, raise_if_not_found=False), f"{xmlid} is gone")
-        for name in ('overview', 'activities', 'team_activities', 'quotations', 'orders',
-                     'to_invoice', 'products', 'deliveries', 'pending_deliveries',
-                     'partial_deliveries', 'returns', 'teams', 'salespeople',
+        for name in ('overview', 'team_activities', 'quotations', 'orders',
+                     'to_invoice', 'products', 'deliveries', 'returns', 'teams', 'salespeople',
                      'sales_targets', 'commissions',
                      'customer_followups', 'customer_visits', 'customer_complaints',
                      'customer_groups', 'customer_credit', 'order_types',

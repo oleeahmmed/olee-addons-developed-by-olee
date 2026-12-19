@@ -32,7 +32,8 @@ html.mt-app-modern .o_web_client > .o_action_manager {
         }
 
         #{mt-prefixed-selectors(".o_", "_page--native")} {
-            min-height: 100%; // the white card reaches the bottom even with a few rows
+            height: 100%;
+            min-height: 0;
             overflow: hidden;
             display: flex;
             flex-direction: column;

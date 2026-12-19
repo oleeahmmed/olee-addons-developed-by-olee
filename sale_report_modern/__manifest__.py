@@ -27,6 +27,7 @@ Analysis & Reports for the Sales app, in the Modern Theme design (Sales ▸ Anal
     ],
     'assets': {
         'web.assets_backend': [
+            'sale_report_modern/static/src/scss/report_page.scss',
             'sale_report_modern/static/src/js/**/*.js',
             'sale_report_modern/static/src/xml/**/*.xml',
         ],

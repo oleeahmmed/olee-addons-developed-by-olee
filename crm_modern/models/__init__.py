@@ -1,3 +1,4 @@
+from . import mail_thread
 from . import crm_lead
 from . import crm_team
 from . import utm_campaign

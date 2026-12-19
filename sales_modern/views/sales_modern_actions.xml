@@ -6,11 +6,6 @@
         <field name="tag">sales_modern.overview</field>
         <field name="path">sales-modern-overview</field>
     </record>
-    <record id="action_activities" model="ir.actions.client">
-        <field name="name">Sales Activities</field>
-        <field name="tag">sales_modern.activities</field>
-        <field name="path">sales-modern-activities</field>
-    </record>
 
     <!-- 2. Sales Operations -->
     <record id="action_quotations" model="ir.actions.client">
@@ -39,16 +34,6 @@
         <field name="name">Delivery Orders</field>
         <field name="tag">sales_modern.deliveries</field>
         <field name="path">sales-modern-deliveries</field>
-    </record>
-    <record id="action_pending_deliveries" model="ir.actions.client">
-        <field name="name">Pending Deliveries</field>
-        <field name="tag">sales_modern.pending_deliveries</field>
-        <field name="path">sales-modern-pending-deliveries</field>
-    </record>
-    <record id="action_partial_deliveries" model="ir.actions.client">
-        <field name="name">Partial Deliveries</field>
-        <field name="tag">sales_modern.partial_deliveries</field>
-        <field name="path">sales-modern-partial-deliveries</field>
     </record>
     <record id="action_returns" model="ir.actions.client">
         <field name="name">Returns</field>

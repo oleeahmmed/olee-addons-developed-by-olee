@@ -136,6 +136,12 @@ class CrmLead(models.Model):
             'activity_list': ref('mail.mail_activity_view_tree'),
             'activity_kanban': ref('mail.mail_activity_view_kanban_open_target'),
             'activity_calendar': ref('mail.mail_activity_view_calendar'),
+            # CRM notes and email history
+            'note_search': ref('crm_modern.crm_message_note_search'),
+            'note_list': ref('crm_modern.crm_message_note_list'),
+            'email_search': ref('crm_modern.crm_message_email_search'),
+            'email_list': ref('crm_modern.crm_message_email_list'),
+            'note_subtype_id': ref('mail.mt_note'),
             # configuration
             'stage_search': ref('crm.crm_lead_stage_search'),
             'stage_list': ref('crm.crm_stage_tree'),
@@ -155,21 +161,8 @@ class CrmLead(models.Model):
         }
 
     # ------------------------------------------------------------------
-    # Quick actions of the record page (compact composer / scheduler)
+    # Quick actions of the record page (compact scheduler)
     # ------------------------------------------------------------------
-
-    def crm_modern_post(self, body, kind='note'):
-        """Post a message ('message': followers are notified) or an internal note."""
-        self.ensure_one()
-        body = (body or '').strip()
-        if not body:
-            raise UserError(self.env._("Write something first."))
-        message = self.message_post(
-            body=plaintext2html(body),
-            message_type='comment',
-            subtype_xmlid='mail.mt_comment' if kind == 'message' else 'mail.mt_note',
-        )
-        return message.id
 
     def crm_modern_schedule(self, activity_type_id, date_deadline=False, summary='', user_id=False, note=''):
         """Schedule one activity with Odoo's own activity_schedule (type defaults, chaining)."""

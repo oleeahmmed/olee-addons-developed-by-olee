@@ -1,6 +1,37 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
 
+    <t t-name="crm_modern.QuickNoteDialog">
+        <FormDrawer title="title" subtitle="'Log an internal note on a lead, opportunity, contact or company.'" close="props.close" newLabel="'New note'">
+            <form class="or-sheet-fields" t-on-submit.prevent="save" novalidate="">
+                <div t-if="state.error" class="or-error" role="alert">
+                    <i class="fa fa-exclamation-circle" aria-hidden="true"/><t t-esc="state.error"/>
+                </div>
+                <div class="or-field">
+                    <label class="or-label" for="cm_note_model">Record type</label>
+                    <select id="cm_note_model" class="or-select" t-on-change="onModelChange">
+                        <option value="crm.lead">Lead or opportunity</option>
+                        <option value="res.partner">Contact or company</option>
+                    </select>
+                </div>
+                <div class="or-field">
+                    <label class="or-label" for="cm_note_record">CRM record</label>
+                    <RecordPicker id="'cm_note_record'" resModel="state.resModel" value="state.record"
+                                  placeholder="recordPlaceholder" onSelect.bind="pickRecord" autofocus="true"/>
+                </div>
+                <div class="or-field">
+                    <label class="or-label" for="cm_note_body">Note</label>
+                    <textarea id="cm_note_body" class="or-input" rows="5" t-model="state.body"
+                              placeholder="Add an internal note..."/>
+                </div>
+                <button type="submit" class="d-none"/>
+            </form>
+            <t t-set-slot="footer">
+                <button type="button" class="or-save-pill" t-att-disabled="state.saving" t-on-click="save">Log note</button>
+            </t>
+        </FormDrawer>
+    </t>
+
     <t t-name="crm_modern.QuickCreateDialog">
         <FormDrawer title="title" subtitle="subtitle" close="props.close" onNew.bind="resetForm" newLabel="title">
             <form class="or-sheet-fields" t-on-submit.prevent="save" novalidate="">

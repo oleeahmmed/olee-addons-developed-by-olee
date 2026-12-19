@@ -1,27 +1,30 @@
 {
     'name': 'CRM Modern',
-    'summary': 'A modern, sidebar-driven CRM workspace built on the standard Odoo CRM models',
+    'summary': 'A modern CRM workspace for pipeline, tasks, notes, email and calendar',
     'description': """
 Modern CRM gives Odoo CRM a clean, shadcn-style interface with a left sidebar:
-pipeline board, leads, activities, campaigns, salespeople, sales teams,
-stages, activity types, activity plans and tags.
+pipeline board, leads, tasks and activities, notes, CRM email history, calendar,
+campaigns, salespeople, sales teams, stages, activity types, activity plans and tags.
 
 No new tables: everything reads and writes the standard models
 (crm.lead, crm.stage, crm.team, utm.campaign, crm.tag, mail.activity,
-mail.activity.type, mail.activity.plan). Campaigns store a default sales
-team (crm_modern_team_id) so empty campaigns remember who owns uploaded leads.
+mail.activity.type, mail.activity.plan, mail.message, calendar.event). Campaigns
+store a default sales team (crm_modern_team_id) so empty campaigns remember who
+owns uploaded leads. Email and calendar delivery/synchronization use Odoo's
+standard mail and calendar configuration.
     """,
-    'version': '19.0.3.1.1',
+    'version': '19.0.3.1.3',
     'category': 'Sales/CRM',
     'author': 'Your Name',
     'license': 'LGPL-3',
-    'depends': ['modern_theme', 'crm', 'utm', 'mail', 'sales_team', 'customer_modern'],
+    'depends': ['modern_theme', 'crm', 'utm', 'mail', 'calendar', 'sales_team', 'customer_modern', 'sales_modern'],
     'data': [
         'security/crm_modern_security.xml',
         'views/report_layout.xml',
         'views/crm_modern_lead_views.xml',
         'views/crm_modern_campaign_views.xml',
         'views/crm_modern_team_views.xml',
+        'views/crm_modern_workspace_views.xml',
         'views/crm_modern_actions.xml',
         'views/crm_modern_menus.xml',
     ],
@@ -30,7 +33,6 @@ team (crm_modern_team_id) so empty campaigns remember who owns uploaded leads.
             'crm_modern/static/src/js/core/*.js',
             'crm_modern/static/src/js/components/*.js',
             'crm_modern/static/src/js/sidebar/*.js',
-            'crm_modern/static/src/js/dash/*.js',
             'crm_modern/static/src/js/pages/*.js',
             'crm_modern/static/src/js/sale/*.js',
             'crm_modern/static/src/xml/*.xml',

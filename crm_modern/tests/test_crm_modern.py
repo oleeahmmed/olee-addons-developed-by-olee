@@ -29,12 +29,16 @@ class TestCrmModern(TransactionCase):
     def test_client_actions_and_menus(self):
         for xmlid in ('pipeline', 'leads', 'activities', 'campaigns', 'campaign', 'salespeople',
                       'teams', 'stages', 'activity_types', 'activity_plans', 'tags', 'lost_reasons', 'record',
-                      'team', 'users'):
+                      'team', 'users', 'notes', 'emails'):
             action = self.env.ref(f'crm_modern.action_{xmlid}')
             self.assertEqual(action.tag, f'crm_modern.{xmlid}')
         users_menu = self.env.ref('crm_modern.menu_users')
         self.assertEqual(users_menu.parent_id, self.env.ref('crm.crm_menu_root'))
         self.assertEqual(users_menu.action.id, self.env.ref('crm_modern.action_users').id)
+        self.assertEqual(
+            self.env.ref('crm_modern.menu_quotations').action.id,
+            self.env.ref('sales_modern.action_quotations').id,
+        )
         self.assertEqual(
             self.env.ref('crm_modern.menu_company').action.id,
             self.env.ref('crm_modern.action_company').id,
@@ -45,6 +49,14 @@ class TestCrmModern(TransactionCase):
         )
         leads_menu = self.env.ref('crm_modern.menu_leads')
         self.assertIn(self.env.ref('crm.group_use_lead'), leads_menu.group_ids if 'group_ids' in leads_menu._fields else leads_menu.groups_id)
+        self.assertEqual(
+            self.env.ref('crm_modern.menu_notes').action.id,
+            self.env.ref('crm_modern.action_notes').id,
+        )
+        self.assertEqual(
+            self.env.ref('crm_modern.menu_calendar').action.id,
+            self.env.ref('calendar.action_calendar_event').id,
+        )
 
     def test_fields_used_by_the_ui_exist(self):
         lead_fields = self.Lead._fields
@@ -117,10 +129,30 @@ class TestCrmModern(TransactionCase):
                          (lead.id, call, '2030-01-15', False))
         [auto_id] = lead.crm_modern_schedule(call.id)  # no date: the type's own delay
         self.assertTrue(self.env['mail.activity'].browse(auto_id).date_deadline)
-
         kanban = self.env.ref('crm_modern.crm_lead_kanban_modern')
         self.assertEqual(self.Lead.crm_modern_view_ids()['opportunity_kanban'], kanban.id)
         self.Lead.get_view(kanban.id, 'kanban')  # the arch still validates against the current fields / widgets
+
+    def test_crm_notes_and_email_workspace_views(self):
+        lead = self.Lead.create({'name': 'Workspace note lead', 'type': 'opportunity'})
+        partner = self.env['res.partner'].create({'name': 'Workspace note contact'})
+        lead_note_id = lead.crm_modern_post('Lead note', 'note')
+        partner_note_id = partner.crm_modern_post('Contact note', 'note')
+        note_ids = self.Lead.crm_modern_view_ids()
+        notes = self.env['mail.message'].browse([lead_note_id, partner_note_id])
+
+        self.assertEqual(set(notes.mapped('subtype_id').ids), {note_ids['note_subtype_id']})
+        self.env['mail.message'].get_view(note_ids['note_list'], 'list')
+        self.env['mail.message'].get_view(note_ids['note_search'], 'search')
+        self.env['mail.message'].get_view(note_ids['email_list'], 'list')
+        self.env['mail.message'].get_view(note_ids['email_search'], 'search')
+
+        email = lead.message_post(
+            body='Email logged on CRM record',
+            message_type='email',
+            subtype_xmlid='mail.mt_comment',
+        )
+        self.assertEqual(email.message_type, 'email')
 
     def test_team_cards(self):
         """Team card figures and buttons, and the card view still validates."""
@@ -264,11 +296,13 @@ class TestCrmModernCampaigns(TransactionCase):
         self.assertTrue(sales_group.active)
         self.assertEqual(crm_group.name, 'CRM')
         self.assertEqual(sales_group.name, 'Sales')
-        for xmlid in ('menu_campaigns', 'menu_leads', 'menu_pipeline', 'menu_activities'):
+        for xmlid in ('menu_campaigns', 'menu_leads', 'menu_pipeline', 'menu_activities',
+                      'menu_notes', 'menu_emails', 'menu_calendar'):
             self.assertEqual(self.env.ref(f'crm_modern.{xmlid}').parent_id, crm_group)
         for xmlid in ('menu_quotations', 'menu_sale_orders', 'menu_customers'):
             self.assertEqual(self.env.ref(f'crm_modern.{xmlid}').parent_id, sales_group)
-        crm_order = ('menu_campaigns', 'menu_leads', 'menu_pipeline', 'menu_activities')
+        crm_order = ('menu_campaigns', 'menu_leads', 'menu_pipeline', 'menu_activities',
+                     'menu_notes', 'menu_emails', 'menu_calendar')
         sales_order = ('menu_quotations', 'menu_sale_orders', 'menu_customers')
         crm_seqs = [self.env.ref(f'crm_modern.{name}').sequence for name in crm_order]
         sales_seqs = [self.env.ref(f'crm_modern.{name}').sequence for name in sales_order]

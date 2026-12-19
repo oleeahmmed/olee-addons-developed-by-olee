@@ -6,7 +6,7 @@
             <attribute name="t-att-style">mtNumberLabel ? '--mt-number-label:' + mtNumberLabel : undefined</attribute>
         </xpath>
         <xpath expr="//t[@t-set-slot='layout-actions']/t" position="before">
-            <div t-if="mtHeaderTemplate" class="mt-head-actions d-flex align-items-center min-w-0">
+            <div t-if="mtHeaderTemplate and !model.root.isNew" class="mt-head-actions d-flex align-items-center min-w-0">
                 <t t-call="{{ mtHeaderTemplate }}" t-call-context="{ __comp__: mtHeaderContext }"/>
             </div>
         </xpath>

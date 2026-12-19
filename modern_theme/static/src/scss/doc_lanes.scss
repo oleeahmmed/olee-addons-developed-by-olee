@@ -356,45 +356,95 @@ $sv: 'html[data-mt-theme] .o_web_client .o_form_view .o_control_panel .o_form_st
         &::before { content: ""; width: 0.4375rem; height: 0.4375rem; border-radius: 50%; background: currentColor; animation: mt-dirty-pulse 1.6s ease-in-out infinite; }
     }
 
-    .o_form_button_save, .o_form_button_cancel {
-        display: inline-flex !important;
-        width: auto !important;   // form.scss sizes header icon buttons 1.75rem square
-        align-items: center;
-        gap: 0.375rem;
-        height: 2rem;
-        padding: 0 0.75rem !important;
-        border-radius: 0.5rem !important;
-        font-size: 0.8125rem;
-        font-weight: 600;
-        line-height: 1 !important;
-        white-space: nowrap;
-        .fa { width: auto; font-size: 0.8125rem; }
-    }
-    // Save: the one solid action while there is something to save
-    .o_form_button_save {
-        border: 1px solid var(--mt-primary) !important;
-        background: var(--mt-primary) !important;
-        color: var(--mt-primary-foreground, #fff) !important;
-        box-shadow: 0 1px 2px rgba(16, 24, 40, 0.12);
-        .fa-cloud-upload::before { content: "\f00c"; }   // a check mark reads "save" better than a cloud
-        &:hover { background: var(--mt-primary-hover, var(--mt-primary)) !important; }
-    }
-    .o_form_button_cancel {
-        border: 1px solid var(--mt-border) !important;
-        background: var(--mt-card) !important;
-        color: var(--mt-foreground) !important;
-        &:hover { border-color: color-mix(in srgb, var(--mt-destructive, #dc2626) 40%, var(--mt-border)) !important; color: var(--mt-destructive, #dc2626) !important; }
-    }
     // the "can't save" warning next to them
     > .text-danger { font-size: 0.875rem; }
 
     @media (max-width: 767.98px) {
         .mt-dirty-note { display: none; }
-        .mt-save-label { display: none; }
-        .o_form_button_save, .o_form_button_cancel { width: 2rem; padding: 0 !important; justify-content: center; }
     }
 }
 @keyframes mt-dirty-pulse { 50% { opacity: 0.35; } }
+
+// Odoo uses these same controls in regular forms, modal forms and relational popups.
+$mt-save-controls: 'html[data-mt-theme] .o_form_button_save, html[data-mt-theme] .o_form_button_save_new';
+$mt-cancel-controls: 'html[data-mt-theme] .o_form_button_cancel:not(.btn-primary)';
+
+#{$mt-save-controls},
+#{$mt-cancel-controls} {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    width: auto !important;
+    min-width: 5rem;
+    height: 2.15rem !important;
+    padding: 0 0.9rem !important;
+    border-radius: 999px !important;
+    font-size: 0.8125rem !important;
+    font-weight: 600 !important;
+    line-height: 1 !important;
+    white-space: nowrap;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease,
+        box-shadow 150ms ease, transform 150ms ease;
+
+    .fa { width: auto; font-size: 0.75rem; }
+}
+
+#{$mt-save-controls} {
+    border: 1px solid var(--or-save-bg, var(--mt-primary)) !important;
+    background: var(--or-save-bg, var(--mt-primary)) !important;
+    color: var(--or-save-fg, var(--mt-primary-foreground)) !important;
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--or-save-bg, var(--mt-primary)) 24%, transparent);
+
+    .fa-cloud-upload::before { content: "\f00c"; }
+
+    &:not(:has(.fa))::before {
+        content: "\f00c";
+        font-family: FontAwesome;
+        font-size: 0.75rem;
+    }
+
+    &:hover:not(:disabled) {
+        border-color: var(--or-save-hover, var(--mt-primary-hover)) !important;
+        background: var(--or-save-hover, var(--mt-primary-hover)) !important;
+        color: var(--or-save-fg, var(--mt-primary-foreground)) !important;
+        box-shadow: 0 3px 8px color-mix(in srgb, var(--or-save-bg, var(--mt-primary)) 28%, transparent);
+        transform: translateY(-1px);
+    }
+
+    &:active:not(:disabled) { transform: translateY(0); }
+    &:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--or-focus-ring, var(--mt-ring)) !important; }
+    &:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
+}
+
+#{$mt-cancel-controls} {
+    border: 1px solid var(--mt-border-base) !important;
+    background: var(--mt-card) !important;
+    color: var(--mt-muted-foreground) !important;
+
+    &:not(:has(.fa))::before {
+        content: "\f00d";
+        font-family: FontAwesome;
+        font-size: 0.75rem;
+    }
+
+    &:hover:not(:disabled) {
+        border-color: color-mix(in srgb, var(--mt-destructive) 40%, var(--mt-border-base)) !important;
+        background: var(--mt-muted) !important;
+        color: var(--mt-destructive) !important;
+    }
+
+    &:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--or-focus-ring, var(--mt-ring)) !important; }
+}
+
+@media (max-width: 767.98px) {
+    #{$mt-save-controls},
+    #{$mt-cancel-controls} {
+        height: 2rem !important;
+        padding: 0 0.7rem !important;
+        font-size: 0.75rem !important;
+    }
+}
 
 // ===========================================================================
 // Action buttons: an icon on each, and the step that commits the document

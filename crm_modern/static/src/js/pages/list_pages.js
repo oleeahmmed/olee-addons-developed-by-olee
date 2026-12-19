@@ -4,7 +4,7 @@ import { registry } from "@web/core/registry";
 import { user } from "@web/core/user";
 import { useBus, useService } from "@web/core/utils/hooks";
 import { session } from "@web/session";
-import { CampaignDialog, QuickCreateDialog } from "../components/dialogs";
+import { CampaignDialog, QuickCreateDialog, QuickNoteDialog } from "../components/dialogs";
 import { ActivityPlanDialog, ActivityTypeDialog, LostReasonDialog, MemberDialog, StageDialog, TagDialog, UserDialog } from "../components/config_dialogs";
 import { EmptyState } from "../components/ui";
 import { NativeView } from "../components/native_view";
@@ -258,21 +258,27 @@ class SalespeoplePage extends ListPage {
 }
 
 class ActivitiesPage extends ListPage {
-    static noContentHelp = markup("<p>Nothing is due</p><p>Calls, meetings and to-dos on your leads show up here.</p>");
-    static title = _t("Activities");
-    static subtitle = _t("Calls, meetings and to-dos on your leads and opportunities");
+    static noContentHelp = markup("<p>Nothing is due</p><p>Calls, meetings and to-dos on your CRM records show up here.</p>");
+    static title = _t("Tasks & Activities");
+    static subtitle = _t("Calls, meetings and to-dos across leads, opportunities and contacts");
     static icon = "fa-clock-o";
     static newLabel = _t("Schedule activity");
     static resModel = "mail.activity";
     static prefix = "activity";
     static types = ["list", "kanban", "calendar"];
     get domain() {
-        return [["res_model", "=", "crm.lead"]];
+        return [["res_model", "in", ["crm.lead", "res.partner"]]];
     }
     async open(resId) {
         const [act] = await this.orm.read("mail.activity", [resId], ["res_model", "res_id"]);
         if (act?.res_model === "crm.lead") {
             return openRecord(this.action, act.res_id);
+        }
+        if (act?.res_model === "res.partner") {
+            const action = await this.orm.call("mail.activity", "action_open_document", [[resId]]);
+            if (action) {
+                return this.action.doAction(action);
+            }
         }
         return this.openForm(resId);
     }
@@ -291,6 +297,61 @@ class ActivitiesPage extends ListPage {
                 { onClose: resolve }
             )
         ).then(() => this.refresh());
+    }
+}
+
+class CrmMessagePage extends ListPage {
+    static resModel = "mail.message";
+    static types = ["list"];
+    async open(resId) {
+        const [message] = await this.orm.read("mail.message", [resId], ["model", "res_id"]);
+        if (!message) {
+            return;
+        }
+        if (message.model === "crm.lead") {
+            return openRecord(this.action, message.res_id);
+        }
+        const action = await this.orm.call("mail.message", "action_open_document", [[resId]]);
+        if (action) {
+            return this.action.doAction(action);
+        }
+    }
+}
+
+class NotesPage extends CrmMessagePage {
+    static title = _t("Notes");
+    static subtitle = _t("Internal notes from leads, opportunities, contacts and companies");
+    static icon = "fa-sticky-note-o";
+    static newLabel = _t("New note");
+    static prefix = "note";
+    get domain() {
+        return [
+            ["model", "in", ["crm.lead", "res.partner"]],
+            ["res_id", ">", 0],
+            ["subtype_id", "=", this.state.viewIds.note_subtype_id],
+        ];
+    }
+    create() {
+        return this.dialogPromise(QuickNoteDialog, {});
+    }
+}
+
+class EmailsPage extends CrmMessagePage {
+    static title = _t("Emails");
+    static subtitle = _t("Email messages recorded on CRM leads, opportunities, contacts and companies");
+    static icon = "fa-envelope-o";
+    static prefix = "email";
+    get canCreate() {
+        return false;
+    }
+    get domain() {
+        return [
+            ["model", "in", ["crm.lead", "res.partner"]],
+            ["res_id", ">", 0],
+            "|",
+            ["message_type", "in", ["email", "email_outgoing"]],
+            ["notification_ids.notification_type", "=", "email"],
+        ];
     }
 }
 
@@ -414,6 +475,8 @@ actions.add("crm_modern.campaigns", CampaignsPage);
 actions.add("crm_modern.teams", TeamsPage);
 actions.add("crm_modern.salespeople", SalespeoplePage);
 actions.add("crm_modern.activities", ActivitiesPage);
+actions.add("crm_modern.notes", NotesPage);
+actions.add("crm_modern.emails", EmailsPage);
 actions.add("crm_modern.stages", StagesPage);
 actions.add("crm_modern.activity_types", ActivityTypesPage);
 actions.add("crm_modern.activity_plans", ActivityPlansPage);

@@ -29,7 +29,10 @@ styles, Ctrl+K search, pinned menus); CRM only tells it how to organise the CRM 
 | Pipeline (board + list, drag & drop) | `crm.lead` (type = opportunity), `crm.stage`; board cards from the standalone view `crm_modern.crm_lead_kanban_modern` |
 | Leads (bulk assign / convert / lost) | `crm.lead` (type = lead), Odoo convert & lost wizards |
 | Opportunity / lead page | `crm.lead`, `mail.activity`, Odoo's Chatter timeline; one compact tabbed card: Send message · Log note · Activity (quick scheduler) · extra tabs from other addons |
-| Activities | `mail.activity`; schedule = `mail.activity.schedule` (activity plans included) |
+| Tasks & Activities | `mail.activity` on leads, opportunities and contacts; schedule = `mail.activity.schedule` (activity plans included) |
+| Notes | Internal `mail.message` notes across CRM leads, opportunities, contacts and companies; create a note from the workspace |
+| Emails | Email messages and email notifications recorded on CRM chatter; open the linked CRM record to reply or compose |
+| Calendar | Odoo's native Calendar action, including its Google Calendar / Outlook sync controls when the corresponding Odoo connector is configured |
 | Campaigns (sales team, CSV upload) | `utm.campaign` + CRM Simple's `simple_team_id` |
 | Salespeople / Sales Teams | `crm.team.member`, `crm.team`, `res.users`; team cards (view `crm_modern.crm_team_kanban_modern`) change the leader and salespeople in one click |
 | Pipeline Stages | `crm.stage` (won, folded, stale-after days) |
@@ -40,9 +43,14 @@ Activity chaining (suggest / trigger next), "Done & schedule next" and activity 
 all run through Odoo's own `mail.activity` methods, so they behave exactly like the
 standard CRM.
 
-List pages (Pipeline, Leads, Activities, Campaigns, Salespeople, Sales Teams, configuration,
-and the Quotations / Sales Orders pages of `crm_modern_sale`) use Odoo's own two-part layout,
-full width: the control panel (New, title, search, pager, views) and the view below it.
+List pages (Pipeline, Leads, Tasks & Activities, Notes, Emails, Campaigns, Salespeople, Sales Teams, configuration,
+and Sales Orders) use Odoo's own two-part layout, full width: the control panel (New, title,
+search, pager, views) and the view below it. CRM ▸ Sales ▸ Quotations opens the Quotations
+workspace from Modern Sales.
+
+Emails are the mail messages/notifications attached to CRM records; incoming and outgoing
+delivery still uses Odoo's mail gateway and server configuration. Calendar synchronization is
+provided by Odoo Calendar itself (Google or Outlook connectors), not by a custom sync service.
 
 ## The "+ New" button in the sidebar
 Under the search box, the sidebar shows one **+ New …** button. It creates the record
@@ -51,7 +59,7 @@ campaign** on Campaigns, **New tag** under Configuration ▸ Tags and so on. It 
 appears when you are allowed to create (`checkAccessRight`). On phones the sidebar is
 a drawer, so Odoo's own **New** button stays visible in lists and boards.
 
-Counters: **Activities** shows your late + today activities, **Leads** the leads
+Counters: **Tasks & Activities** shows your late + today activities, **Leads** the leads
 without a salesperson. Ctrl+K finds opportunities, campaigns and quotations by name.
 
 ## Theme
@@ -60,7 +68,7 @@ Colours, fonts, radius, density and light/dark come from `modern_theme`
 (`--cm-*`) are aliases of the theme tokens, so any theme change restyles the CRM.
 
 ## Depends on
-`modern_theme`, `crm`, `utm`, `mail`, `sales_team`.
+`modern_theme`, `crm`, `utm`, `mail`, `calendar`, `sales_team`, `customer_modern`, `sales_modern`.
 
 ## Design
 Pages are scoped under `.o_cm` and only use theme tokens; standard Odoo views keep
@@ -100,14 +108,14 @@ opportunities when the setting is off).
   ```
   They verify that every embedded view, field and method still exists.
 
-## Sales (built in, switches on by itself)
-When the Sales app is installed (with `sale_crm`, which Odoo installs automatically for
-CRM + Sales), CRM Modern shows its sales parts; without Sales they stay hidden and nothing
-depends on it:
+## Sales
+Modern Sales is a dependency so CRM ▸ Sales ▸ Quotations opens
+`sales_modern.action_quotations`. Opportunity-specific sales features require `sale_crm`
+(which Odoo installs automatically for CRM + Sales):
 * opportunity page: **Quotation** tab (quick quote: customer, products, Save draft /
   Create & send / Confirm order; Send, Confirm, Invoice, Print, Cancel on existing ones);
-* Deals: **Quotations** and **Sales Orders** pages (hidden through
-  `ir.ui.menu._load_menus_blacklist` when Sales is missing);
+* Deals: **Sales Orders** page and quotation-related actions (hidden through
+  `ir.ui.menu._load_menus_blacklist` when `sale_crm` is missing);
 * team cards: invoiced this month vs target and number of sales orders.
 
 The former bridge module `crm_modern_sale` is merged into this one (uninstall it first).

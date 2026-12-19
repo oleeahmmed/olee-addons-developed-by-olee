@@ -338,20 +338,9 @@
     }
 }
 
-// Embedded native Odoo views. The card hugs its rows instead of painting a
-// full-height void under a short list, and the toolbar keeps one line.
+// Embedded native Odoo view controls and empty-state presentation.
 .o_cm.o_cm_page.o_cm_page--native {
-    overflow: auto;
     .cm-native {
-        flex: 0 1 auto;
-        overflow: visible;
-        > .o_view_controller, > .o_cm_native_view { flex: 0 1 auto; min-height: 12rem; overflow: visible; }
-        .o_list_view, .o_list_view > .o_content, .o_list_renderer,
-        .o_kanban_view, .o_kanban_view > .o_content, .o_kanban_renderer {
-            flex: 0 1 auto;
-            height: auto;
-            min-height: 12rem;
-        }
         // An empty view shows Odoo's full help (video, title, text): let it fill the
         // page like the shared app-kit pages instead of clipping the text.
         .o_list_view > .o_content:has(.o_view_nocontent),

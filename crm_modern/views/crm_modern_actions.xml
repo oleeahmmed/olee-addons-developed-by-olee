@@ -17,9 +17,19 @@
         <field name="path">modern-crm-leads</field>
     </record>
     <record id="action_activities" model="ir.actions.client">
-        <field name="name">Activities</field>
+        <field name="name">Tasks &amp; Activities</field>
         <field name="tag">crm_modern.activities</field>
         <field name="path">modern-crm-activities</field>
+    </record>
+    <record id="action_notes" model="ir.actions.client">
+        <field name="name">Notes</field>
+        <field name="tag">crm_modern.notes</field>
+        <field name="path">modern-crm-notes</field>
+    </record>
+    <record id="action_emails" model="ir.actions.client">
+        <field name="name">Emails</field>
+        <field name="tag">crm_modern.emails</field>
+        <field name="path">modern-crm-emails</field>
     </record>
     <record id="action_campaigns" model="ir.actions.client">
         <field name="name">Campaigns</field>
