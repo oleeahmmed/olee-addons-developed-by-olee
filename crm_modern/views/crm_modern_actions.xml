@@ -7,7 +7,7 @@
         <field name="path">modern-crm-home</field>
     </record>
     <record id="action_pipeline" model="ir.actions.client">
-        <field name="name">Pipeline</field>
+        <field name="name">Opportunities</field>
         <field name="tag">crm_modern.pipeline</field>
         <field name="path">modern-crm-pipeline</field>
     </record>

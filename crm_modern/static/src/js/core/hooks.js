@@ -83,6 +83,9 @@ export function useLeadActions(reload) {
                 views: [[false, "form"]],
             });
         },
+        newQuotation(id) {
+            return orm.call("crm.lead", "action_sale_quotations_new", [[id]]).then((result) => action.doAction(result));
+        },
         async won(id) {
             const result = await orm.call("crm.lead", "action_set_won_rainbowman", [[id]]);
             if (result && result.effect) {

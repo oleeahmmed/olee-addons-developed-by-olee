@@ -2,7 +2,7 @@
 <templates xml:space="preserve">
 
     <t t-name="crm_modern.Record">
-        <div class="o_cm o_cm_page cm-rec">
+        <div t-attf-class="o_cm o_cm_page cm-rec {{ isOpp ? 'cm-rec--opportunity' : 'cm-rec--lead' }}">
             <div class="cm-container">
                 <t t-if="state.loading">
                     <div class="cm-skeleton u-h-3"/>
@@ -12,204 +12,451 @@
                 <t t-else="">
                     <t t-set="rec" t-value="state.rec"/>
 
-                    <section class="cm-card cm-rec-hero">
-                    <header class="cm-rec-head">
-                        <div class="cm-rec-topline">
-                            <button type="button" class="cm-rec-crumb" t-on-click="back">
-                                <i class="fa fa-arrow-left" aria-hidden="true"/> <t t-esc="isOpp ? 'Pipeline' : 'Leads'"/>
-                            </button>
-                            <span class="cm-rec-record-type"><i t-attf-class="fa {{ isOpp ? 'fa-briefcase' : 'fa-user-plus' }}" aria-hidden="true"/><t t-esc="isOpp ? 'Opportunity' : 'Lead'"/></span>
-                        </div>
-                        <div class="cm-rec-titlebar">
-                            <div class="cm-rec-title">
-                                <h1 t-esc="rec.name"/>
-                                <Stars value="rec.priority" onChange="canWrite ? (v) => this.write({ priority: v }, { quiet: true }) : undefined"/>
-                                <span t-if="rec.won_status === 'won'" class="cm-badge cm-badge-success"><i class="fa fa-trophy" aria-hidden="true"/> Won</span>
-                                <span t-elif="rec.won_status === 'lost'" class="cm-badge cm-badge-danger" t-att-title="rec.lost_reason_id ? rec.lost_reason_id[1] : ''">
-                                    <i class="fa fa-times-circle" aria-hidden="true"/> Lost<t t-if="rec.lost_reason_id"> · <t t-esc="rec.lost_reason_id[1]"/></t>
-                                </span>
-                                <span t-elif="!isOpp" class="cm-badge cm-badge-info">Lead</span>
-                                <span t-if="!canWrite" class="cm-badge cm-badge-outline" title="You can view this record but not change it">
-                                    <i class="fa fa-lock" aria-hidden="true"/> Read only
-                                </span>
+                    <t t-if="isOpp">
+                        <div class="cm-opp-workspace">
+                            <header class="cm-opp-topbar">
+                                <button type="button" class="cm-opp-back" t-on-click="back">
+                                    <i class="fa fa-arrow-left" aria-hidden="true"/> Opportunities
+                                </button>
+                                <i class="fa fa-angle-right cm-opp-separator" aria-hidden="true"/>
+                                <span class="cm-opp-current"><i class="fa fa-briefcase" aria-hidden="true"/> Opportunity</span>
+                                <span t-if="rec.create_date" class="cm-opp-created">Created <t t-esc="shortDate(rec.create_date)"/></span>
+                                <button type="button" class="cm-opp-open-form" title="Open in Odoo form" aria-label="Open in Odoo form" t-on-click="() => this.leadActions.openForm(rec.id)">
+                                    <i class="fa fa-external-link" aria-hidden="true"/> <span>Open record</span>
+                                </button>
+                            </header>
+
+                            <section class="cm-opp-hero">
+                                <div class="cm-opp-hero-row">
+                                    <div class="cm-opp-identity">
+                                        <span class="cm-opp-avatar"><i class="fa fa-briefcase" aria-hidden="true"/></span>
+                                        <div class="cm-opp-titleblock">
+                                            <div class="cm-opp-eyebrow">
+                                                <span>OPPORTUNITY</span>
+                                                <span t-if="rec.won_status === 'won'" class="cm-opp-status is-won"><i class="fa fa-trophy" aria-hidden="true"/> Won</span>
+                                                <span t-elif="rec.won_status === 'lost'" class="cm-opp-status is-lost" t-att-title="rec.lost_reason_id ? rec.lost_reason_id[1] : ''">
+                                                    <i class="fa fa-times-circle" aria-hidden="true"/> Lost<t t-if="rec.lost_reason_id"> · <t t-esc="rec.lost_reason_id[1]"/></t>
+                                                </span>
+                                                <span t-elif="!rec.active" class="cm-opp-status">Archived</span>
+                                                <span t-if="!canWrite" class="cm-opp-status is-readonly"><i class="fa fa-lock" aria-hidden="true"/> Read only</span>
+                                            </div>
+                                            <h1 t-esc="rec.name"/>
+                                            <div class="cm-opp-contact">
+                                                <span t-if="rec.partner_id or rec.partner_name"><i class="fa fa-building-o" aria-hidden="true"/> <t t-esc="rec.partner_id ? rec.partner_id[1] : rec.partner_name"/></span>
+                                                <span t-if="showContact"><i class="fa fa-user-o" aria-hidden="true"/> <t t-esc="rec.contact_name"/></span>
+                                                <a t-if="rec.email_from" t-attf-href="mailto:{{ rec.email_from }}"><i class="fa fa-envelope-o" aria-hidden="true"/> <t t-esc="rec.email_from"/></a>
+                                                <a t-if="rec.phone" t-attf-href="tel:{{ rec.phone }}"><i class="fa fa-phone" aria-hidden="true"/> <t t-esc="rec.phone"/></a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="cm-opp-hero-tools">
+                                        <div class="cm-opp-priority"><span>Priority</span><Stars value="rec.priority" onChange="canWrite ? (v) => this.write({ priority: v }, { quiet: true }) : undefined"/></div>
+                                        <div class="cm-opp-actions">
+                                            <t t-if="canWrite">
+                                                <button t-if="rec.active and rec.won_status !== 'won'" type="button" class="cm-btn cm-btn-success cm-btn-sm" t-on-click="() => this.leadActions.won(rec.id)">
+                                                    <i class="fa fa-trophy" aria-hidden="true"/> Mark won
+                                                </button>
+                                                <button t-if="rec.active" type="button" class="cm-btn cm-btn-outline cm-btn-sm cm-btn-lost" t-on-click="() => this.leadActions.lost([rec.id])">
+                                                    <i class="fa fa-times-circle" aria-hidden="true"/> Mark lost
+                                                </button>
+                                                <button t-else="" type="button" class="cm-btn cm-btn-primary cm-btn-sm" t-on-click="() => this.leadActions.restore([rec.id])">
+                                                    <i class="fa fa-undo" aria-hidden="true"/> Restore
+                                                </button>
+                                                <button t-if="canUnlink" type="button" class="cm-btn cm-btn-ghost cm-btn-icon cm-btn-sm cm-btn-delete" title="Delete" aria-label="Delete" t-on-click="confirmDelete">
+                                                    <i class="fa fa-trash-o" aria-hidden="true"/>
+                                                </button>
+                                            </t>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="cm-opp-stage">
+                                    <div class="cm-opp-stage-heading">
+                                        <div><span>DEAL STAGE</span><strong t-esc="rec.stage_id ? rec.stage_id[1] : 'No stage'"/></div>
+                                        <span t-if="state.stages.length" class="cm-opp-step-count">Step <t t-esc="Math.max(1, stageIndex + 1)"/> of <t t-esc="state.stages.length"/></span>
+                                    </div>
+                                    <nav class="cm-stepper-wrap cm-opp-stage-scroll" aria-label="Opportunity stage">
+                                        <div class="cm-stepper cm-stepper--sm cm-opp-stepper">
+                                            <t t-foreach="state.stages" t-as="st" t-key="st.id">
+                                                <button type="button" t-att-disabled="!canWrite" t-att-aria-current="st.id === rec.stage_id[0] ? 'step' : undefined"
+                                                        t-att-class="{ 'cm-done': st_index &lt; stageIndex, 'cm-won': st.is_won }"
+                                                        t-on-click="() => this.setStage(st)">
+                                                    <i t-if="st_index &lt; stageIndex" class="fa fa-check" aria-hidden="true"/>
+                                                    <t t-esc="st.name"/>
+                                                </button>
+                                            </t>
+                                        </div>
+                                    </nav>
+                                </div>
+                            </section>
+
+                            <section class="cm-opp-metrics" aria-label="Opportunity forecast">
+                                <label class="cm-opp-metric cm-opp-metric--revenue">
+                                    <span class="cm-opp-metric-label"><i class="fa fa-money" aria-hidden="true"/> Expected revenue</span>
+                                    <span class="cm-opp-metric-value cm-opp-money">
+                                        <span class="cm-opp-currency" t-esc="currencyLabel"/>
+                                        <input type="number" min="0" step="100" class="cm-inline-input cm-opp-metric-input cm-tabular"
+                                               t-att-value="rec.expected_revenue" t-on-change="(ev) => this.onNumber('expected_revenue', ev)"/>
+                                    </span>
+                                </label>
+                                <div class="cm-opp-metric">
+                                    <span class="cm-opp-metric-label"><i class="fa fa-bullseye" aria-hidden="true"/> Win probability</span>
+                                    <strong class="cm-opp-metric-value"><t t-esc="Math.round(rec.probability)"/>%</strong>
+                                    <div class="cm-opp-probability" role="presentation"><span t-attf-style="width: {{ Math.round(rec.probability) }}%"/></div>
+                                </div>
+                                <div class="cm-opp-metric">
+                                    <span class="cm-opp-metric-label"><i class="fa fa-line-chart" aria-hidden="true"/> Weighted forecast</span>
+                                    <strong class="cm-opp-metric-value" t-esc="m((rec.expected_revenue or 0) * (rec.probability or 0) / 100)"/>
+                                </div>
+                                <div class="cm-opp-metric cm-opp-metric--date">
+                                    <span class="cm-opp-metric-label"><i class="fa fa-calendar-o" aria-hidden="true"/> Expected close</span>
+                                    <MtDateInput value="rec.date_deadline or ''" onChange.bind="onDate" class="'cm-inline-input cm-opp-date-input'" placeholder="'No date'"/>
+                                </div>
+                            </section>
+
+                            <div class="cm-opp-content">
+                                <main class="cm-opp-main" t-att-class="{ 'cm-readonly': !canWrite }">
+                                    <fieldset class="cm-fieldset cm-opp-fields-wrap" t-att-disabled="!canWrite">
+                                        <section class="cm-opp-card cm-opp-details">
+                                            <header class="cm-opp-card-heading">
+                                                <span class="cm-opp-card-icon"><i class="fa fa-sliders" aria-hidden="true"/></span>
+                                                <div><h2>Deal details</h2><p>Ownership, attribution and context</p></div>
+                                            </header>
+                                            <div class="cm-opp-field-grid">
+                                                <div class="cm-opp-field">
+                                                    <label for="cm_opp_user">Salesperson</label>
+                                                    <select id="cm_opp_user" class="cm-inline-input" t-on-change="(ev) => this.onMany2one('user_id', ev)">
+                                                        <option value="">Unassigned</option>
+                                                        <t t-foreach="state.users" t-as="u" t-key="u.id"><option t-att-value="u.id" t-att-selected="rec.user_id and rec.user_id[0] === u.id" t-esc="u.name"/></t>
+                                                    </select>
+                                                </div>
+                                                <div class="cm-opp-field">
+                                                    <label for="cm_opp_team">Sales team</label>
+                                                    <select id="cm_opp_team" class="cm-inline-input" t-on-change="(ev) => this.onMany2one('team_id', ev)">
+                                                        <option value="">No team</option>
+                                                        <t t-foreach="state.teams" t-as="team" t-key="team.id"><option t-att-value="team.id" t-att-selected="rec.team_id and rec.team_id[0] === team.id" t-esc="team.name"/></t>
+                                                    </select>
+                                                </div>
+                                                <div class="cm-opp-field">
+                                                    <label for="cm_opp_campaign">Campaign</label>
+                                                    <select id="cm_opp_campaign" class="cm-inline-input" t-on-change="(ev) => this.onMany2one('campaign_id', ev)">
+                                                        <option value="">No campaign</option>
+                                                        <t t-foreach="state.campaigns" t-as="campaign" t-key="campaign.id"><option t-att-value="campaign.id" t-att-selected="rec.campaign_id and rec.campaign_id[0] === campaign.id" t-esc="campaign.title"/></t>
+                                                    </select>
+                                                </div>
+                                                <div class="cm-opp-field">
+                                                    <label for="cm_opp_source">Source</label>
+                                                    <select id="cm_opp_source" class="cm-inline-input" t-on-change="(ev) => this.onMany2one('source_id', ev)">
+                                                        <option value="">No source</option>
+                                                        <t t-foreach="state.sources" t-as="source" t-key="source.id"><option t-att-value="source.id" t-att-selected="rec.source_id and rec.source_id[0] === source.id" t-esc="source.name"/></t>
+                                                    </select>
+                                                </div>
+                                                <div class="cm-opp-field cm-opp-field--tags">
+                                                    <label for="cm_opp_tags">Tags</label>
+                                                    <TagInput id="'cm_opp_tags'" value="state.tags" onChange.bind="setTags"/>
+                                                </div>
+                                            </div>
+                                            <div class="cm-opp-notes">
+                                                <label for="cm_opp_notes"><i class="fa fa-sticky-note-o" aria-hidden="true"/> Deal notes</label>
+                                                <textarea id="cm_opp_notes" class="cm-inline-input cm-notes" rows="4"
+                                                          placeholder="Budget, decision maker, next steps…"
+                                                          t-att-value="notesText" t-on-change="onDescription"/>
+                                            </div>
+                                        </section>
+
+                                        <section t-if="state.activities.length" class="cm-opp-card cm-opp-upcoming">
+                                            <header class="cm-opp-card-heading">
+                                                <span class="cm-opp-card-icon is-activity"><i class="fa fa-calendar-check-o" aria-hidden="true"/></span>
+                                                <div><h2>Upcoming activities</h2><p>Keep the deal moving forward</p></div>
+                                                <span class="cm-count" t-esc="state.activities.length"/>
+                                            </header>
+                                            <ul class="cm-mini-list">
+                                                <t t-foreach="state.activities" t-as="a" t-key="a.id">
+                                                    <li>
+                                                        <ActivityIcon type="state.types[a.activity_type_id[0]]" small="true"/>
+                                                        <div class="cm-mini-body">
+                                                            <div class="cm-truncate cm-mini-title" t-esc="a.summary or a.activity_type_id[1]"/>
+                                                            <div class="cm-mini-sub"><DueLabel date="a.date_deadline"/><t t-if="a.user_id"> · <t t-esc="a.user_id[1]"/></t></div>
+                                                        </div>
+                                                        <div t-if="canWrite" class="cm-mini-actions">
+                                                            <button type="button" class="cm-icon-btn cm-icon-btn--ok" title="Mark as done" aria-label="Mark as done"
+                                                                    t-on-click="() => this.activityActions.markDone(a, state.types[a.activity_type_id[0]])"><i class="fa fa-check" aria-hidden="true"/></button>
+                                                            <button type="button" class="cm-icon-btn" title="Edit" aria-label="Edit activity" t-on-click="() => this.activityActions.edit(a.id)"><i class="fa fa-pencil" aria-hidden="true"/></button>
+                                                            <button type="button" class="cm-icon-btn cm-icon-btn--danger" title="Cancel" aria-label="Cancel activity" t-on-click="() => this.activityActions.cancel(a.id)"><i class="fa fa-times" aria-hidden="true"/></button>
+                                                        </div>
+                                                    </li>
+                                                </t>
+                                            </ul>
+                                        </section>
+                                    </fieldset>
+                                    <t t-foreach="recordSections" t-as="section" t-key="section.key">
+                                        <t t-component="section.Component" record="rec" reload.bind="reload"/>
+                                    </t>
+                                </main>
+
+                                <aside class="cm-opp-sidebar">
+                                    <RecordActions t-if="canWrite" record="rec" users="state.users" reload.bind="reload"
+                                                   onAdvancedSchedule="() => this.activityActions.schedule([rec.id])"/>
+                                    <div class="cm-opp-timeline cm-card cm-chatter">
+                                        <t t-foreach="[state.chatterKey]" t-as="k" t-key="k">
+                                            <Chatter threadModel="'crm.lead'" threadId="rec.id" has_activities="false"/>
+                                        </t>
+                                    </div>
+                                </aside>
                             </div>
-                            <div class="cm-rec-actions">
-                                <t t-if="canWrite">
-                                <button t-if="!isOpp and rec.active" class="cm-btn cm-btn-primary cm-btn-sm cm-rec-action-main" t-on-click="() => this.leadActions.convert([rec.id])">
-                                    <i class="fa fa-exchange" aria-hidden="true"/> Convert
+
+                            <nav t-if="canWrite" class="cm-opp-mobile-actions" aria-label="Opportunity actions">
+                                <button t-if="rec.active and rec.won_status !== 'won'" type="button" class="cm-opp-mobile-btn is-success" t-on-click="() => this.leadActions.won(rec.id)">
+                                    <i class="fa fa-trophy" aria-hidden="true"/> Mark won
                                 </button>
-                                <button t-if="isOpp and rec.active and rec.won_status !== 'won'" class="cm-btn cm-btn-success cm-btn-sm cm-rec-action-main" t-on-click="() => this.leadActions.won(rec.id)">
-                                    <i class="fa fa-trophy" aria-hidden="true"/> Won
+                                <button t-if="rec.active" type="button" class="cm-opp-mobile-btn is-danger" t-on-click="() => this.leadActions.lost([rec.id])">
+                                    <i class="fa fa-times-circle" aria-hidden="true"/> Mark lost
                                 </button>
-                                <button t-if="rec.active" class="cm-btn cm-btn-outline cm-btn-sm cm-btn-lost cm-rec-action-main" t-on-click="() => this.leadActions.lost([rec.id])">
-                                    <i class="fa fa-times-circle" aria-hidden="true"/> Lost
-                                </button>
-                                <button t-else="" class="cm-btn cm-btn-outline cm-btn-sm cm-rec-action-main" t-on-click="() => this.leadActions.restore([rec.id])">
+                                <button t-else="" type="button" class="cm-opp-mobile-btn is-primary" t-on-click="() => this.leadActions.restore([rec.id])">
                                     <i class="fa fa-undo" aria-hidden="true"/> Restore
                                 </button>
-                                </t>
-                                <button t-if="canUnlink" class="cm-btn cm-btn-ghost cm-btn-icon cm-btn-sm cm-btn-delete" title="Delete" aria-label="Delete"
-                                        t-on-click="confirmDelete">
-                                    <i class="fa fa-trash-o" aria-hidden="true"/>
-                                </button>
-                                <button class="cm-btn cm-btn-ghost cm-btn-icon cm-btn-sm" title="Open in Odoo form" aria-label="Open in Odoo form" t-on-click="() => this.leadActions.openForm(rec.id)">
-                                    <i class="fa fa-external-link" aria-hidden="true"/>
-                                </button>
+                            </nav>
+                        </div>
+                    </t>
+
+                    <t t-else="">
+                        <div class="cm-lead-workspace">
+                            <header class="cm-lead-header">
+                                <div class="cm-lead-heading">
+                                    <button type="button" class="cm-lead-back" t-on-click="back"><i class="fa fa-arrow-left" aria-hidden="true"/> Leads</button>
+                                    <div class="cm-lead-breadcrumb"><span>Leads</span><i class="fa fa-angle-right" aria-hidden="true"/><strong t-esc="rec.name"/></div>
+                                    <span t-att-class="'cm-lead-save-status is-' + state.saveStatus" role="status">
+                                        <i t-attf-class="fa {{ state.saveStatus === 'saving' ? 'fa-circle-o-notch fa-spin' : state.saveStatus === 'error' ? 'fa-exclamation-circle' : 'fa-check' }}" aria-hidden="true"/>
+                                        <t t-esc="state.saveStatus === 'saving' ? 'Saving…' : state.saveStatus === 'error' ? 'Save failed' : 'Saved'"/>
+                                    </span>
+                                </div>
+                                <div class="cm-lead-header-actions">
+                                    <button t-if="canWrite and rec.active and rec.won_status !== 'won'" type="button" class="cm-btn cm-btn-success cm-btn-sm"
+                                            t-on-click="() => this.leadActions.won(rec.id)">
+                                        <i class="fa fa-check" aria-hidden="true"/> Won
+                                    </button>
+                                    <button t-if="canWrite and rec.active" type="button" class="cm-btn cm-btn-outline cm-btn-sm cm-btn-lost"
+                                            t-on-click="() => this.leadActions.lost([rec.id])">
+                                        <i class="fa fa-times" aria-hidden="true"/> Lost
+                                    </button>
+                                    <button t-if="canWrite and !rec.active" type="button" class="cm-btn cm-btn-outline cm-btn-sm"
+                                            t-on-click="() => this.leadActions.restore([rec.id])">
+                                        <i class="fa fa-undo" aria-hidden="true"/> Restore
+                                    </button>
+                                </div>
+                                <nav t-if="state.stages.length" class="cm-lead-stagebar" aria-label="Lead stage">
+                                    <span class="cm-lead-stage-label">Stage:</span>
+                                    <div class="cm-lead-stepper">
+                                        <t t-foreach="state.stages" t-as="stage" t-key="stage.id">
+                                            <button type="button" t-att-disabled="!canWrite"
+                                                    t-att-aria-current="stage.id === rec.stage_id?.[0] ? 'step' : undefined"
+                                                    t-att-class="{ 'is-done': stage_index &lt; stageIndex, 'is-current': stage.id === rec.stage_id?.[0], 'is-won': stage.is_won }"
+                                                    t-on-click="() => this.setStage(stage)">
+                                                <i t-attf-class="fa {{ stage_index &lt; stageIndex ? 'fa-check' : stage.id === rec.stage_id?.[0] ? 'fa-dot-circle-o' : 'fa-circle-o' }}" aria-hidden="true"/>
+                                                <span t-esc="stage.name"/>
+                                            </button>
+                                            <i t-if="stage_index &lt; state.stages.length - 1" class="fa fa-long-arrow-right cm-lead-stage-arrow" aria-hidden="true"/>
+                                        </t>
+                                    </div>
+                                </nav>
+                            </header>
+
+                            <div class="cm-lead-layout">
+                                <main class="cm-lead-main" t-att-class="{ 'cm-readonly': !canWrite }">
+                                    <fieldset class="cm-fieldset cm-lead-form-card" t-att-disabled="!canWrite">
+                                        <div class="cm-lead-title-field">
+                                            <label for="cm_lead_name">Lead title <span aria-hidden="true">*</span></label>
+                                            <input id="cm_lead_name" type="text" class="cm-inline-input cm-lead-title-input" t-att-value="rec.name"
+                                                   t-on-change="(ev) => this.onText('name', ev)"/>
+                                        </div>
+
+                                        <div class="cm-lead-forecast">
+                                            <label class="cm-lead-field">
+                                                <span>Expected revenue <span t-esc="'(' + currencyLabel + ')'"/></span>
+                                                <input type="number" min="0" step="100" class="cm-inline-input cm-tabular"
+                                                       t-att-value="rec.expected_revenue" t-on-change="(ev) => this.onNumber('expected_revenue', ev)"/>
+                                            </label>
+                                            <label class="cm-lead-field">
+                                                <span>Probability (%)</span>
+                                                <div class="cm-lead-percent">
+                                                    <input type="number" min="0" max="100" step="0.01" class="cm-inline-input cm-tabular"
+                                                           t-att-value="rec.probability" t-on-change="onProbability"/>
+                                                    <span>%</span>
+                                                </div>
+                                            </label>
+                                        </div>
+
+                                        <div class="cm-lead-form-columns">
+                                            <section class="cm-lead-group">
+                                                <h2>Contact information</h2>
+                                                <label class="cm-lead-field">
+                                                    <span>Company / customer</span>
+                                                    <RecordPicker resModel="'res.partner'" value="rec.partner_id ? rec.partner_id : false"
+                                                                  onSelect.bind="setPartner" placeholder="'Search customers…'" id="'cm_lead_partner'"/>
+                                                </label>
+                                                <label class="cm-lead-field">
+                                                    <span>Company name (if not in contacts)</span>
+                                                    <input type="text" class="cm-inline-input" t-att-value="rec.partner_id ? '' : rec.partner_name"
+                                                           t-on-change="setCompanyName"/>
+                                                </label>
+                                                <label class="cm-lead-field">
+                                                    <span>Contact name</span>
+                                                    <input type="text" class="cm-inline-input" t-att-value="rec.contact_name"
+                                                           t-on-change="(ev) => this.onText('contact_name', ev)"/>
+                                                </label>
+                                                <label class="cm-lead-field">
+                                                    <span>Phone</span>
+                                                    <input type="tel" class="cm-inline-input" t-att-value="rec.phone"
+                                                           t-on-change="(ev) => this.onText('phone', ev)"/>
+                                                </label>
+                                                <label class="cm-lead-field">
+                                                    <span>Email</span>
+                                                    <input type="email" class="cm-inline-input" t-att-value="rec.email_from"
+                                                           t-on-change="(ev) => this.onText('email_from', ev)"/>
+                                                </label>
+                                            </section>
+
+                                            <section class="cm-lead-group">
+                                                <h2>Deal &amp; assignment</h2>
+                                                <label class="cm-lead-field">
+                                                    <span>Salesperson</span>
+                                                    <select class="cm-inline-input" t-on-change="(ev) => this.onMany2one('user_id', ev)">
+                                                        <option value="">Unassigned</option>
+                                                        <t t-foreach="state.users" t-as="u" t-key="u.id"><option t-att-value="u.id" t-att-selected="rec.user_id and rec.user_id[0] === u.id" t-esc="u.name"/></t>
+                                                    </select>
+                                                </label>
+                                                <label class="cm-lead-field">
+                                                    <span>Sales team</span>
+                                                    <select class="cm-inline-input" t-on-change="(ev) => this.onMany2one('team_id', ev)">
+                                                        <option value="">No team</option>
+                                                        <t t-foreach="state.teams" t-as="team" t-key="team.id"><option t-att-value="team.id" t-att-selected="rec.team_id and rec.team_id[0] === team.id" t-esc="team.name"/></t>
+                                                    </select>
+                                                </label>
+                                                <label class="cm-lead-field">
+                                                    <span>Expected closing</span>
+                                                    <MtDateInput value="rec.date_deadline or ''" onChange.bind="onDate" placeholder="'Select date'" class="'cm-inline-input'"/>
+                                                </label>
+                                                <div class="cm-lead-field">
+                                                    <span>Priority</span>
+                                                    <Stars value="rec.priority" onChange="canWrite ? (v) => this.write({ priority: v }, { quiet: true }) : undefined"/>
+                                                </div>
+                                                <div class="cm-lead-field cm-lead-tags">
+                                                    <span>Tags</span>
+                                                    <TagInput id="'cm_lead_tags'" value="state.tags" onChange.bind="setTags"/>
+                                                </div>
+                                            </section>
+                                        </div>
+
+                                        <nav class="cm-lead-tabs" role="tablist" aria-label="Additional lead information">
+                                            <button type="button" role="tab" t-att-aria-selected="state.leadTab === 'notes' ? 'true' : 'false'"
+                                                    t-att-class="{ 'is-active': state.leadTab === 'notes' }" t-on-click="() => this.setLeadTab('notes')">
+                                                <i class="fa fa-sticky-note-o" aria-hidden="true"/> Internal notes
+                                            </button>
+                                            <button type="button" role="tab" t-att-aria-selected="state.leadTab === 'marketing' ? 'true' : 'false'"
+                                                    t-att-class="{ 'is-active': state.leadTab === 'marketing' }" t-on-click="() => this.setLeadTab('marketing')">
+                                                <i class="fa fa-bullhorn" aria-hidden="true"/> Marketing &amp; source
+                                            </button>
+                                            <button type="button" role="tab" t-att-aria-selected="state.leadTab === 'extra' ? 'true' : 'false'"
+                                                    t-att-class="{ 'is-active': state.leadTab === 'extra' }" t-on-click="() => this.setLeadTab('extra')">
+                                                <i class="fa fa-ellipsis-h" aria-hidden="true"/> Extra info
+                                            </button>
+                                        </nav>
+
+                                        <section t-if="state.leadTab === 'notes'" class="cm-lead-tab-panel" role="tabpanel">
+                                            <label for="cm_lead_notes">Notes</label>
+                                            <textarea id="cm_lead_notes" class="cm-inline-input cm-notes" rows="4"
+                                                      placeholder="Client needs, decision makers, next steps…"
+                                                      t-att-value="notesText" t-on-change="onDescription"/>
+                                        </section>
+                                        <section t-elif="state.leadTab === 'marketing'" class="cm-lead-tab-panel cm-lead-marketing" role="tabpanel">
+                                            <label class="cm-lead-field">
+                                                <span>Campaign</span>
+                                                <select class="cm-inline-input" t-on-change="(ev) => this.onMany2one('campaign_id', ev)">
+                                                    <option value="">No campaign</option>
+                                                    <t t-foreach="state.campaigns" t-as="campaign" t-key="campaign.id"><option t-att-value="campaign.id" t-att-selected="rec.campaign_id and rec.campaign_id[0] === campaign.id" t-esc="campaign.title"/></t>
+                                                </select>
+                                            </label>
+                                            <label class="cm-lead-field">
+                                                <span>Medium</span>
+                                                <select class="cm-inline-input" t-on-change="(ev) => this.onMany2one('medium_id', ev)">
+                                                    <option value="">No medium</option>
+                                                    <t t-foreach="state.mediums" t-as="medium" t-key="medium.id"><option t-att-value="medium.id" t-att-selected="rec.medium_id and rec.medium_id[0] === medium.id" t-esc="medium.name"/></t>
+                                                </select>
+                                            </label>
+                                            <label class="cm-lead-field">
+                                                <span>Source</span>
+                                                <select class="cm-inline-input" t-on-change="(ev) => this.onMany2one('source_id', ev)">
+                                                    <option value="">No source</option>
+                                                    <t t-foreach="state.sources" t-as="source" t-key="source.id"><option t-att-value="source.id" t-att-selected="rec.source_id and rec.source_id[0] === source.id" t-esc="source.name"/></t>
+                                                </select>
+                                            </label>
+                                        </section>
+                                        <section t-else="" class="cm-lead-tab-panel cm-lead-extra" role="tabpanel">
+                                            <label class="cm-lead-field">
+                                                <span>Job position</span>
+                                                <input type="text" class="cm-inline-input" t-att-value="rec.function" t-on-change="(ev) => this.onText('function', ev)"/>
+                                            </label>
+                                            <label class="cm-lead-field">
+                                                <span>Website</span>
+                                                <input type="url" class="cm-inline-input" t-att-value="rec.website" t-on-change="(ev) => this.onText('website', ev)"/>
+                                            </label>
+                                            <label class="cm-lead-field">
+                                                <span>City</span>
+                                                <input type="text" class="cm-inline-input" t-att-value="rec.city" t-on-change="(ev) => this.onText('city', ev)"/>
+                                            </label>
+                                            <label class="cm-lead-field">
+                                                <span>Referred by</span>
+                                                <input type="text" class="cm-inline-input" t-att-value="rec.referred" t-on-change="(ev) => this.onText('referred', ev)"/>
+                                            </label>
+                                        </section>
+                                    </fieldset>
+                                </main>
+
+                                <aside class="cm-lead-sidebar">
+                                    <section class="cm-lead-chatter-box">
+                                        <div class="cm-lead-recipient"><i class="fa fa-user-o" aria-hidden="true"/><span>To:</span><strong t-esc="rec.contact_name or rec.partner_name or (rec.partner_id ? rec.partner_id[1] : 'Followers')"/></div>
+                                        <RecordActions t-if="canWrite" record="rec" users="state.users" reload.bind="reload"
+                                                       onAdvancedSchedule="() => this.activityActions.schedule([rec.id])"/>
+                                        <div t-else="" class="cm-lead-readonly-note"><i class="fa fa-lock" aria-hidden="true"/> Read-only record</div>
+                                    </section>
+                                    <section class="cm-lead-activities">
+                                        <header class="cm-lead-side-heading">
+                                            <div><h2>Planned activities</h2><p>Keep the next step on track</p></div>
+                                            <button t-if="canWrite" type="button" class="cm-btn cm-btn-primary cm-btn-sm cm-schedule-button" t-on-click="() => this.activityActions.schedule([rec.id])">
+                                                <i class="fa fa-calendar-check-o" aria-hidden="true"/> Schedule
+                                            </button>
+                                        </header>
+                                        <ul t-if="state.activities.length" class="cm-lead-activity-list">
+                                            <t t-foreach="state.activities" t-as="activity" t-key="activity.id">
+                                                <li>
+                                                    <ActivityIcon type="state.types[activity.activity_type_id[0]]" small="true"/>
+                                                    <div class="cm-lead-activity-copy">
+                                                        <strong t-esc="activity.summary or activity.activity_type_id[1]"/>
+                                                        <span><DueLabel date="activity.date_deadline"/><t t-if="activity.user_id"> · <t t-esc="activity.user_id[1]"/></t></span>
+                                                    </div>
+                                                    <button t-if="canWrite" type="button" class="cm-icon-btn cm-icon-btn--ok" title="Mark as done" aria-label="Mark as done"
+                                                            t-on-click="() => this.activityActions.markDone(activity, state.types[activity.activity_type_id[0]])">
+                                                        <i class="fa fa-check" aria-hidden="true"/>
+                                                    </button>
+                                                </li>
+                                            </t>
+                                        </ul>
+                                        <p t-else="" class="cm-lead-empty-activities">No planned activities yet.</p>
+                                    </section>
+                                    <section class="cm-lead-audit">
+                                        <header class="cm-lead-side-heading cm-lead-audit-heading">
+                                            <div><h2>Audit &amp; field change logs</h2><p>Tracked updates and team conversation</p></div>
+                                        </header>
+                                        <div class="cm-lead-timeline cm-chatter">
+                                            <t t-foreach="[state.chatterKey]" t-as="key" t-key="key">
+                                                <Chatter threadModel="'crm.lead'" threadId="rec.id" has_activities="false"/>
+                                            </t>
+                                        </div>
+                                    </section>
+                                </aside>
                             </div>
                         </div>
-                        <div class="cm-rec-meta">
-                            <span t-if="rec.partner_id or rec.partner_name"><i class="fa fa-building-o" aria-hidden="true"/> <t t-esc="rec.partner_id ? rec.partner_id[1] : rec.partner_name"/></span>
-                            <span t-if="showContact"><i class="fa fa-user-o" aria-hidden="true"/> <t t-esc="rec.contact_name"/></span>
-                            <a t-if="rec.email_from" class="cm-link" t-attf-href="mailto:{{ rec.email_from }}"><i class="fa fa-envelope-o" aria-hidden="true"/> <t t-esc="rec.email_from"/></a>
-                            <a t-if="rec.phone" class="cm-link" t-attf-href="tel:{{ rec.phone }}"><i class="fa fa-phone" aria-hidden="true"/> <t t-esc="rec.phone"/></a>
-                            <span t-if="rec.create_date" class="cm-subtle">Created <t t-esc="shortDate(rec.create_date)"/></span>
-                        </div>
-                    </header>
-
-                    <nav t-if="isOpp" class="cm-stepper-wrap" aria-label="Stage">
-                        <div class="cm-stepper cm-stepper--sm">
-                            <t t-foreach="state.stages" t-as="st" t-key="st.id">
-                                <button type="button" t-att-disabled="!canWrite" t-att-aria-current="st.id === rec.stage_id[0] ? 'step' : undefined"
-                                        t-att-class="{ 'cm-done': st_index &lt; stageIndex, 'cm-won': st.is_won }"
-                                        t-on-click="() => this.setStage(st)">
-                                    <i t-if="st_index &lt; stageIndex" class="fa fa-check" aria-hidden="true"/>
-                                    <t t-esc="st.name"/>
-                                </button>
-                            </t>
-                        </div>
-                    </nav>
-                    </section>
-
-                    <div class="cm-rec-layout">
-                        <!-- deal facts: one card for numbers + owner + notes; activities only if scheduled -->
-                        <div class="cm-rec-main" t-att-class="{ 'cm-readonly': !canWrite }">
-                            <fieldset class="cm-fieldset cm-rec-side-fields" t-att-disabled="!canWrite">
-                            <div class="cm-card cm-rec-deal">
-                                <div class="cm-rec-section-head">
-                                    <span class="cm-rec-section-icon"><i class="fa fa-line-chart" aria-hidden="true"/></span>
-                                    <span><strong><t t-esc="isOpp ? 'Opportunity overview' : 'Lead qualification'"/></strong><small>Key details and ownership</small></span>
-                                </div>
-                                <div class="cm-rec-kpis">
-                                    <label class="cm-kpi">
-                                        <span>Expected revenue</span>
-                                        <span class="cm-kpi-money">
-                                            <span class="cm-kpi-currency" t-esc="currencyLabel"/>
-                                            <input type="number" min="0" step="100" class="cm-inline-input cm-tabular cm-kpi-big"
-                                                   t-att-value="rec.expected_revenue" t-on-change="(ev) => this.onNumber('expected_revenue', ev)"/>
-                                        </span>
-                                    </label>
-                                    <div t-if="isOpp" class="cm-kpi">
-                                        <span>Probability</span>
-                                        <strong class="cm-tabular cm-kpi-big"><t t-esc="Math.round(rec.probability)"/>%</strong>
-                                        <div class="cm-kpi-bar" role="presentation"><span t-attf-style="width: {{ Math.round(rec.probability) }}%"/></div>
-                                    </div>
-                                    <label t-if="isOpp" class="cm-kpi">
-                                        <span>Expected closing</span>
-                                        <MtDateInput value="rec.date_deadline or ''" onChange.bind="onDate" class="'cm-inline-input'" placeholder="'No date'"/>
-                                    </label>
-                                </div>
-                                <div class="cm-rec-props">
-                                    <div class="cm-prop">
-                                        <label for="cm_r_user">Salesperson</label>
-                                        <select id="cm_r_user" class="cm-inline-input" t-on-change="(ev) => this.onMany2one('user_id', ev)">
-                                            <option value="">Unassigned</option>
-                                            <t t-foreach="state.users" t-as="u" t-key="u.id">
-                                                <option t-att-value="u.id" t-att-selected="rec.user_id and rec.user_id[0] === u.id" t-esc="u.name"/>
-                                            </t>
-                                        </select>
-                                    </div>
-                                    <div class="cm-prop">
-                                        <label for="cm_r_team">Sales team</label>
-                                        <select id="cm_r_team" class="cm-inline-input" t-on-change="(ev) => this.onMany2one('team_id', ev)">
-                                            <option value="">No team</option>
-                                            <t t-foreach="state.teams" t-as="t" t-key="t.id">
-                                                <option t-att-value="t.id" t-att-selected="rec.team_id and rec.team_id[0] === t.id" t-esc="t.name"/>
-                                            </t>
-                                        </select>
-                                    </div>
-                                    <div class="cm-prop">
-                                        <label for="cm_r_campaign">Campaign</label>
-                                        <select id="cm_r_campaign" class="cm-inline-input" t-on-change="(ev) => this.onMany2one('campaign_id', ev)">
-                                            <option value="">No campaign</option>
-                                            <t t-foreach="state.campaigns" t-as="c" t-key="c.id">
-                                                <option t-att-value="c.id" t-att-selected="rec.campaign_id and rec.campaign_id[0] === c.id" t-esc="c.title"/>
-                                            </t>
-                                        </select>
-                                    </div>
-                                    <div class="cm-prop">
-                                        <label for="cm_r_source">Source</label>
-                                        <select id="cm_r_source" class="cm-inline-input" t-on-change="(ev) => this.onMany2one('source_id', ev)">
-                                            <option value="">No source</option>
-                                            <t t-foreach="state.sources" t-as="s" t-key="s.id">
-                                                <option t-att-value="s.id" t-att-selected="rec.source_id and rec.source_id[0] === s.id" t-esc="s.name"/>
-                                            </t>
-                                        </select>
-                                    </div>
-                                    <div class="cm-prop cm-prop--block">
-                                        <label for="cm_r_tags">Tags</label>
-                                        <TagInput id="'cm_r_tags'" value="state.tags" onChange.bind="setTags"/>
-                                    </div>
-                                </div>
-                                <div class="cm-rec-notes">
-                                    <label class="cm-side-title" for="cm_r_notes" t-esc="isOpp ? 'Deal notes' : 'Qualification notes'"/>
-                                    <textarea id="cm_r_notes" class="cm-inline-input cm-notes" rows="3"
-                                              t-att-placeholder="isOpp ? 'Budget, decision maker, next steps…' : 'Source, budget, timeline, decision maker…'"
-                                              t-att-value="notesText" t-on-change="onDescription"/>
-                                </div>
-                            </div>
-
-                            <div t-if="state.activities.length" class="cm-card cm-rec-next">
-                                <h3 class="cm-side-title">Next steps <span class="cm-count" t-esc="state.activities.length"/></h3>
-                                <ul class="cm-mini-list">
-                                    <t t-foreach="state.activities" t-as="a" t-key="a.id">
-                                        <li>
-                                            <ActivityIcon type="state.types[a.activity_type_id[0]]" small="true"/>
-                                            <div class="cm-mini-body">
-                                                <div class="cm-truncate cm-mini-title" t-esc="a.summary or a.activity_type_id[1]"/>
-                                                <div class="cm-mini-sub"><DueLabel date="a.date_deadline"/><t t-if="a.user_id"> · <t t-esc="a.user_id[1]"/></t></div>
-                                            </div>
-                                            <div t-if="canWrite" class="cm-mini-actions">
-                                                <button class="cm-icon-btn cm-icon-btn--ok" title="Mark as done" aria-label="Mark as done"
-                                                        t-on-click="() => this.activityActions.markDone(a, state.types[a.activity_type_id[0]])"><i class="fa fa-check" aria-hidden="true"/></button>
-                                                <button class="cm-icon-btn" title="Edit" aria-label="Edit activity" t-on-click="() => this.activityActions.edit(a.id)"><i class="fa fa-pencil" aria-hidden="true"/></button>
-                                                <button class="cm-icon-btn cm-icon-btn--danger" title="Cancel" aria-label="Cancel activity" t-on-click="() => this.activityActions.cancel(a.id)"><i class="fa fa-times" aria-hidden="true"/></button>
-                                            </div>
-                                        </li>
-                                    </t>
-                                </ul>
-                            </div>
-                            </fieldset>
-
-                            <t t-foreach="recordSections" t-as="section" t-key="section.key">
-                                <t t-component="section.Component" record="rec" reload.bind="reload"/>
-                            </t>
-                        </div>
-
-                        <!-- activity feed: composer + chatter -->
-                        <aside class="cm-rec-feed">
-                            <RecordActions t-if="canWrite" record="rec" users="state.users" reload.bind="reload"
-                                           onAdvancedSchedule="() => this.activityActions.schedule([rec.id])"/>
-                            <div class="cm-card cm-chatter cm-timeline">
-                                <t t-foreach="[state.chatterKey]" t-as="k" t-key="k">
-                                    <Chatter threadModel="'crm.lead'" threadId="rec.id" has_activities="false"/>
-                                </t>
-                            </div>
-                        </aside>
-                    </div>
-                    <nav t-if="canWrite" class="cm-rec-mobile-bar" aria-label="Quick record actions">
-                        <button t-if="!isOpp and rec.active" type="button" class="cm-rec-mobile-btn is-primary" t-on-click="() => this.leadActions.convert([rec.id])">
-                            <i class="fa fa-exchange" aria-hidden="true"/>Convert
-                        </button>
-                        <button t-if="isOpp and rec.active and rec.won_status !== 'won'" type="button" class="cm-rec-mobile-btn is-success" t-on-click="() => this.leadActions.won(rec.id)">
-                            <i class="fa fa-trophy" aria-hidden="true"/>Mark won
-                        </button>
-                        <button t-if="rec.active" type="button" class="cm-rec-mobile-btn is-danger" t-on-click="() => this.leadActions.lost([rec.id])">
-                            <i class="fa fa-times-circle" aria-hidden="true"/>Mark lost
-                        </button>
-                        <button t-else="" type="button" class="cm-rec-mobile-btn is-primary" t-on-click="() => this.leadActions.restore([rec.id])">
-                            <i class="fa fa-undo" aria-hidden="true"/>Restore
-                        </button>
-                    </nav>
+                    </t>
                 </t>
             </div>
         </div>

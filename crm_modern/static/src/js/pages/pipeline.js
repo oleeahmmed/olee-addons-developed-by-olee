@@ -33,8 +33,16 @@ export class Pipeline extends Component {
         const ctx = this.props.action?.context || {};
         const view = readStoredView(VIEW_KEY, "board");
         this.viewOptions = leadViewOptions({ value: "board", label: "Board", icon: "fa-trello" });
+        this.viewOptions.splice(2, 0, { value: "salesperson", label: "Salesperson", icon: "fa-user" });
+        this.primaryViewOptions = this.viewOptions.slice(0, 2);
+        this.secondaryViewOptions = this.viewOptions.slice(2);
+        this.statusOptions = [
+            { value: "active", label: "Open", icon: "fa-circle-o" },
+            { value: "won", label: "Won", icon: "fa-check-circle" },
+            { value: "lost", label: "Lost", icon: "fa-times-circle" },
+        ];
         this.state = useState({
-            loading: true, refreshing: false, error: false, canCreate: false, canWrite: false,
+            loading: true, error: false, canCreate: false, canWrite: false,
             view, q: "", user: ctx.crm_modern_user_id || "", team: ctx.crm_modern_team_id || "", tag: "",
             campaign: ctx.crm_modern_campaign_id || "", status: "active", selectedStage: false,
             stages: [], records: [], users: [], teams: [], tags: {}, campaigns: [], types: {},
@@ -110,6 +118,9 @@ export class Pipeline extends Component {
                 limit: 500,
                 context: { active_test: false },
             });
+            if (this.state.view === "salesperson" && !this.salespersonColumns.some((column) => column.stage.id === this.state.selectedStage)) {
+                this.state.selectedStage = this.salespersonColumns[0]?.stage.id || false;
+            }
             this.state.error = false;
             this.state.loading = false;
         } catch {
@@ -119,9 +130,7 @@ export class Pipeline extends Component {
     }
 
     async refresh() {
-        this.state.refreshing = true;
         await this.load();
-        this.state.refreshing = false;
     }
 
     setFilter(key, value) {
@@ -140,12 +149,18 @@ export class Pipeline extends Component {
     setView(view) {
         this.state.view = view;
         storeView(VIEW_KEY, view);
-        if (view === "board") {
+        if (view === "salesperson") {
+            this.state.selectedStage = this.salespersonColumns[0]?.stage.id || false;
+        }
+        if (view === "board" || view === "salesperson") {
             this.loadRecords();
         }
     }
+    get selectedSecondaryView() {
+        return this.secondaryViewOptions.find((option) => option.value === this.state.view) || false;
+    }
     get isNative() {
-        return this.state.view !== "board";
+        return this.state.view !== "board" && this.state.view !== "salesperson";
     }
     get nativeProps() {
         return leadNativeProps({
@@ -167,6 +182,9 @@ export class Pipeline extends Component {
         return this.state.records.reduce((sum, record) => sum + (Number(record.expected_revenue) || 0), 0);
     }
     get columns() {
+        if (this.state.view === "salesperson") {
+            return this.salespersonColumns;
+        }
         const teamFilter = Number(this.state.team);
         return this.state.stages
             .filter((st) => !st.team_ids.length || !teamFilter || st.team_ids.includes(teamFilter))
@@ -175,11 +193,35 @@ export class Pipeline extends Component {
                 return { stage: st, cards, sum: cards.reduce((sum, record) => sum + (Number(record.expected_revenue) || 0), 0) };
             });
     }
-    get weightedTotal() {
-        return this.state.records.reduce((sum, row) => sum + ((Number(row.expected_revenue) || 0) * (Number(row.probability) || 0) / 100), 0);
-    }
-    get activeCount() {
-        return this.state.records.length;
+    get salespersonColumns() {
+        const grouped = new Map();
+        for (const record of this.state.records) {
+            const userId = record.user_id?.[0] || 0;
+            if (!grouped.has(userId)) {
+                grouped.set(userId, []);
+            }
+            grouped.get(userId).push(record);
+        }
+        const users = this.state.user
+            ? this.state.users.filter((user) => user.id === Number(this.state.user))
+            : this.state.users;
+        const columns = users.map((user) => {
+            const cards = grouped.get(user.id) || [];
+            return {
+                stage: { id: user.id, name: user.name, isPerson: true },
+                cards,
+                sum: cards.reduce((sum, record) => sum + (Number(record.expected_revenue) || 0), 0),
+            };
+        });
+        if (!this.state.user) {
+            const unassigned = grouped.get(0) || [];
+            columns.unshift({
+                stage: { id: 0, name: "Unassigned", isPerson: true },
+                cards: unassigned,
+                sum: unassigned.reduce((sum, record) => sum + (Number(record.expected_revenue) || 0), 0),
+            });
+        }
+        return columns;
     }
     selectStage(stageId) {
         this.state.selectedStage = stageId;
@@ -240,6 +282,15 @@ export class Pipeline extends Component {
         const id = this.state.dragId;
         this.onDragEnd();
         const rec = this.state.records.find((r) => r.id === id);
+        if (this.state.view === "salesperson") {
+            if (!rec || rec.user_id?.[0] === stageId) {
+                return;
+            }
+            const user = this.state.users.find((item) => item.id === stageId);
+            rec.user_id = stageId ? [stageId, user.name] : false;
+            await this.movePerson(rec, stageId);
+            return;
+        }
         if (!rec || rec.stage_id?.[0] === stageId) {
             return;
         }
@@ -255,6 +306,14 @@ export class Pipeline extends Component {
             await this.orm.write("crm.lead", [rec.id], { stage_id: stage.id });
         } catch {
             this.notification.add(_t("This opportunity could not be moved."), { type: "danger" });
+        }
+        await this.loadRecords();
+    }
+    async movePerson(rec, userId) {
+        try {
+            await this.orm.write("crm.lead", [rec.id], { user_id: userId || false });
+        } catch {
+            this.notification.add(_t("This opportunity could not be assigned."), { type: "danger" });
         }
         await this.loadRecords();
     }
@@ -278,7 +337,8 @@ export class Pipeline extends Component {
         return new Promise((resolve) => this.dialog.add(QuickCreateDialog, {
             type: "opportunity",
             defaults: {
-                stage_id: stageId || "",
+                stage_id: this.state.view === "salesperson" ? "" : stageId || "",
+                user_id: this.state.view === "salesperson" ? stageId || "" : "",
                 campaign_id: this.state.campaign || "",
                 team_id: this.state.team || "",
             },

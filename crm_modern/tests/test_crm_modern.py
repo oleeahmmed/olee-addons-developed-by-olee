@@ -6,6 +6,9 @@ Run after every Odoo update:
 If an Odoo update renames a view, field or method this addon relies on,
 one of these tests fails and points at it, instead of the UI breaking later.
 """
+from datetime import timedelta
+
+from odoo import fields
 from odoo.exceptions import UserError
 from odoo.tests import TransactionCase, tagged
 
@@ -74,7 +77,7 @@ class TestCrmModern(TransactionCase):
             self.assertIn(name, self.env['utm.campaign']._fields, f"utm.campaign.{name} is gone")
 
     def test_dashboard_payload(self):
-        """The CRM landing page gets aggregate pipeline and current-user follow-up data."""
+        """The CRM landing page gets aggregate pipeline and analytics data."""
         deal = self.Lead.create({
             'name': 'Dashboard pipeline deal',
             'type': 'opportunity',
@@ -84,9 +87,38 @@ class TestCrmModern(TransactionCase):
         self.assertIn('pipeline_amount', payload)
         self.assertIn('stages', payload)
         self.assertIn('activities', payload)
+        self.assertIn('weighted_pipeline', payload)
+        self.assertEqual(payload['period_days'], 30)
+        self.assertEqual(len(payload['months']), 6)
+        self.assertIn('owners', payload)
         self.assertGreaterEqual(payload['open_count'], 1)
         self.assertGreaterEqual(payload['pipeline_amount'], deal.expected_revenue)
         self.assertEqual(payload['currency_id'], self.env.company.currency_id.id)
+        with self.assertRaises(UserError):
+            self.Lead.crm_modern_dashboard_data(14)
+
+    def test_dashboard_period_filters_closed_opportunities(self):
+        before_7_days = self.Lead.crm_modern_dashboard_data(7)
+        before_30_days = self.Lead.crm_modern_dashboard_data(30)
+        won_stage = self.env['crm.stage'].create({
+            'name': 'Modern CRM historical won stage',
+            'is_won': True,
+        })
+        won = self.Lead.create({
+            'name': 'Modern CRM historical won deal',
+            'type': 'opportunity',
+            'stage_id': won_stage.id,
+            'probability': 100,
+            'expected_revenue': 1000,
+        })
+        won.write({'date_closed': fields.Datetime.to_datetime(fields.Date.today() - timedelta(days=20))})
+        won.invalidate_recordset()
+        self.assertEqual(won.won_status, 'won')
+
+        after_7_days = self.Lead.crm_modern_dashboard_data(7)
+        after_30_days = self.Lead.crm_modern_dashboard_data(30)
+        self.assertEqual(after_7_days['won_count'], before_7_days['won_count'])
+        self.assertEqual(after_30_days['won_count'], before_30_days['won_count'] + 1)
 
     def test_features(self):
         features = self.Lead.crm_modern_features()

@@ -1,15 +1,18 @@
 import { Component, markup, onWillStart, useState } from "@odoo/owl";
+import { Dropdown } from "@web/core/dropdown/dropdown";
+import { DropdownItem } from "@web/core/dropdown/dropdown_item";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { user } from "@web/core/user";
 import { useBus, useService } from "@web/core/utils/hooks";
 import { session } from "@web/session";
 import { CampaignDialog, QuickCreateDialog, QuickNoteDialog } from "../components/dialogs";
+import { ImportDialog } from "../components/import_dialog";
 import { ActivityPlanDialog, ActivityTypeDialog, LostReasonDialog, MemberDialog, StageDialog, TagDialog, UserDialog } from "../components/config_dialogs";
 import { EmptyState } from "../components/ui";
 import { NativeView } from "../components/native_view";
 import { loadFeatures } from "../core/features";
-import { openRecord } from "../core/utils";
+import { money, openRecord } from "../core/utils";
 import { readStoredView, storeView } from "../core/lead_views";
 import { TeamDialog } from "./team_pages";
 
@@ -210,6 +213,8 @@ class PipelinePage extends ListPage {
 }
 
 class CampaignsPage extends ListPage {
+    static template = "crm_modern.CampaignPage";
+    static components = { NativeView, EmptyState, Dropdown, DropdownItem };
     static title = _t("Campaigns");
     static subtitle = _t("Start here — assign a team, upload contacts, then open that campaign’s leads");
     static icon = "fa-bullhorn";
@@ -217,11 +222,190 @@ class CampaignsPage extends ListPage {
     static resModel = "utm.campaign";
     static prefix = "campaign";
     static types = ["kanban", "list"];
+
+    setup() {
+        this.orm = useService("orm");
+        this.action = useService("action");
+        this.dialog = useService("dialog");
+        this.notification = useService("notification");
+        this.storageKey = "crm_modern.view.campaign";
+        const view = readStoredView(this.storageKey, "kanban");
+        this.state = useState({
+            ready: false, loading: true, view: ["kanban", "list"].includes(view) ? view : "kanban",
+            viewIds: {}, campaigns: [], stages: [], teams: [], users: [], members: {},
+            currency: false, show: "active", q: "", canCreate: false,
+            dragId: null, overStage: null, selectedStage: false,
+        });
+        onWillStart(async () => {
+            const [viewIds, teams, users, members, stages, [company], canCreate] = await Promise.all([
+                loadViewIds(this.orm),
+                this.orm.searchRead("crm.team", [], ["name"], { order: "sequence, name" }),
+                this.orm.searchRead("res.users", [["share", "=", false]], ["name"], { order: "name" }),
+                this.orm.searchRead("crm.team.member", [], ["crm_team_id", "user_id"]),
+                this.orm.searchRead("utm.stage", [], ["name", "sequence"], { order: "sequence, id" }),
+                this.orm.read("res.company", [user.activeCompany.id], ["currency_id"]),
+                user.checkAccessRight("utm.campaign", "create").catch(() => false),
+            ]);
+            const byTeam = {};
+            for (const member of members) {
+                if (member.crm_team_id && member.user_id) {
+                    (byTeam[member.crm_team_id[0]] ||= []).push({ id: member.user_id[0], name: member.user_id[1] });
+                }
+            }
+            Object.assign(this.state, {
+                ready: true, viewIds, teams, users, members: byTeam, stages,
+                currency: company.currency_id[0], canCreate,
+            });
+            await this.loadCampaigns();
+        });
+    }
+
+    get isNative() {
+        return this.state.view !== "kanban";
+    }
+    get nativeProps() {
+        const view = this.state.view;
+        return {
+            resModel: "utm.campaign",
+            type: view,
+            viewId: this.state.viewIds[`campaign_${view}`] || false,
+            searchViewId: this.state.viewIds.campaign_search || false,
+            domain: [["active", "=", this.state.show === "active"]],
+            context: { active_test: false },
+            onOpen: (resId) => this.open(resId),
+            onCreate: () => this.create(),
+        };
+    }
+    get columns() {
+        const grouped = new Map();
+        for (const campaign of this.state.campaigns) {
+            const stageId = campaign.stage_id ? campaign.stage_id[0] : 0;
+            if (!grouped.has(stageId)) grouped.set(stageId, []);
+            grouped.get(stageId).push(campaign);
+        }
+        const columns = this.state.stages.map((stage) => ({ stage, cards: grouped.get(stage.id) || [] }));
+        const known = new Set(this.state.stages.map((stage) => stage.id));
+        for (const [stageId, cards] of grouped) {
+            if (stageId && !known.has(stageId)) {
+                columns.push({ stage: { id: stageId, name: cards[0].stage_id[1] || _t("Stage") }, cards });
+            }
+        }
+        if (grouped.get(0)?.length) {
+            columns.push({ stage: { id: 0, name: _t("No stage") }, cards: grouped.get(0) });
+        }
+        return columns;
+    }
+    get totals() {
+        const sum = (field) => this.state.campaigns.reduce((total, campaign) => total + (campaign[field] || 0), 0);
+        return {
+            leads: sum("crm_modern_lead_count"),
+            opps: sum("crm_modern_opportunity_count"),
+            open: sum("crm_modern_open_count"),
+        };
+    }
+    m(value) {
+        return money(value, this.state.currency);
+    }
+    async loadCampaigns() {
+        const domain = [["active", "=", this.state.show === "active"]];
+        if (this.state.q.trim()) domain.push(["title", "ilike", this.state.q.trim()]);
+        this.state.campaigns = await this.orm.searchRead("utm.campaign", domain, [
+            "title", "user_id", "crm_modern_team_id", "stage_id", "active",
+            "crm_modern_lead_count", "crm_modern_opportunity_count", "crm_modern_open_count",
+        ], { order: "id desc", context: { active_test: false } });
+        this.state.loading = false;
+        if (!this.columns.some((column) => column.stage.id === this.state.selectedStage)) {
+            this.state.selectedStage = this.columns[0]?.stage.id || false;
+        }
+    }
+    setView(view) {
+        this.state.view = view;
+        storeView(this.storageKey, view);
+    }
+    setShow(value) {
+        this.state.show = value;
+        this.loadCampaigns();
+    }
+    onSearch(ev) {
+        this.state.q = ev.target.value;
+        this.loadCampaigns();
+    }
+    selectStage(stageId) {
+        this.state.selectedStage = stageId;
+    }
     open(resId) {
         return this.dialogPromise(CampaignDialog, { resId });
     }
-    create() {
-        return this.dialogPromise(CampaignDialog, {});
+    create(stageId) {
+        const stage = typeof stageId === "number" ? stageId : false;
+        return this.dialogPromise(CampaignDialog, {
+            onSaved: async (id) => {
+                if (stage && id) await this.orm.write("utm.campaign", [id], { stage_id: stage });
+                await this.loadCampaigns();
+            },
+        });
+    }
+    async setTeam(campaign, ev) {
+        const teamId = Number(ev.target.value) || false;
+        await this.orm.write("utm.campaign", [campaign.id], { crm_modern_team_id: teamId });
+        const name = this.state.teams.find((team) => team.id === teamId)?.name || _t("no team");
+        this.notification.add(_t("%(campaign)s → %(team)s", { campaign: campaign.title, team: name }), { type: "success" });
+        await this.loadCampaigns();
+    }
+    async setUser(campaign, ev) {
+        await this.orm.write("utm.campaign", [campaign.id], { user_id: Number(ev.target.value) || false });
+        await this.loadCampaigns();
+    }
+    openLeads(xmlid, campaign) {
+        this.action.doAction(xmlid, { additionalContext: { crm_modern_campaign_id: campaign.id } });
+    }
+    upload(campaign) {
+        this.dialog.add(ImportDialog, { campaign, onImported: () => this.loadCampaigns() });
+    }
+    add(campaign, type) {
+        this.dialog.add(QuickCreateDialog, {
+            type,
+            defaults: {
+                campaign_id: campaign.id,
+                team_id: campaign.crm_modern_team_id ? campaign.crm_modern_team_id[0] : "",
+                user_id: campaign.user_id ? campaign.user_id[0] : "",
+            },
+            onSaved: () => this.loadCampaigns(),
+        });
+    }
+    onDragStart(ev, campaign) {
+        ev.dataTransfer.effectAllowed = "move";
+        ev.dataTransfer.setData("text/plain", String(campaign.id));
+        this.state.dragId = campaign.id;
+    }
+    onDragLeave(stageId) {
+        if (this.state.overStage === stageId) this.state.overStage = null;
+    }
+    onDragEnd() {
+        this.state.dragId = null;
+        this.state.overStage = null;
+    }
+    async moveTo(campaign, stage) {
+        campaign.stage_id = [stage.id, stage.name];
+        await this.orm.write("utm.campaign", [campaign.id], { stage_id: stage.id });
+        await this.loadCampaigns();
+    }
+    async onDrop(stageId) {
+        const campaign = this.state.campaigns.find((item) => item.id === this.state.dragId);
+        const stage = this.state.stages.find((item) => item.id === stageId);
+        this.onDragEnd();
+        if (!campaign || !stage || (campaign.stage_id && campaign.stage_id[0] === stage.id)) return;
+        await this.moveTo(campaign, stage);
+    }
+    openForm(campaign) {
+        this.action.doAction({
+            type: "ir.actions.act_window", res_model: "utm.campaign", res_id: campaign.id,
+            views: [[false, "form"]],
+        });
+    }
+    async toggleArchive(campaign) {
+        await this.orm.call("utm.campaign", campaign.active ? "action_archive" : "action_unarchive", [[campaign.id]]);
+        await this.loadCampaigns();
     }
 }
 

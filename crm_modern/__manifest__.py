@@ -13,7 +13,7 @@ store a default sales team (crm_modern_team_id) so empty campaigns remember who
 owns uploaded leads. Email and calendar delivery/synchronization use Odoo's
 standard mail and calendar configuration.
     """,
-    'version': '19.0.3.1.3',
+    'version': '19.0.3.1.9',
     'category': 'Sales/CRM',
     'author': 'Your Name',
     'license': 'LGPL-3',

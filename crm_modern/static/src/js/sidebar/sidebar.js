@@ -24,6 +24,7 @@ const MERGE_INTO = {
 const SIDEBAR_ORDER = [
     "crm_modern.menu_marketing",
     "crm_modern.menu_sales",
+    "crm_modern.menu_team",
     "crm_modern.menu_users",
 ];
 const GROUP_CHILD_ORDER = {
@@ -57,10 +58,12 @@ const GROUP_CHILD_ORDER = {
         "crm_modern.menu_lost_reasons",
     ],
 };
-// In the top bar, not the sidebar: Team and Users (under "More"), Reporting, Configuration.
-const TOP_GROUPS = new Set(["crm_modern.menu_team", "crm_modern.menu_users", "crm_modern.menu_reporting", "crm_modern.menu_config"]);
+// Configuration stays in the top bar; Reporting is removed from the top bar.
+const TOP_GROUPS = new Set(["crm_modern.menu_config"]);
 // Odoo entries replaced by a Modern CRM page / menu on the same records
 const REPLACED = new Set([
+    "crm_modern.menu_reporting",
+    "crm.crm_menu_report",
     "crm.menu_crm_opportunities",
     "crm.crm_menu_leads",
     "crm.crm_lead_menu_my_activities",
@@ -236,11 +239,8 @@ async function onCreate(spec, env) {
     return false;
 }
 
-// Less used pages: in the top bar ("More"), so the sidebar keeps the everyday ones.
-// Campaigns stay in the sidebar, first item of the CRM group.
-const TOPBAR = new Set([
-    "crm_modern.menu_sale_orders",
-]);
+// Sales Orders stay inside the Sales sidebar group.
+const TOPBAR = new Set();
 
 registry.category("modern_theme.sidebar_apps").add(APP_XMLID, {
     legacyPrefix: "cm",

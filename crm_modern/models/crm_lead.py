@@ -39,17 +39,19 @@ class CrmLead(models.Model):
 
 
     @api.model
-    def crm_modern_dashboard_data(self):
-        """Compact CRM dashboard data, aggregated under the current user's rights."""
+    def crm_modern_dashboard_data(self, days=30):
+        """CRM overview metrics and trends, aggregated under the current user's rights."""
+        if days not in (7, 30, 90):
+            raise UserError(self.env._("Choose a 7, 30, or 90 day dashboard period."))
+
         Lead = self.env['crm.lead'].with_context(active_test=False)
         today = fields.Date.context_today(self)
-        month_start = today.replace(day=1)
-        # Keep a simple calendar-date cutoff so the browser and server use the same timezone.
-        recent_start = date_utils.subtract(today, days=30)
+        month_start = date_utils.start_of(today, 'month')
+        period_start = date_utils.subtract(today, days=days - 1)
         opportunity_domain = [('type', '=', 'opportunity'), ('active', '=', True), ('won_status', '=', 'pending')]
 
         stages = self.env['crm.stage'].search_read(
-            [('active', '=', True)], ['name', 'sequence', 'fold', 'is_won'], order='sequence, id')
+            [], ['name', 'sequence', 'fold', 'is_won'], order='sequence, id')
         stage_rows = Lead._read_group(
             opportunity_domain, ['stage_id'], ['__count', 'expected_revenue:sum'])
         stage_stats = {
@@ -63,10 +65,39 @@ class CrmLead(models.Model):
             'amount': stage_stats.get(stage['id'], {}).get('amount', 0.0),
         } for stage in stages if not stage.get('is_won')]
 
-        total_rows = Lead._read_group(opportunity_domain, [], ['__count', 'expected_revenue:sum'])
-        open_count, pipeline_amount = total_rows[0] if total_rows else (0, 0.0)
+        total_rows = Lead._read_group(
+            opportunity_domain, [], ['__count', 'expected_revenue:sum', 'prorated_revenue:sum'])
+        open_count, pipeline_amount, weighted_pipeline = total_rows[0] if total_rows else (0, 0.0, 0.0)
+        owner_rows = Lead._read_group(
+            opportunity_domain, ['user_id'], ['__count', 'expected_revenue:sum'])
+        owners = [{
+            'id': owner.id if owner else 0,
+            'name': owner.name if owner else self.env._('Unassigned'),
+            'count': count,
+            'amount': amount or 0.0,
+        } for owner, count, amount in owner_rows]
+        owners.sort(key=lambda owner: (owner['amount'], owner['count']), reverse=True)
+
+        trend_start = date_utils.start_of(date_utils.subtract(today, months=5), 'month')
+        trend_rows = Lead._read_group(
+            [('type', '=', 'opportunity'), ('won_status', '=', 'won'), ('date_closed', '>=', trend_start)],
+            ['date_closed:month'], ['__count', 'expected_revenue:sum'])
+        trend_by_month = {
+            fields.Date.to_date(month).strftime('%Y-%m'): {'count': count, 'amount': amount or 0.0}
+            for month, count, amount in trend_rows
+        }
+        months = []
+        for offset in range(6):
+            month = date_utils.add(trend_start, months=offset)
+            month_data = trend_by_month.get(month.strftime('%Y-%m'), {})
+            months.append({
+                'date': month.isoformat(),
+                'count': month_data.get('count', 0),
+                'amount': month_data.get('amount', 0.0),
+            })
+
         closed_domain = [
-            ('type', '=', 'opportunity'), ('date_closed', '>=', recent_start),
+            ('type', '=', 'opportunity'), ('date_closed', '>=', period_start),
             ('won_status', 'in', ['won', 'lost']),
         ]
         closed_rows = Lead._read_group(closed_domain, ['won_status'], ['__count'])
@@ -78,25 +109,34 @@ class CrmLead(models.Model):
         month_won_count, month_won_amount = month_won[0] if month_won else (0, 0.0)
 
         Activity = self.env['mail.activity']
-        activity_domain = [
-            ('res_model', '=', 'crm.lead'), ('user_id', '=', self.env.uid), ('date_deadline', '<=', today),
-        ]
+        activity_base = [('res_model', '=', 'crm.lead'), ('user_id', '=', self.env.uid)]
+        activity_domain = activity_base + [('date_deadline', '<=', date_utils.add(today, days=7))]
         activities = Activity.search_read(
             activity_domain,
             ['summary', 'date_deadline', 'res_id', 'res_name', 'activity_type_id'],
-            limit=6, order='date_deadline asc, id asc')
-        overdue_count = Activity.search_count(activity_domain + [('date_deadline', '<', today)])
-        today_count = Activity.search_count(activity_domain + [('date_deadline', '=', today)])
+            limit=8, order='date_deadline asc, id asc')
+        overdue_count = Activity.search_count(activity_base + [('date_deadline', '<', today)])
+        today_count = Activity.search_count(activity_base + [('date_deadline', '=', today)])
+        upcoming_count = Activity.search_count(activity_base + [
+            ('date_deadline', '>', today), ('date_deadline', '<=', date_utils.add(today, days=7)),
+        ])
 
         deals = Lead.search_read(
             opportunity_domain,
             ['name', 'expected_revenue', 'probability', 'stage_id', 'partner_name', 'user_id', 'write_date'],
             limit=6, order='write_date desc, id desc')
+        new_opportunity_count = Lead.search_count([
+            ('type', '=', 'opportunity'), ('active', '=', True),
+            ('create_date', '>=', fields.Datetime.to_datetime(period_start)),
+        ])
         use_leads = self.env.user.has_group('crm.group_use_lead')
         leads = []
         lead_count = 0
         if use_leads:
-            lead_domain = [('type', '=', 'lead'), ('create_date', '>=', fields.Datetime.to_datetime(recent_start))]
+            lead_domain = [
+                ('type', '=', 'lead'), ('active', '=', True),
+                ('create_date', '>=', fields.Datetime.to_datetime(period_start)),
+            ]
             lead_count = Lead.search_count(lead_domain)
             leads = Lead.search_read(
                 lead_domain, ['name', 'email_from', 'partner_name', 'create_date'],
@@ -104,15 +144,25 @@ class CrmLead(models.Model):
 
         return {
             'currency_id': self.env.company.currency_id.id,
+            'company': self.env.company.display_name,
+            'period_days': days,
             'stages': stage_data,
+            'active_stage_count': sum(bool(stage['count']) for stage in stage_data),
             'open_count': open_count,
             'pipeline_amount': pipeline_amount or 0.0,
+            'weighted_pipeline': weighted_pipeline or 0.0,
             'won_month_count': month_won_count,
             'won_month_amount': month_won_amount or 0.0,
             'conversion': round(closed.get('won', 0) * 100.0 / closed_count, 1) if closed_count else False,
             'closed_count': closed_count,
+            'won_count': closed.get('won', 0),
+            'lost_count': closed.get('lost', 0),
             'overdue_count': overdue_count,
             'today_count': today_count,
+            'upcoming_count': upcoming_count,
+            'new_opportunity_count': new_opportunity_count,
+            'months': months,
+            'owners': owners[:5],
             'activities': activities,
             'deals': deals,
             'use_leads': use_leads,
@@ -211,7 +261,7 @@ class CrmLead(models.Model):
             'team_kanban': ref('crm_modern.crm_team_kanban_modern') or ref('sales_team.crm_team_view_kanban'),
             'member_search': ref('sales_team.crm_team_member_view_search'),
             'member_list': ref('sales_team.crm_team_member_view_tree'),
-            'member_kanban': ref('sales_team.crm_team_member_view_kanban'),
+            'member_kanban': ref('crm_modern.crm_team_member_kanban_modern') or ref('sales_team.crm_team_member_view_kanban'),
             'campaign_form': ref('utm.utm_campaign_view_form'),
             # activities (mail.activity on leads / opportunities)
             'activity_search': ref('mail.mail_activity_view_search'),

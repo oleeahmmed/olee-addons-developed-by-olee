@@ -7,6 +7,7 @@ import { user } from "@web/core/user";
 import { useService } from "@web/core/utils/hooks";
 import { MtDateInput } from "@modern_theme/js/app_kit/date_input";
 import { RecordActions } from "../components/record_actions";
+import { RecordPicker } from "../components/record_picker";
 import { TagInput } from "../components/tag_input";
 import { UI } from "../components/ui";
 import { loadFeatures } from "../core/features";
@@ -19,6 +20,7 @@ const FIELDS = [
     "name", "type", "active", "won_status", "partner_name", "contact_name", "email_from", "phone", "partner_id",
     "expected_revenue", "probability", "date_deadline", "user_id", "team_id", "tag_ids", "priority", "stage_id",
     "campaign_id", "source_id", "medium_id", "lost_reason_id", "create_date", "company_currency", "description",
+    "function", "website", "city", "referred",
 ];
 
 /**
@@ -27,7 +29,7 @@ const FIELDS = [
  */
 export class RecordPage extends Component {
     static template = "crm_modern.Record";
-    static components = { ...UI, TagInput, Chatter, RecordActions, MtDateInput };
+    static components = { ...UI, TagInput, RecordPicker, Chatter, RecordActions, MtDateInput };
     static props = ["*"];
 
     setup() {
@@ -37,7 +39,8 @@ export class RecordPage extends Component {
         this.dialog = useService("dialog");
         this.state = useState({
             loading: true, rec: null, canWrite: false, canUnlink: false, stages: [], activities: [], types: {},
-            users: [], teams: [], campaigns: [], sources: [], tags: [], features: {}, chatterKey: 1,
+            users: [], teams: [], campaigns: [], sources: [], mediums: [], tags: [], features: {},
+            chatterKey: 1, leadTab: "notes", saveStatus: "saved",
         });
         this.activityActions = useActivityActions(() => this.reload());
         this.leadActions = useLeadActions(() => this.reload());
@@ -55,16 +58,18 @@ export class RecordPage extends Component {
             this.state.loading = false;
             return;
         }
-        const [[rec], users, teams, campaigns, sources, types, features] = await Promise.all([
+        this.state.saveStatus = "saved";
+        const [[rec], users, teams, campaigns, sources, mediums, types, features] = await Promise.all([
             this.orm.read("crm.lead", [id], FIELDS, { context: { active_test: false } }),
             this.orm.searchRead("res.users", [["share", "=", false]], ["name"], { order: "name" }),
             this.orm.searchRead("crm.team", [], ["name"], { order: "sequence, name" }),
             this.orm.searchRead("utm.campaign", [], ["title"], { order: "title", limit: 200 }).catch(() => []),
             this.orm.searchRead("utm.source", [], ["name"], { order: "name", limit: 200 }).catch(() => []),
+            this.orm.searchRead("utm.medium", [], ["name"], { order: "name", limit: 200 }),
             loadActivityTypes(this.orm),
             loadFeatures(this.orm).catch(() => ({})),
         ]);
-        Object.assign(this.state, { users, teams, campaigns, sources, types, features });
+        Object.assign(this.state, { users, teams, campaigns, sources, mediums, types, features });
         await this.applyRecord(rec);
     }
 
@@ -88,7 +93,9 @@ export class RecordPage extends Component {
             : [false, false];
         const campaigns = this.withCurrent(this.state.campaigns, rec?.campaign_id, "title");
         const sources = this.withCurrent(this.state.sources, rec?.source_id, "name");
-        Object.assign(this.state, { rec, stages, activities, tags, campaigns, sources, canWrite, canUnlink, loading: false });
+        const mediums = this.withCurrent(this.state.mediums, rec?.medium_id, "name");
+        Object.assign(this.state, { rec, stages, activities, tags, campaigns, sources, mediums, canWrite, canUnlink, loading: false });
+        this.env.config.setDisplayName(rec?.name || _t("CRM record"));
     }
 
     async reload() {
@@ -122,17 +129,41 @@ export class RecordPage extends Component {
     }
 
     async write(vals, { quiet = false } = {}) {
-        await this.orm.write("crm.lead", [this.recordId], vals);
-        if (!quiet) {
-            this.notification.add(_t("Saved"), { type: "success" });
+        this.state.saveStatus = "saving";
+        try {
+            await this.orm.write("crm.lead", [this.recordId], vals);
+            if (!quiet) {
+                this.notification.add(_t("Saved"), { type: "success" });
+            }
+            await this.reload();
+            this.state.saveStatus = "saved";
+        } catch (error) {
+            this.state.saveStatus = "error";
+            throw error;
         }
-        await this.reload();
+    }
+    onText(field, ev) {
+        const value = ev.target.value;
+        if (value !== (this.state.rec[field] || "")) {
+            this.write({ [field]: value }, { quiet: true }).catch((error) => {
+                this.notification.add(error.message || _t("Could not save this field."), { type: "danger" });
+            });
+        }
     }
     onNumber(field, ev) {
         const value = Number(ev.target.value) || 0;
         if (value !== this.state.rec[field]) {
             this.write({ [field]: value });
         }
+    }
+    onProbability(ev) {
+        const value = Number(ev.target.value);
+        if (!Number.isFinite(value) || value < 0 || value > 100) {
+            ev.target.value = this.state.rec.probability || 0;
+            this.notification.add(_t("Probability must be between 0 and 100."), { type: "warning" });
+            return;
+        }
+        this.onNumber("probability", ev);
     }
     onDate(value) {
         // MtDateInput gives "yyyy-MM-dd" (or "" when cleared)
@@ -160,6 +191,15 @@ export class RecordPage extends Component {
     onMany2one(field, ev) {
         this.write({ [field]: Number(ev.target.value) || false });
     }
+    setPartner(partner) {
+        this.write({ partner_id: partner ? partner[0] : false }, { quiet: true });
+    }
+    setCompanyName(ev) {
+        const value = ev.target.value;
+        if (value !== (this.state.rec.partner_id ? "" : this.state.rec.partner_name || "")) {
+            this.write({ partner_id: false, partner_name: value }, { quiet: true });
+        }
+    }
     setTags(tags) {
         this.state.tags = tags;
         this.write({ tag_ids: [[6, 0, tags.map((t) => t.id)]] }, { quiet: true });
@@ -168,6 +208,9 @@ export class RecordPage extends Component {
         if (stage.id !== this.state.rec.stage_id?.[0]) {
             this.write({ stage_id: stage.id }, { quiet: true });
         }
+    }
+    setLeadTab(tab) {
+        this.state.leadTab = tab;
     }
     /** Sections other addons add below the activities card (see registry "crm_modern.record_sections"). */
     get recordSections() {
@@ -190,13 +233,16 @@ export class RecordPage extends Component {
             confirm: async () => {
                 await this.orm.unlink("crm.lead", [this.recordId]);
                 this.notification.add(_t("Deleted"), { type: "info" });
-                this.back();
+                await this.back();
             },
             cancel: () => {},
         });
     }
     back() {
-        this.action.doAction(this.isOpp ? "crm_modern.action_pipeline" : "crm_modern.action_leads");
+        return this.action.doAction(
+            this.isOpp ? "crm_modern.action_pipeline" : "crm_modern.action_leads",
+            { clearBreadcrumbs: true }
+        );
     }
 }
 

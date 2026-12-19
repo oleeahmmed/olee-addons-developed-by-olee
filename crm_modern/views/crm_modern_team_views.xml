@@ -114,4 +114,61 @@
             </kanban>
         </field>
     </record>
+
+    <!-- Salesperson card: Modern Contacts-style identity, metadata and footer. -->
+    <record id="crm_team_member_kanban_modern" model="ir.ui.view">
+        <field name="name">crm.team.member.kanban.modern</field>
+        <field name="model">crm.team.member</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <kanban quick_create="false" group_create="0" records_draggable="0" sample="1"
+                    default_group_by="crm_team_id" class="o_cm_member_kanban">
+                <field name="active"/>
+                <field name="user_id"/>
+                <field name="crm_team_id"/>
+                <field name="email"/>
+                <templates>
+                    <t t-name="card">
+                        <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                        <div class="cm-sp-card">
+                            <div class="cm-sp-head">
+                                <div class="cm-sp-avatar">
+                                    <field name="user_id" widget="image"
+                                           options="{'preview_image': 'avatar_128'}" alt="Salesperson avatar"/>
+                                    <span class="cm-sp-kind"><i class="fa fa-user" title="Salesperson"/></span>
+                                </div>
+                                <div class="cm-sp-id">
+                                    <div class="cm-sp-name">
+                                        <field name="user_id"/>
+                                    </div>
+                                    <span class="cm-sp-role">Salesperson</span>
+                                    <a type="open" class="cm-sp-team">
+                                        <i class="fa fa-users" aria-hidden="true"/>
+                                        <field name="crm_team_id"/>
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="cm-sp-lines">
+                                <div t-if="record.email.raw_value">
+                                    <i class="fa fa-envelope-o" aria-hidden="true"/>
+                                    <field name="email"/>
+                                </div>
+                            </div>
+                            <div class="cm-sp-foot">
+                                <span t-if="record.active.raw_value" class="cm-sp-status is-active">
+                                    <i class="fa fa-check-circle" aria-hidden="true"/> Active
+                                </span>
+                                <span t-else="" class="cm-sp-status is-archived">
+                                    <i class="fa fa-archive" aria-hidden="true"/> Archived
+                                </span>
+                                <button type="open" class="cm-sp-link">
+                                    View profile <i class="fa fa-arrow-right" aria-hidden="true"/>
+                                </button>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
 </odoo>

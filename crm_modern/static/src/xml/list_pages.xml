@@ -17,4 +17,214 @@
         </div>
     </t>
 
+    <t t-name="crm_modern.CampaignPage">
+        <div class="o_cm o_cm_page cm-pipeline cm-campaign-page">
+            <div class="cm-pipe-shell">
+                <section class="cm-pipe-tools" aria-label="Campaign controls">
+                    <div class="cm-pipe-leading-actions">
+                        <button t-if="state.canCreate" type="button" class="cm-pipe-primary" aria-label="New campaign" title="New campaign" t-on-click="() => this.create()">
+                            <i class="fa fa-plus" aria-hidden="true"/><span>New campaign</span>
+                        </button>
+                    </div>
+                    <label t-if="!isNative" class="cm-pipe-search">
+                        <i class="fa fa-search" aria-hidden="true"/>
+                        <span class="cm-sr-only">Search campaigns</span>
+                        <input type="search" placeholder="Search campaigns…" t-att-value="state.q" t-on-input="onSearch"/>
+                    </label>
+                    <div class="cm-pipe-right-actions">
+                        <div class="cm-pipe-status-switch" role="group" aria-label="Campaign status">
+                            <button type="button"
+                                    t-attf-class="cm-pipe-status-button status-active {{ state.show === 'active' ? 'is-selected' : '' }}"
+                                    aria-label="Active" title="Active" t-att-aria-pressed="state.show === 'active' ? 'true' : 'false'"
+                                    t-on-click="() => this.setShow('active')">
+                                <i class="fa fa-circle-o" aria-hidden="true"/><span>Active</span>
+                            </button>
+                            <button type="button"
+                                    t-attf-class="cm-pipe-status-button status-archived {{ state.show === 'archived' ? 'is-selected' : '' }}"
+                                    aria-label="Archived" title="Archived" t-att-aria-pressed="state.show === 'archived' ? 'true' : 'false'"
+                                    t-on-click="() => this.setShow('archived')">
+                                <i class="fa fa-archive" aria-hidden="true"/><span>Archived</span>
+                            </button>
+                        </div>
+                        <div class="cm-pipe-view-switch" role="group" aria-label="Campaign views">
+                            <div class="cm-seg cm-pipe-primary-views" role="radiogroup" aria-label="Primary views">
+                                <button type="button" role="radio" t-att-aria-checked="state.view === 'kanban' ? 'true' : 'false'"
+                                        aria-label="Board" title="Board" t-on-click="() => this.setView('kanban')">
+                                    <i class="fa fa-trello" aria-hidden="true"/><span>Board</span>
+                                </button>
+                                <button type="button" role="radio" t-att-aria-checked="state.view === 'list' ? 'true' : 'false'"
+                                        aria-label="List" title="List" t-on-click="() => this.setView('list')">
+                                    <i class="fa fa-list-ul" aria-hidden="true"/><span>List</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <t t-if="state.loading">
+                    <div class="cm-pipe-loading" aria-busy="true" aria-label="Loading campaigns">
+                        <div class="cm-pipe-loading-head"/>
+                        <div class="cm-pipe-loading-cols"><t t-foreach="[1,2,3,4]" t-as="n" t-key="n"><div/></t></div>
+                    </div>
+                </t>
+                <t t-elif="isNative">
+                    <t t-foreach="[state.view]" t-as="view" t-key="view"><NativeView t-props="nativeProps"/></t>
+                </t>
+                <t t-elif="!columns.length">
+                    <section class="cm-pipe-empty">
+                        <span class="cm-pipe-empty-icon"><i class="fa fa-bullhorn" aria-hidden="true"/></span>
+                        <h2>No campaigns here</h2>
+                        <p>Create a campaign, assign a sales team, and upload leads to get started.</p>
+                        <button t-if="state.canCreate" type="button" class="cm-pipe-primary" t-on-click="() => this.create()">
+                            <i class="fa fa-plus" aria-hidden="true"/> New campaign
+                        </button>
+                    </section>
+                </t>
+                <t t-else="">
+                    <nav class="cm-pipe-mobile-stages" aria-label="Choose a campaign stage">
+                        <t t-foreach="columns" t-as="col" t-key="col.stage.id">
+                            <button type="button" t-attf-class="cm-pipe-stage-tab {{ state.selectedStage === col.stage.id ? 'is-active' : '' }}"
+                                    t-att-aria-current="state.selectedStage === col.stage.id ? 'step' : undefined"
+                                    t-on-click="() => this.selectStage(col.stage.id)">
+                                <span t-esc="col.stage.name"/><b t-esc="col.cards.length"/>
+                            </button>
+                        </t>
+                    </nav>
+                    <main class="cm-pipe-board" aria-label="Campaigns by stage" tabindex="0">
+                        <div class="cm-pipe-columns">
+                            <t t-foreach="columns" t-as="col" t-key="col.stage.id">
+                                <section t-attf-class="cm-pipe-column {{ state.selectedStage === col.stage.id ? 'is-selected' : '' }} {{ state.overStage === col.stage.id ? 'is-drop-target' : '' }}"
+                                         t-att-aria-label="col.stage.name + ' stage'"
+                                         t-on-dragover.prevent="() => this.state.overStage = col.stage.id"
+                                         t-on-dragleave="() => this.onDragLeave(col.stage.id)"
+                                         t-on-drop.prevent="() => this.onDrop(col.stage.id)">
+                                    <header class="cm-pipe-column-head">
+                                        <div class="cm-pipe-column-title-row">
+                                            <span class="cm-pipe-stage-dot" aria-hidden="true"/>
+                                            <h2 t-esc="col.stage.name"/>
+                                            <span class="cm-pipe-count" t-esc="col.cards.length"/>
+                                            <button t-if="col.stage.id and state.canCreate" type="button" class="cm-pipe-add"
+                                                    t-attf-aria-label="Add campaign to {{ col.stage.name }}" t-on-click="() => this.create(col.stage.id)">
+                                                <i class="fa fa-plus" aria-hidden="true"/>
+                                            </button>
+                                        </div>
+                                    </header>
+                                    <ul class="cm-pipe-cards">
+                                        <t t-foreach="col.cards" t-as="campaign" t-key="campaign.id">
+                                            <li>
+                                                <article t-attf-class="cm-pipe-deal cm-campaign-card {{ state.dragId === campaign.id ? 'is-dragging' : '' }}">
+                                                    <div class="cm-campaign-card-head">
+                                                        <span class="cm-campaign-card-icon" aria-hidden="true"><i class="fa fa-bullhorn"/></span>
+                                                        <div class="cm-campaign-card-title">
+                                                            <span>Campaign</span>
+                                                            <button type="button" t-on-click="() => this.open(campaign.id)" t-esc="campaign.title"/>
+                                                            <span class="cm-campaign-card-sub">
+                                                                <span t-attf-class="cm-campaign-status {{ campaign.active ? 'is-active' : 'is-archived' }}">
+                                                                    <i t-attf-class="fa {{ campaign.active ? 'fa-circle-o' : 'fa-archive' }}" aria-hidden="true"/>
+                                                                    <span t-esc="campaign.active ? 'Active' : 'Archived'"/>
+                                                                </span>
+                                                                <span>Sales campaign</span>
+                                                            </span>
+                                                        </div>
+                                                        <div class="cm-campaign-card-actions">
+                                                            <button type="button" class="cm-pipe-menu-btn cm-campaign-drag" draggable="true"
+                                                                    title="Drag to another stage" t-attf-aria-label="Drag {{ campaign.title }} to another stage"
+                                                                    t-on-dragstart.stop="(ev) => this.onDragStart(ev, campaign)" t-on-dragend="onDragEnd">
+                                                                <i class="fa fa-arrows" aria-hidden="true"/>
+                                                            </button>
+                                                            <Dropdown position="'bottom-end'">
+                                                                <button type="button" class="cm-pipe-menu-btn" t-attf-aria-label="Actions for {{ campaign.title }}">
+                                                                    <i class="fa fa-ellipsis-h" aria-hidden="true"/>
+                                                                </button>
+                                                                <t t-set-slot="content">
+                                                                    <t t-foreach="columns" t-as="dest" t-key="dest.stage.id">
+                                                                        <DropdownItem t-if="dest.stage.id and (!campaign.stage_id or dest.stage.id !== campaign.stage_id[0])"
+                                                                                      onSelected="() => this.moveTo(campaign, dest.stage)">
+                                                                            <i class="fa fa-arrow-right me-2"/>Move to <t t-esc="dest.stage.name"/>
+                                                                        </DropdownItem>
+                                                                    </t>
+                                                                    <div class="dropdown-divider"/>
+                                                                    <DropdownItem onSelected="() => this.upload(campaign)"><i class="fa fa-upload me-2"/>Upload CSV</DropdownItem>
+                                                                    <DropdownItem onSelected="() => this.add(campaign, 'lead')"><i class="fa fa-user-plus me-2"/>Add lead</DropdownItem>
+                                                                    <DropdownItem onSelected="() => this.add(campaign, 'opportunity')"><i class="fa fa-briefcase me-2"/>Add opportunity</DropdownItem>
+                                                                    <div class="dropdown-divider"/>
+                                                                    <DropdownItem onSelected="() => this.openForm(campaign)"><i class="fa fa-external-link me-2"/>Open in Odoo form</DropdownItem>
+                                                                    <DropdownItem onSelected="() => this.toggleArchive(campaign)">
+                                                                        <i t-attf-class="fa {{ campaign.active ? 'fa-archive' : 'fa-undo' }} me-2"/>
+                                                                        <t t-esc="campaign.active ? 'Archive' : 'Restore'"/>
+                                                                    </DropdownItem>
+                                                                </t>
+                                                            </Dropdown>
+                                                        </div>
+                                                    </div>
+                                                    <div class="cm-campaign-assignment cm-campaign-people">
+                                                        <label>
+                                                            <i class="fa fa-users" aria-hidden="true"/>
+                                                            <span>Sales team</span>
+                                                            <select t-attf-id="cm_campaign_team_{{ campaign.id }}" t-on-change="(ev) => this.setTeam(campaign, ev)">
+                                                                <option value="">No team</option>
+                                                                <t t-foreach="state.teams" t-as="team" t-key="team.id">
+                                                                    <option t-att-value="team.id" t-att-selected="campaign.crm_modern_team_id and campaign.crm_modern_team_id[0] === team.id" t-esc="team.name"/>
+                                                                </t>
+                                                            </select>
+                                                        </label>
+                                                        <label>
+                                                            <i class="fa fa-user-o" aria-hidden="true"/>
+                                                            <span>Salesperson</span>
+                                                            <select t-attf-id="cm_campaign_user_{{ campaign.id }}" t-on-change="(ev) => this.setUser(campaign, ev)">
+                                                                <option value="">Spread over team</option>
+                                                                <t t-foreach="state.users" t-as="userOption" t-key="userOption.id">
+                                                                    <option t-att-value="userOption.id" t-att-selected="campaign.user_id and campaign.user_id[0] === userOption.id" t-esc="userOption.name"/>
+                                                                </t>
+                                                            </select>
+                                                        </label>
+                                                    </div>
+                                                    <div class="cm-campaign-metrics cm-campaign-stats">
+                                                        <button type="button" class="cm-campaign-metric cm-campaign-metric--leads"
+                                                                t-on-click="() => this.openLeads('crm_modern.action_leads', campaign)">
+                                                            <strong t-esc="campaign.crm_modern_lead_count"/>
+                                                            <span><i class="fa fa-user-plus" aria-hidden="true"/> Leads</span>
+                                                        </button>
+                                                        <button type="button" class="cm-campaign-metric cm-campaign-metric--opportunities"
+                                                                t-on-click="() => this.openLeads('crm_modern.action_pipeline', campaign)">
+                                                            <strong t-esc="campaign.crm_modern_opportunity_count"/>
+                                                            <span><i class="fa fa-briefcase" aria-hidden="true"/> Opportunities</span>
+                                                        </button>
+                                                        <button type="button" class="cm-campaign-metric cm-campaign-metric--open"
+                                                                t-on-click="() => this.openLeads('crm_modern.action_pipeline', campaign)">
+                                                            <strong t-esc="campaign.crm_modern_open_count"/>
+                                                            <span><i class="fa fa-circle-o" aria-hidden="true"/> Open</span>
+                                                        </button>
+                                                    </div>
+                                                    <div class="cm-campaign-alerts">
+                                                        <span t-attf-class="cm-campaign-chip {{ campaign.active ? 'is-active' : 'is-archived' }}">
+                                                            <i t-attf-class="fa {{ campaign.active ? 'fa-check-circle' : 'fa-archive' }}" aria-hidden="true"/>
+                                                            <t t-esc="campaign.active ? 'On track' : 'Archived'"/>
+                                                        </span>
+                                                    </div>
+                                                    <footer class="cm-pipe-deal-foot cm-campaign-foot">
+                                                        <button type="button" class="cm-campaign-open" t-on-click="() => this.open(campaign.id)">
+                                                            Open campaign <i class="fa fa-arrow-right" aria-hidden="true"/>
+                                                        </button>
+                                                        <button type="button" class="cm-pipe-add cm-campaign-upload"
+                                                                t-attf-aria-label="Upload CSV to {{ campaign.title }}" t-on-click="() => this.upload(campaign)">
+                                                            <i class="fa fa-upload" aria-hidden="true"/>
+                                                        </button>
+                                                    </footer>
+                                                </article>
+                                            </li>
+                                        </t>
+                                        <li t-if="!col.cards.length" class="cm-pipe-column-empty">
+                                            <i class="fa fa-bullhorn" aria-hidden="true"/><span>Drop a campaign here</span>
+                                        </li>
+                                    </ul>
+                                </section>
+                            </t>
+                        </div>
+                    </main>
+                </t>
+            </div>
+        </div>
+    </t>
+
 </templates>

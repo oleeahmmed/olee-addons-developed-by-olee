@@ -88,7 +88,7 @@
                     <button type="button" class="cm-btn cm-btn-ghost cm-btn-sm" title="Odoo scheduler: notes, activity plans" t-on-click="props.onAdvancedSchedule">
                         <i class="fa fa-list-ol" aria-hidden="true"/> <span class="cm-hide-sm">Plan / more</span>
                     </button>
-                    <button type="button" class="cm-btn cm-btn-primary cm-btn-sm" t-att-disabled="state.busy or !state.act.typeId" t-on-click="schedule">
+                    <button type="button" class="cm-btn cm-btn-primary cm-btn-sm cm-schedule-button" t-att-disabled="state.busy or !state.act.typeId" t-on-click="schedule">
                         <i class="fa fa-calendar-check-o" aria-hidden="true"/> Schedule
                     </button>
                 </div>
