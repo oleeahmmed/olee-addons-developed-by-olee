@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="crm_modern.Pipeline">
+        <div class="o_cm o_cm_page cm-pipeline">
+            <div class="cm-pipe-shell">
+                <header class="cm-pipe-hero">
+                    <div class="cm-pipe-title-wrap">
+                        <span class="cm-pipe-eyebrow"><i class="fa fa-bullseye" aria-hidden="true"/> CRM workspace</span>
+                        <h1 t-esc="props.action?.display_name or 'Pipeline'"/>
+                        <p>Move every opportunity forward. Search, focus and act without losing the big picture.</p>
+                    </div>
+                    <div class="cm-pipe-hero-actions">
+                        <button type="button" t-attf-class="cm-pipe-icon-btn {{ state.refreshing ? 'is-spinning' : '' }}"
+                                title="Refresh pipeline" aria-label="Refresh pipeline" t-on-click="refresh">
+                            <i class="fa fa-refresh" aria-hidden="true"/>
+                        </button>
+                        <button t-if="state.canCreate" type="button" class="cm-pipe-primary" t-on-click="() => this.create()">
+                            <i class="fa fa-plus" aria-hidden="true"/><span>New opportunity</span>
+                        </button>
+                    </div>
+                </header>
+
+                <section t-if="!isNative" class="cm-pipe-summary" aria-label="Pipeline summary">
+                    <div class="cm-pipe-stat cm-pipe-stat--count">
+                        <span class="cm-pipe-stat-icon"><i class="fa fa-briefcase" aria-hidden="true"/></span>
+                        <span class="cm-pipe-stat-copy"><small>Opportunities shown</small><strong t-esc="activeCount"/></span>
+                    </div>
+                    <div class="cm-pipe-stat cm-pipe-stat--value">
+                        <span class="cm-pipe-stat-icon"><i class="fa fa-line-chart" aria-hidden="true"/></span>
+                        <span class="cm-pipe-stat-copy"><small>Expected pipeline</small><strong t-esc="m(total)"/></span>
+                    </div>
+                    <div class="cm-pipe-stat cm-pipe-stat--weighted">
+                        <span class="cm-pipe-stat-icon"><i class="fa fa-adjust" aria-hidden="true"/></span>
+                        <span class="cm-pipe-stat-copy"><small>Weighted forecast</small><strong t-esc="m(weightedTotal)"/></span>
+                    </div>
+                    <div class="cm-pipe-stat cm-pipe-stat--stages">
+                        <span class="cm-pipe-stat-icon"><i class="fa fa-columns" aria-hidden="true"/></span>
+                        <span class="cm-pipe-stat-copy"><small>Active stages</small><strong t-esc="columns.length"/></span>
+                    </div>
+                </section>
+
+                <section class="cm-pipe-tools" aria-label="Pipeline controls">
+                    <label t-if="!isNative" class="cm-pipe-search">
+                        <i class="fa fa-search" aria-hidden="true"/>
+                        <span class="cm-sr-only">Search opportunities</span>
+                        <input type="search" placeholder="Search deals, companies, contacts…" t-att-value="state.q" t-on-input="onSearch"/>
+                    </label>
+                    <div class="cm-pipe-filter-row">
+                        <select class="cm-pipe-select" aria-label="Filter by salesperson" t-on-change="(ev) => this.setFilter('user', ev.target.value)">
+                            <option value="">All salespeople</option>
+                            <t t-foreach="state.users" t-as="u" t-key="u.id"><option t-att-value="u.id" t-att-selected="('' + u.id) === ('' + state.user)" t-esc="u.name"/></t>
+                        </select>
+                        <select class="cm-pipe-select" aria-label="Filter by sales team" t-on-change="(ev) => this.setFilter('team', ev.target.value)">
+                            <option value="">All teams</option>
+                            <t t-foreach="state.teams" t-as="team" t-key="team.id"><option t-att-value="team.id" t-att-selected="('' + team.id) === ('' + state.team)" t-esc="team.name"/></t>
+                        </select>
+                        <select class="cm-pipe-select" aria-label="Filter by tag" t-on-change="(ev) => this.setFilter('tag', ev.target.value)">
+                            <option value="">All tags</option>
+                            <t t-foreach="Object.values(state.tags)" t-as="tag" t-key="tag.id"><option t-att-value="tag.id" t-att-selected="('' + tag.id) === ('' + state.tag)" t-esc="tag.name"/></t>
+                        </select>
+                        <select class="cm-pipe-select cm-pipe-select--campaign" aria-label="Filter by campaign" t-on-change="(ev) => this.setFilter('campaign', ev.target.value)">
+                            <option value="">All campaigns</option>
+                            <t t-foreach="state.campaigns" t-as="campaign" t-key="campaign.id"><option t-att-value="campaign.id" t-att-selected="('' + campaign.id) === ('' + state.campaign)" t-esc="campaign.title"/></t>
+                        </select>
+                        <Segmented label="'Opportunity status'" value="state.status" onChange="(value) => this.setFilter('status', value)"
+                                   options="[{ value: 'active', label: 'Open' }, { value: 'won', label: 'Won' }, { value: 'lost', label: 'Lost' }]"/>
+                        <div class="cm-pipe-view-switch"><t t-call="crm_modern.ViewSwitcher"/></div>
+                    </div>
+                </section>
+
+                <div t-if="state.loading" class="cm-pipe-loading" aria-busy="true" aria-label="Loading pipeline">
+                    <div class="cm-pipe-loading-head"/>
+                    <div class="cm-pipe-loading-cols"><t t-foreach="[1,2,3,4]" t-as="n" t-key="n"><div/></t></div>
+                </div>
+                <div t-elif="state.error" class="cm-pipe-error">
+                    <span class="cm-pipe-empty-icon"><i class="fa fa-exclamation-triangle" aria-hidden="true"/></span>
+                    <strong>Pipeline could not be loaded</strong><span>Check your access and connection, then try again.</span>
+                    <button type="button" class="cm-pipe-primary" t-on-click="refresh"><i class="fa fa-refresh" aria-hidden="true"/>Try again</button>
+                </div>
+
+                <t t-elif="isNative">
+                    <t t-foreach="[state.view]" t-as="view" t-key="view"><NativeView t-props="nativeProps"/></t>
+                </t>
+                <t t-elif="!columns.length">
+                    <section class="cm-pipe-empty">
+                        <span class="cm-pipe-empty-icon"><i class="fa fa-columns" aria-hidden="true"/></span>
+                        <h2>No stages available</h2><p>Add an active stage in CRM configuration to start working your pipeline.</p>
+                    </section>
+                </t>
+                <t t-else="">
+                    <nav class="cm-pipe-mobile-stages" aria-label="Choose a pipeline stage">
+                        <t t-foreach="columns" t-as="col" t-key="col.stage.id">
+                            <button type="button" t-attf-class="cm-pipe-stage-tab {{ state.selectedStage === col.stage.id ? 'is-active' : '' }}"
+                                    t-att-aria-current="state.selectedStage === col.stage.id ? 'step' : undefined"
+                                    t-on-click="() => this.selectStage(col.stage.id)">
+                                <span t-esc="col.stage.name"/><b t-esc="col.cards.length"/>
+                            </button>
+                        </t>
+                    </nav>
+                    <main class="cm-pipe-board" aria-label="Opportunities by stage">
+                        <div class="cm-pipe-columns">
+                            <t t-foreach="columns" t-as="col" t-key="col.stage.id">
+                                <section t-attf-class="cm-pipe-column {{ state.overStage === col.stage.id ? 'is-drop-target' : '' }} {{ state.selectedStage === col.stage.id ? 'is-selected' : '' }}"
+                                         t-att-aria-label="col.stage.name + ' stage'"
+                                         t-on-dragover.prevent="() => this.onDragOver(col.stage.id)"
+                                         t-on-dragleave="() => this.onDragLeave(col.stage.id)"
+                                         t-on-drop.prevent="() => this.onDrop(col.stage.id)">
+                                    <header class="cm-pipe-column-head">
+                                        <div class="cm-pipe-column-title-row">
+                                            <span t-attf-class="cm-pipe-stage-dot {{ col.stage.is_won ? 'is-won' : '' }}"/>
+                                            <h2 t-esc="col.stage.name"/>
+                                            <span class="cm-pipe-count" t-esc="col.cards.length"/>
+                                            <button t-if="state.canCreate" type="button" class="cm-pipe-add" t-attf-aria-label="Add opportunity to {{ col.stage.name }}"
+                                                    t-on-click="() => this.create(col.stage.id)"><i class="fa fa-plus" aria-hidden="true"/></button>
+                                        </div>
+                                        <div class="cm-pipe-column-value"><strong t-esc="m(col.sum)"/><span>expected value</span></div>
+                                        <div class="cm-pipe-stage-progress" role="presentation"><span t-attf-style="width: {{ total ? Math.round(col.sum * 100 / total) : 0 }}%"/></div>
+                                    </header>
+                                    <div t-if="!col.cards.length" class="cm-pipe-column-empty">
+                                        <i class="fa fa-inbox" aria-hidden="true"/><span>No deals in this stage</span>
+                                        <button t-if="state.canCreate" type="button" t-on-click="() => this.create(col.stage.id)">Add an opportunity</button>
+                                    </div>
+                                    <ul t-else="" class="cm-pipe-cards">
+                                        <li t-foreach="col.cards" t-as="rec" t-key="rec.id">
+                                            <article t-attf-class="cm-pipe-deal {{ state.dragId === rec.id ? 'is-dragging' : '' }} {{ rec.is_rotting ? 'is-stale' : '' }}"
+                                                     t-att-draggable="state.canWrite ? 'true' : 'false'"
+                                                     t-on-dragstart="(ev) => this.onDragStart(ev, rec)" t-on-dragend="onDragEnd">
+                                                <div class="cm-pipe-deal-top">
+                                                    <span t-attf-class="cm-pipe-priority is-{{ rec.priority === '3' ? 'high' : (rec.priority === '2' ? 'medium' : 'normal') }}">
+                                                        <i class="fa fa-circle" aria-hidden="true"/><t t-esc="rec.priority === '3' ? 'High priority' : (rec.priority === '2' ? 'Priority' : 'Standard')"/>
+                                                    </span>
+                                                    <Dropdown position="'bottom-end'">
+                                                        <button type="button" class="cm-pipe-menu-btn" t-attf-aria-label="Actions for {{ rec.name }}"><i class="fa fa-ellipsis-h" aria-hidden="true"/></button>
+                                                        <t t-set-slot="content">
+                                                            <t t-foreach="columns" t-as="target" t-key="target.stage.id">
+                                                                <DropdownItem t-if="state.canWrite and target.stage.id !== rec.stage_id[0]" onSelected="() => this.moveTo(rec, target.stage)">Move to <t t-esc="target.stage.name"/></DropdownItem>
+                                                            </t>
+                                                            <div t-if="state.canWrite" class="dropdown-divider"/>
+                                                            <DropdownItem t-if="state.canWrite and rec.won_status !== 'won'" onSelected="() => this.lead.won(rec.id)"><i class="fa fa-trophy me-2"/>Mark as won</DropdownItem>
+                                                            <DropdownItem t-if="state.canWrite and rec.active" onSelected="() => this.lead.lost([rec.id])"><i class="fa fa-times-circle me-2"/>Mark as lost</DropdownItem>
+                                                            <DropdownItem t-if="state.canWrite and !rec.active" onSelected="() => this.lead.restore([rec.id])"><i class="fa fa-undo me-2"/>Restore</DropdownItem>
+                                                            <DropdownItem onSelected="() => this.lead.openForm(rec.id)"><i class="fa fa-external-link me-2"/>Open in Odoo form</DropdownItem>
+                                                        </t>
+                                                    </Dropdown>
+                                                </div>
+                                                <button type="button" class="cm-pipe-deal-name" t-on-click="() => this.lead.open(rec.id)" t-esc="rec.name"/>
+                                                <div class="cm-pipe-deal-customer">
+                                                    <i t-attf-class="fa {{ rec.partner_name ? 'fa-building-o' : 'fa-user-o' }}" aria-hidden="true"/>
+                                                    <span t-esc="rec.partner_name or rec.contact_name or 'No customer linked'"/>
+                                                </div>
+                                                <TagChips t-if="rec.tag_ids.length" tags="tagsOf(rec)" max="2"/>
+                                                <div t-if="rec.is_rotting" class="cm-pipe-stale"><i class="fa fa-hourglass-half" aria-hidden="true"/>Stale for <t t-esc="rec.rotting_days"/> days</div>
+                                                <div class="cm-pipe-deal-value"><strong t-esc="m(rec.expected_revenue)"/><span><t t-esc="Math.round(rec.probability || 0)"/>% probability</span></div>
+                                                <div class="cm-pipe-deal-progress" role="presentation"><span t-attf-style="width: {{ Math.max(0, Math.min(100, Number(rec.probability) || 0)) }}%"/></div>
+                                                <span t-if="rec.date_deadline" class="cm-pipe-close-date"><i class="fa fa-calendar-o" aria-hidden="true"/>Target close · <t t-esc="shortDate(rec.date_deadline)"/></span>
+                                                <footer class="cm-pipe-deal-foot">
+                                                    <span t-if="rec.activity_date_deadline" class="cm-pipe-due" t-att-title="rec.activity_type_id ? rec.activity_type_id[1] : 'Next activity'">
+                                                        <ActivityIcon type="rec.activity_type_id and state.types[rec.activity_type_id[0]]" small="true"/>
+                                                        <DueLabel date="rec.activity_date_deadline"/>
+                                                    </span>
+                                                    <span t-else="" class="cm-pipe-no-activity">No upcoming activity</span>
+                                                    <Avatar id="rec.user_id and rec.user_id[0]" name="rec.user_id and rec.user_id[1]" size="'sm'"/>
+                                                </footer>
+                                            </article>
+                                        </li>
+                                    </ul>
+                                </section>
+                            </t>
+                        </div>
+                    </main>
+                </t>
+            </div>
+        </div>
+    </t>
+</templates>

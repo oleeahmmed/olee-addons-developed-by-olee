@@ -6,13 +6,9 @@ import { registry } from "@web/core/registry";
 import { user } from "@web/core/user";
 import { useService } from "@web/core/utils/hooks";
 import { QuickCreateDialog } from "../components/dialogs";
-import { loadFeatures } from "../core/features";
-import { dueInfo, greeting, money, openRecord, shortDate } from "../core/utils";
+import { dueInfo, greeting, money, moneyShort, openRecord, shortDate } from "../core/utils";
 
-/**
- * Working start: what is late, the deals assigned to you, and the newest leads.
- * The sidebar already lists the same screens, so Home does not repeat them.
- */
+/** CRM overview: pipeline health, stage mix, follow-ups, deals and new leads. */
 export class HomePage extends Component {
     static template = "crm_modern.Home";
     static props = ["*"];
@@ -20,21 +16,10 @@ export class HomePage extends Component {
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
+        this.dialog = useService("dialog");
         this.greeting = greeting();
         this.firstName = (user.name || "").split(" ")[0];
-        this.state = useState({
-            loading: true,
-            useLeads: false,
-            overdue: [],
-            deals: [],
-            leads: [],
-            overdueCount: 0,
-            dealCount: 0,
-            leadCount: 0,
-            currencyId: false,
-            canCreate: false,
-        });
-        this.dialog = useService("dialog");
+        this.state = useState({ loading: true, refreshing: false, error: false, data: null, canCreate: false });
         onWillStart(async () => {
             const [canCreate] = await Promise.all([
                 user.checkAccessRight("crm.lead", "create").catch(() => false),
@@ -44,7 +29,28 @@ export class HomePage extends Component {
         });
     }
 
-    /** The page's one "+ New": the same quick form as the pipeline. */
+    async load() {
+        try {
+            const data = await this.orm.call("crm.lead", "crm_modern_dashboard_data", []);
+            const maxStage = Math.max(1, ...(data.stages || []).map((stage) => Number(stage.amount) || 0));
+            data.stages = (data.stages || []).map((stage) => ({
+                ...stage,
+                width: stage.amount > 0 ? Math.max(4, Math.round((stage.amount * 100) / maxStage)) : 0,
+            }));
+            this.state.data = data;
+            this.state.error = false;
+        } catch {
+            this.state.error = true;
+        }
+        this.state.loading = false;
+    }
+
+    async refresh() {
+        this.state.refreshing = true;
+        await this.load();
+        this.state.refreshing = false;
+    }
+
     newOpportunity() {
         this.dialog.add(QuickCreateDialog, {
             type: "opportunity",
@@ -53,68 +59,45 @@ export class HomePage extends Component {
         });
     }
 
-    async load() {
-        const today = luxon.DateTime.local().toISODate();
-        const overdueDomain = [["res_model", "=", "crm.lead"], ["date_deadline", "<", today]];
-        const dealDomain = [["type", "=", "opportunity"], ["user_id", "=", user.userId], ["won_status", "=", "pending"]];
-        const [features, overdue, deals, company, overdueCount, dealCount] = await Promise.all([
-            loadFeatures(this.orm).catch(() => ({})),
-            this.orm.searchRead(
-                "mail.activity", overdueDomain,
-                ["summary", "date_deadline", "res_id", "res_name", "activity_type_id"],
-                { limit: 6, order: "date_deadline asc" }
-            ).catch(() => []),
-            this.orm.searchRead(
-                "crm.lead", dealDomain,
-                ["name", "expected_revenue", "stage_id", "partner_name", "company_currency"],
-                { limit: 6, order: "expected_revenue desc" }
-            ).catch(() => []),
-            this.orm.searchRead("res.company", [["id", "=", user.activeCompany?.id || 1]], ["currency_id"], { limit: 1 }).catch(() => []),
-            this.orm.searchCount("mail.activity", overdueDomain).catch(() => 0),
-            this.orm.searchCount("crm.lead", dealDomain).catch(() => 0),
-        ]);
-        const useLeads = Boolean(features.use_leads);
-        const leadDomain = [["type", "=", "lead"]];
-        // "New leads" = created in the last 30 days (it used to count every lead ever).
-        const since = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 19).replace("T", " ");
-        const newLeadDomain = [...leadDomain, ["create_date", ">=", since]];
-        const [leads, leadCount] = useLeads
-            ? await Promise.all([
-                this.orm.searchRead(
-                    "crm.lead", leadDomain,
-                    ["name", "email_from", "partner_name", "create_date"],
-                    { limit: 6, order: "create_date desc" }
-                ).catch(() => []),
-                this.orm.searchCount("crm.lead", newLeadDomain).catch(() => 0),
-            ])
-            : [[], 0];
-        Object.assign(this.state, {
-            loading: false,
-            useLeads,
-            overdue,
-            deals,
-            leads,
-            overdueCount,
-            dealCount,
-            leadCount,
-            currencyId: deals[0]?.company_currency?.[0] || company[0]?.currency_id?.[0] || false,
-        });
+    get todayLabel() {
+        return luxon.DateTime.local().toFormat("cccc, d LLLL");
+    }
+
+    get data() {
+        return this.state.data || {};
+    }
+
+    get conversionLabel() {
+        const rate = this.data.conversion;
+        return rate === false || rate === null || rate === undefined ? _t("No closed deals yet") : _t("%s% win rate · last 30 days", rate);
+    }
+
+    money(amount) {
+        return money(amount, this.data.currency_id);
+    }
+
+    compactMoney(amount) {
+        return moneyShort(amount, this.data.currency_id);
     }
 
     due(value) {
         return dueInfo(value);
     }
-    money(amount) {
-        return money(amount, this.state.currencyId);
-    }
+
     shortDate(value) {
         return shortDate(value);
     }
+
+    open(xmlid) {
+        return this.action.doAction(xmlid);
+    }
+
     openDeal(id) {
         return openRecord(this.action, id);
     }
-    open(xmlid) {
-        return this.action.doAction(xmlid);
+
+    stageWidth(stage) {
+        return `${stage.width}%`;
     }
 }
 

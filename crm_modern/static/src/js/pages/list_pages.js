@@ -470,7 +470,6 @@ class LostReasonsPage extends ListPage {
 }
 
 const actions = registry.category("actions");
-actions.add("crm_modern.pipeline", PipelinePage);
 actions.add("crm_modern.campaigns", CampaignsPage);
 actions.add("crm_modern.teams", TeamsPage);
 actions.add("crm_modern.salespeople", SalespeoplePage);

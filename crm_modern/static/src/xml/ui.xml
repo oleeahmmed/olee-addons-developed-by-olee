@@ -86,116 +86,151 @@
     </t>
 
     <t t-name="crm_modern.Home">
-        <div class="o_cm od-page cm-home">
-            <header class="od-head">
-                <div>
-                    <div class="od-eyebrow"><span class="od-live" aria-hidden="true"/> Today</div>
-                    <h1 class="od-title"><t t-esc="greeting"/>, <t t-esc="firstName"/></h1>
-                    <p class="od-subtitle">Follow-ups that slipped, deals still open, and leads that just arrived.</p>
-                </div>
-                <div t-if="state.canCreate" class="od-head-actions">
-                    <button type="button" class="od-btn od-btn--primary" data-hotkey="c" t-on-click="newOpportunity">
-                        <i class="fa fa-plus" aria-hidden="true"/> New opportunity
-                    </button>
-                </div>
-            </header>
-
-            <div t-if="state.loading" class="cm-skeleton u-h-16"/>
-            <t t-else="">
-                <section class="cm-home-kpis" aria-label="Today">
-                    <button type="button" class="cm-home-kpi" t-on-click="() => this.open('crm_modern.action_activities')">
-                        <strong t-att-class="{ 'is-late': state.overdueCount }" t-esc="state.overdueCount"/>
-                        <span>Overdue</span>
-                    </button>
-                    <button type="button" class="cm-home-kpi" t-on-click="() => this.open('crm_modern.action_pipeline')">
-                        <strong t-esc="state.dealCount"/>
-                        <span>Open deals</span>
-                    </button>
-                    <button t-if="state.useLeads" type="button" class="cm-home-kpi" t-on-click="() => this.open('crm_modern.action_leads')">
-                        <strong t-esc="state.leadCount"/>
-                        <span>New leads (30 days)</span>
-                    </button>
-                </section>
-
-                <div class="od-grid">
-                    <section class="od-card od-span-7">
-                        <div class="od-card-head">
-                            <div>
-                                <h3>Overdue</h3>
-                                <p>Follow-ups that already slipped</p>
-                            </div>
-                            <button type="button" class="od-link" t-on-click="() => this.open('crm_modern.action_activities')">Activities <i class="fa fa-angle-right" aria-hidden="true"/></button>
+        <div class="o_cm od-page cm-dashboard">
+            <div class="cm-dash">
+                <header class="cm-dash-hero">
+                    <div class="cm-dash-heading">
+                        <span class="cm-dash-eyebrow"><i class="fa fa-line-chart" aria-hidden="true"/>CRM · Dashboard</span>
+                        <h1><t t-esc="greeting"/>, <t t-esc="firstName"/></h1>
+                        <p>Your pipeline, follow-ups and new opportunities — all in one place.</p>
+                    </div>
+                    <div class="cm-dash-hero-side">
+                        <div class="cm-dash-toolbar">
+                            <span class="cm-dash-chip"><i class="fa fa-calendar-o" aria-hidden="true"/><t t-esc="todayLabel"/></span>
+                            <button type="button" t-attf-class="cm-dash-refresh {{ state.refreshing ? 'is-spinning' : '' }}"
+                                    title="Refresh dashboard" aria-label="Refresh dashboard" t-on-click="refresh">
+                                <i class="fa fa-refresh" aria-hidden="true"/>
+                            </button>
                         </div>
-                        <div class="od-card-body od-card-body--flush">
-                            <div t-if="!state.overdue.length" class="od-empty"><i class="fa fa-check" aria-hidden="true"/><strong>Nothing overdue</strong></div>
-                            <ul t-else="" class="cm-home-list">
-                                <li t-foreach="state.overdue" t-as="a" t-key="a.id">
-                                    <button type="button" class="cm-home-item" t-on-click="() => this.openDeal(a.res_id)">
-                                        <span class="cm-home-ico" aria-hidden="true"><i class="fa fa-clock-o"/></span>
-                                        <span class="cm-home-copy">
-                                            <strong class="cm-truncate" t-esc="a.summary or a.activity_type_id[1]"/>
-                                            <small class="cm-truncate" t-esc="a.res_name"/>
-                                        </span>
-                                        <span class="cm-home-pill is-late" t-esc="due(a.date_deadline).label"/>
+                        <div class="cm-dash-actions">
+                            <button type="button" class="cm-dash-btn cm-dash-btn--quiet" t-on-click="() => this.open('crm_modern.action_pipeline')">
+                                <i class="fa fa-columns" aria-hidden="true"/>View pipeline
+                            </button>
+                            <button t-if="state.canCreate" type="button" class="cm-dash-btn cm-dash-btn--primary" t-on-click="newOpportunity">
+                                <i class="fa fa-plus" aria-hidden="true"/>New opportunity
+                            </button>
+                        </div>
+                    </div>
+                </header>
+
+                <div t-if="state.loading" class="cm-dash-loading" aria-busy="true" aria-label="Loading CRM overview">
+                    <div class="cm-dash-skeleton cm-dash-skeleton--tiles"/>
+                    <div class="cm-dash-skeleton cm-dash-skeleton--stages"/>
+                    <div class="cm-dash-skeleton cm-dash-skeleton--content"/>
+                </div>
+                <t t-elif="state.data">
+                    <div t-if="state.error" class="cm-dash-stale" role="status">
+                        <i class="fa fa-exclamation-circle" aria-hidden="true"/>Some dashboard data could not be refreshed. Showing the last available results.
+                    </div>
+                    <section class="cm-dash-kpis" aria-label="CRM performance">
+                        <button type="button" class="cm-dash-kpi cm-dash-kpi--pipeline" t-on-click="() => this.open('crm_modern.action_pipeline')">
+                            <span class="cm-dash-kpi-top"><span class="cm-dash-kpi-icon"><i class="fa fa-sitemap" aria-hidden="true"/></span><i class="fa fa-arrow-right cm-dash-kpi-go" aria-hidden="true"/></span>
+                            <strong t-esc="compactMoney(data.pipeline_amount)"/>
+                            <span class="cm-dash-kpi-label">Open pipeline</span>
+                            <small><t t-esc="data.open_count"/> active opportunities</small>
+                        </button>
+                        <button type="button" class="cm-dash-kpi cm-dash-kpi--info" t-on-click="() => this.open('crm_modern.action_pipeline')">
+                            <span class="cm-dash-kpi-top"><span class="cm-dash-kpi-icon"><i class="fa fa-handshake-o" aria-hidden="true"/></span><i class="fa fa-arrow-right cm-dash-kpi-go" aria-hidden="true"/></span>
+                            <strong t-esc="data.open_count"/>
+                            <span class="cm-dash-kpi-label">Open opportunities</span>
+                            <small t-esc="conversionLabel"/>
+                        </button>
+                        <button type="button" class="cm-dash-kpi cm-dash-kpi--success" t-on-click="() => this.open('crm_modern.action_pipeline')">
+                            <span class="cm-dash-kpi-top"><span class="cm-dash-kpi-icon"><i class="fa fa-trophy" aria-hidden="true"/></span><i class="fa fa-arrow-right cm-dash-kpi-go" aria-hidden="true"/></span>
+                            <strong t-esc="compactMoney(data.won_month_amount)"/>
+                            <span class="cm-dash-kpi-label">Won this month</span>
+                            <small><t t-esc="data.won_month_count"/> deals closed</small>
+                        </button>
+                        <button type="button" t-attf-class="cm-dash-kpi {{ data.overdue_count ? 'cm-dash-kpi--danger is-hot' : 'cm-dash-kpi--warning' }}"
+                                t-on-click="() => this.open('crm_modern.action_activities')">
+                            <span class="cm-dash-kpi-top"><span class="cm-dash-kpi-icon"><i class="fa fa-clock-o" aria-hidden="true"/></span><i class="fa fa-arrow-right cm-dash-kpi-go" aria-hidden="true"/></span>
+                            <strong t-esc="data.overdue_count"/>
+                            <span class="cm-dash-kpi-label">Overdue follow-ups</span>
+                            <small><t t-esc="data.today_count"/> due today</small>
+                        </button>
+                    </section>
+
+                    <section class="cm-dash-card cm-dash-pipeline">
+                        <div class="cm-dash-card-head">
+                            <div><h2>Pipeline by stage</h2><p>Open opportunities and their expected value</p></div>
+                            <button type="button" class="cm-dash-link" t-on-click="() => this.open('crm_modern.action_pipeline')">Full pipeline <i class="fa fa-angle-right" aria-hidden="true"/></button>
+                        </div>
+                        <div t-if="!data.stages.length" class="cm-dash-empty cm-dash-empty--inline"><i class="fa fa-sitemap" aria-hidden="true"/>No active pipeline stages yet.</div>
+                        <ol t-else="" class="cm-dash-stages">
+                            <li t-foreach="data.stages" t-as="stage" t-key="stage.id">
+                                <button type="button" class="cm-dash-stage" t-on-click="() => this.open('crm_modern.action_pipeline')" t-att-title="stage.name">
+                                    <span class="cm-dash-stage-top"><span class="cm-dash-stage-count" t-esc="stage.count"/><i class="fa fa-angle-right" aria-hidden="true"/></span>
+                                    <strong t-esc="stage.name"/>
+                                    <span class="cm-dash-stage-meter"><span t-att-style="stageWidth(stage)"/></span>
+                                    <small t-esc="money(stage.amount)"/>
+                                </button>
+                            </li>
+                        </ol>
+                    </section>
+
+                    <div class="cm-dash-main">
+                        <section class="cm-dash-card cm-dash-activity-card">
+                            <div class="cm-dash-card-head">
+                                <div><h2>Follow-ups that need you</h2><p>Overdue and due today, assigned to you</p></div>
+                                <span t-if="data.overdue_count" class="cm-dash-count" t-esc="data.overdue_count"/>
+                            </div>
+                            <div t-if="!data.activities.length" class="cm-dash-empty">
+                                <span class="cm-dash-empty-icon is-success"><i class="fa fa-check" aria-hidden="true"/></span>
+                                <strong>All caught up</strong><span>No CRM follow-ups are due right now.</span>
+                            </div>
+                            <ul t-else="" class="cm-dash-rows">
+                                <li t-foreach="data.activities" t-as="activity" t-key="activity.id">
+                                    <button type="button" class="cm-dash-row" t-on-click="() => this.openDeal(activity.res_id)">
+                                        <span class="cm-dash-row-icon is-warning"><i class="fa fa-clock-o" aria-hidden="true"/></span>
+                                        <span class="cm-dash-row-copy"><strong t-esc="activity.summary or activity.activity_type_id[1]"/><small t-esc="activity.res_name"/></span>
+                                        <span t-attf-class="cm-dash-pill {{ due(activity.date_deadline).state === 'overdue' ? 'is-danger' : 'is-warning' }}" t-esc="due(activity.date_deadline).label"/>
                                     </button>
                                 </li>
                             </ul>
-                        </div>
-                    </section>
-
-                    <div class="od-span-5 cm-home-stack">
-                        <section class="od-card">
-                            <div class="od-card-head">
-                                <div>
-                                    <h3>My open deals</h3>
-                                    <p>Assigned to you, still in play</p>
-                                </div>
-                                <button type="button" class="od-link" t-on-click="() => this.open('crm_modern.action_pipeline')">Pipeline <i class="fa fa-angle-right" aria-hidden="true"/></button>
-                            </div>
-                            <div class="od-card-body od-card-body--flush">
-                                <div t-if="!state.deals.length" class="od-empty"><i class="fa fa-briefcase" aria-hidden="true"/><strong>No open deals</strong></div>
-                                <ul t-else="" class="cm-home-list">
-                                    <li t-foreach="state.deals" t-as="d" t-key="d.id">
-                                        <button type="button" class="cm-home-item" t-on-click="() => this.openDeal(d.id)">
-                                            <span class="cm-home-ico" aria-hidden="true"><i class="fa fa-briefcase"/></span>
-                                            <span class="cm-home-copy">
-                                                <strong class="cm-truncate" t-esc="d.name"/>
-                                                <small class="cm-truncate" t-esc="d.stage_id ? d.stage_id[1] : (d.partner_name or 'No stage')"/>
-                                            </span>
-                                            <span class="cm-home-pill" t-esc="money(d.expected_revenue)"/>
-                                        </button>
-                                    </li>
-                                </ul>
-                            </div>
                         </section>
 
-                        <section t-if="state.useLeads" class="od-card">
-                            <div class="od-card-head">
-                                <div>
-                                    <h3>Newest leads</h3>
-                                    <p>Just arrived, not converted yet</p>
-                                </div>
-                                <button type="button" class="od-link" t-on-click="() => this.open('crm_modern.action_leads')">Leads <i class="fa fa-angle-right" aria-hidden="true"/></button>
+                        <section class="cm-dash-card cm-dash-deals-card">
+                            <div class="cm-dash-card-head">
+                                <div><h2>Recently updated deals</h2><p>Latest changes in your CRM pipeline</p></div>
+                                <button type="button" class="cm-dash-link" t-on-click="() => this.open('crm_modern.action_pipeline')">All deals <i class="fa fa-angle-right" aria-hidden="true"/></button>
                             </div>
-                            <div class="od-card-body od-card-body--flush">
-                                <div t-if="!state.leads.length" class="od-empty"><i class="fa fa-user-plus" aria-hidden="true"/><strong>No leads yet</strong></div>
-                                <ul t-else="" class="cm-home-list">
-                                    <li t-foreach="state.leads" t-as="lead" t-key="lead.id">
-                                        <button type="button" class="cm-home-item" t-on-click="() => this.openDeal(lead.id)">
-                                            <span class="cm-home-ico" aria-hidden="true"><i class="fa fa-user-o"/></span>
-                                            <span class="cm-home-copy">
-                                                <strong class="cm-truncate" t-esc="lead.name"/>
-                                                <small class="cm-truncate" t-esc="lead.email_from or lead.partner_name or 'No email'"/>
-                                            </span>
-                                            <span class="cm-home-pill" t-esc="shortDate(lead.create_date)"/>
-                                        </button>
-                                    </li>
-                                </ul>
-                            </div>
+                            <div t-if="!data.deals.length" class="cm-dash-empty"><span class="cm-dash-empty-icon"><i class="fa fa-briefcase" aria-hidden="true"/></span><strong>No active opportunities yet</strong><span>Create an opportunity to start building your pipeline.</span></div>
+                            <ul t-else="" class="cm-dash-rows">
+                                <li t-foreach="data.deals" t-as="deal" t-key="deal.id">
+                                    <button type="button" class="cm-dash-row" t-on-click="() => this.openDeal(deal.id)">
+                                        <span class="cm-dash-row-icon is-info"><i class="fa fa-briefcase" aria-hidden="true"/></span>
+                                        <span class="cm-dash-row-copy"><strong t-esc="deal.name"/><small><t t-esc="deal.stage_id ? deal.stage_id[1] : 'No stage'"/><t t-if="deal.partner_name"> · <t t-esc="deal.partner_name"/></t></small></span>
+                                        <span class="cm-dash-row-value"><strong t-esc="money(deal.expected_revenue)"/><small><t t-esc="deal.probability"/>% probability</small></span>
+                                    </button>
+                                </li>
+                            </ul>
                         </section>
                     </div>
+
+                    <section t-if="data.use_leads" class="cm-dash-card cm-dash-leads-card">
+                        <div class="cm-dash-card-head">
+                            <div><h2>New leads</h2><p>Arrived in the last 30 days · <t t-esc="data.lead_count"/> total</p></div>
+                            <button type="button" class="cm-dash-link" t-on-click="() => this.open('crm_modern.action_leads')">View leads <i class="fa fa-angle-right" aria-hidden="true"/></button>
+                        </div>
+                        <div t-if="!data.leads.length" class="cm-dash-empty cm-dash-empty--inline"><i class="fa fa-user-plus" aria-hidden="true"/>No new leads in the last 30 days.</div>
+                        <ul t-else="" class="cm-dash-leads">
+                            <li t-foreach="data.leads" t-as="lead" t-key="lead.id">
+                                <button type="button" class="cm-dash-lead" t-on-click="() => this.openDeal(lead.id)">
+                                    <span class="cm-dash-lead-avatar"><i class="fa fa-user-o" aria-hidden="true"/></span>
+                                    <span class="cm-dash-row-copy"><strong t-esc="lead.name"/><small t-esc="lead.email_from or lead.partner_name or 'No contact details'"/></span>
+                                    <span class="cm-dash-lead-date" t-esc="shortDate(lead.create_date)"/>
+                                </button>
+                            </li>
+                        </ul>
+                    </section>
+                </t>
+                <div t-elif="!state.loading" class="cm-dash-card cm-dash-failure">
+                    <span class="cm-dash-empty-icon is-danger"><i class="fa fa-exclamation-triangle" aria-hidden="true"/></span>
+                    <strong>CRM overview could not be loaded</strong>
+                    <span>Check your access and connection, then try again.</span>
+                    <button type="button" class="cm-dash-btn cm-dash-btn--primary" t-on-click="refresh"><i class="fa fa-refresh" aria-hidden="true"/>Try again</button>
                 </div>
-            </t>
+            </div>
         </div>
     </t>
 

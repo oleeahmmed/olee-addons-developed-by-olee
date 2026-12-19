@@ -27,7 +27,7 @@ class TestCrmModern(TransactionCase):
         self.assertFalse(missing, f"Views no longer found after update: {missing}")
 
     def test_client_actions_and_menus(self):
-        for xmlid in ('pipeline', 'leads', 'activities', 'campaigns', 'campaign', 'salespeople',
+        for xmlid in ('home', 'pipeline', 'leads', 'activities', 'campaigns', 'campaign', 'salespeople',
                       'teams', 'stages', 'activity_types', 'activity_plans', 'tags', 'lost_reasons', 'record',
                       'team', 'users', 'notes', 'emails'):
             action = self.env.ref(f'crm_modern.action_{xmlid}')
@@ -35,6 +35,10 @@ class TestCrmModern(TransactionCase):
         users_menu = self.env.ref('crm_modern.menu_users')
         self.assertEqual(users_menu.parent_id, self.env.ref('crm.crm_menu_root'))
         self.assertEqual(users_menu.action.id, self.env.ref('crm_modern.action_users').id)
+        self.assertEqual(
+            self.env.ref('crm_modern.menu_overview').action.id,
+            self.env.ref('crm_modern.action_home').id,
+        )
         self.assertEqual(
             self.env.ref('crm_modern.menu_quotations').action.id,
             self.env.ref('sales_modern.action_quotations').id,
@@ -68,6 +72,21 @@ class TestCrmModern(TransactionCase):
         self.assertIn('rotting_threshold_days', self.env['crm.stage']._fields)
         for name in ('title', 'user_id'):
             self.assertIn(name, self.env['utm.campaign']._fields, f"utm.campaign.{name} is gone")
+
+    def test_dashboard_payload(self):
+        """The CRM landing page gets aggregate pipeline and current-user follow-up data."""
+        deal = self.Lead.create({
+            'name': 'Dashboard pipeline deal',
+            'type': 'opportunity',
+            'expected_revenue': 1725,
+        })
+        payload = self.Lead.crm_modern_dashboard_data()
+        self.assertIn('pipeline_amount', payload)
+        self.assertIn('stages', payload)
+        self.assertIn('activities', payload)
+        self.assertGreaterEqual(payload['open_count'], 1)
+        self.assertGreaterEqual(payload['pipeline_amount'], deal.expected_revenue)
+        self.assertEqual(payload['currency_id'], self.env.company.currency_id.id)
 
     def test_features(self):
         features = self.Lead.crm_modern_features()
@@ -179,7 +198,7 @@ class TestCrmModern(TransactionCase):
         self.assertFalse(self.env.ref('crm_modern.menu_home', raise_if_not_found=False))
         self.assertFalse(self.env.ref('crm_modern.menu_dashboard', raise_if_not_found=False))
         menus = Menu.load_web_menus(False)
-        self.assertEqual(menus[crm_root.id]['actionID'], self.env.ref('crm_modern.action_campaigns').id)
+        self.assertEqual(menus[crm_root.id]['actionID'], self.env.ref('crm_modern.action_home').id)
         # Odoo's own CRM menus are untouched
         for xmlid in ('crm.crm_menu_sales', 'crm.crm_menu_report', 'crm.crm_menu_config'):
             self.assertEqual(self.env.ref(xmlid).parent_id, crm_root)
@@ -193,7 +212,7 @@ class TestCrmModern(TransactionCase):
         self.env['res.users']._crm_modern_set_default_home_action()
         admin = self.env.ref('base.user_admin')
         # action_id is an ir.actions.actions record: compare ids, not model classes
-        self.assertEqual(admin.action_id.id, self.env.ref('crm_modern.action_pipeline').id)
+        self.assertEqual(admin.action_id.id, self.env.ref('crm_modern.action_home').id)
 
     def test_rights_follow_odoo_rules(self):
         """A salesperson limited to "own documents" only sees and edits their own opportunities,

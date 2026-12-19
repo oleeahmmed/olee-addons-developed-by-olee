@@ -28,6 +28,7 @@ const SIDEBAR_ORDER = [
 ];
 const GROUP_CHILD_ORDER = {
     "crm_modern.menu_marketing": [
+        "crm_modern.menu_overview",
         "crm_modern.menu_campaigns",
         "crm_modern.menu_leads",
         "crm_modern.menu_pipeline",
@@ -106,6 +107,7 @@ const REPLACEMENTS = {
 /** Font Awesome icon per menu xmlid (Odoo ships FA 4.7). Other addons may add entries. */
 export const menuIcons = registry.category("crm_modern.menu_icons");
 for (const [xmlid, icon] of Object.entries({
+    "crm_modern.menu_overview": "fa-line-chart",
     "crm_modern.menu_pipeline": "fa-columns",
     "crm_modern.menu_leads": "fa-user-plus",
     "crm_modern.menu_activities": "fa-tasks",

@@ -4,15 +4,20 @@ A modern SaaS-style workspace for Odoo 19 CRM. It adds no new tables and no app 
 its own: it lives inside Odoo's **CRM** app and every screen reads and writes the
 standard models. Navigation is drawn by **Modern Theme**'s global sidebar (three
 styles, Ctrl+K search, pinned menus); CRM only tells it how to organise the CRM menu
-(`static/src/js/sidebar/sidebar.js`).
+(`static/src/js/sidebar/sidebar.js`). The CRM home is a live overview dashboard, with
+pipeline value by stage, win rate, monthly wins, follow-ups, recent deals and new leads.
 
 ## Inside the CRM app
-* Menus are children of `crm.crm_menu_root`; the Pipeline comes first, so it is what
-  CRM opens. Odoo's own CRM menus are untouched and all shown in the sidebar, merged into
+* Menus are children of `crm.crm_menu_root`; the Overview dashboard comes first, so it is
+  what CRM opens. Odoo's own CRM menus are untouched and all shown in the sidebar, merged into
   the matching group (Deals, Reporting, Configuration with sub-headings); menus other apps
   add to CRM appear as their own group. Team, Reporting and Configuration sit at the
   bottom of the sidebar, closed by default, so the everyday pages come first. Reporting links Odoo's Forecast, Pipeline, Leads
   and Activities analyses (CRM Simple hides Odoo's own Reporting menu).
+* Pipeline and opportunity pages use a responsive, CRM-native workspace: a drag-and-drop
+  stage board on desktop and a stage navigator with full-width deal cards on mobile; the
+  opportunity page keeps its stage path, quick actions, key facts and chatter usable across
+  both screen sizes.
 * Rights are Odoo's: menu groups, record rules (own / all documents), access rights.
   Pages hide what the user may not do (New buttons, team editing) via
   `checkAccessRight`. Reads always run with the user's own rights; `sudo()` is only

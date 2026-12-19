@@ -14,9 +14,12 @@
 
                     <section class="cm-card cm-rec-hero">
                     <header class="cm-rec-head">
-                        <button type="button" class="cm-rec-crumb" t-on-click="back">
-                            <i class="fa fa-angle-left" aria-hidden="true"/> <t t-esc="isOpp ? 'Pipeline' : 'Leads'"/>
-                        </button>
+                        <div class="cm-rec-topline">
+                            <button type="button" class="cm-rec-crumb" t-on-click="back">
+                                <i class="fa fa-arrow-left" aria-hidden="true"/> <t t-esc="isOpp ? 'Pipeline' : 'Leads'"/>
+                            </button>
+                            <span class="cm-rec-record-type"><i t-attf-class="fa {{ isOpp ? 'fa-briefcase' : 'fa-user-plus' }}" aria-hidden="true"/><t t-esc="isOpp ? 'Opportunity' : 'Lead'"/></span>
+                        </div>
                         <div class="cm-rec-titlebar">
                             <div class="cm-rec-title">
                                 <h1 t-esc="rec.name"/>
@@ -32,16 +35,16 @@
                             </div>
                             <div class="cm-rec-actions">
                                 <t t-if="canWrite">
-                                <button t-if="!isOpp and rec.active" class="cm-btn cm-btn-primary cm-btn-sm" t-on-click="() => this.leadActions.convert([rec.id])">
+                                <button t-if="!isOpp and rec.active" class="cm-btn cm-btn-primary cm-btn-sm cm-rec-action-main" t-on-click="() => this.leadActions.convert([rec.id])">
                                     <i class="fa fa-exchange" aria-hidden="true"/> Convert
                                 </button>
-                                <button t-if="isOpp and rec.active and rec.won_status !== 'won'" class="cm-btn cm-btn-success cm-btn-sm" t-on-click="() => this.leadActions.won(rec.id)">
+                                <button t-if="isOpp and rec.active and rec.won_status !== 'won'" class="cm-btn cm-btn-success cm-btn-sm cm-rec-action-main" t-on-click="() => this.leadActions.won(rec.id)">
                                     <i class="fa fa-trophy" aria-hidden="true"/> Won
                                 </button>
-                                <button t-if="rec.active" class="cm-btn cm-btn-outline cm-btn-sm cm-btn-lost" t-on-click="() => this.leadActions.lost([rec.id])">
+                                <button t-if="rec.active" class="cm-btn cm-btn-outline cm-btn-sm cm-btn-lost cm-rec-action-main" t-on-click="() => this.leadActions.lost([rec.id])">
                                     <i class="fa fa-times-circle" aria-hidden="true"/> Lost
                                 </button>
-                                <button t-else="" class="cm-btn cm-btn-outline cm-btn-sm" t-on-click="() => this.leadActions.restore([rec.id])">
+                                <button t-else="" class="cm-btn cm-btn-outline cm-btn-sm cm-rec-action-main" t-on-click="() => this.leadActions.restore([rec.id])">
                                     <i class="fa fa-undo" aria-hidden="true"/> Restore
                                 </button>
                                 </t>
@@ -82,6 +85,10 @@
                         <div class="cm-rec-main" t-att-class="{ 'cm-readonly': !canWrite }">
                             <fieldset class="cm-fieldset cm-rec-side-fields" t-att-disabled="!canWrite">
                             <div class="cm-card cm-rec-deal">
+                                <div class="cm-rec-section-head">
+                                    <span class="cm-rec-section-icon"><i class="fa fa-line-chart" aria-hidden="true"/></span>
+                                    <span><strong><t t-esc="isOpp ? 'Opportunity overview' : 'Lead qualification'"/></strong><small>Key details and ownership</small></span>
+                                </div>
                                 <div class="cm-rec-kpis">
                                     <label class="cm-kpi">
                                         <span>Expected revenue</span>
@@ -189,6 +196,20 @@
                             </div>
                         </aside>
                     </div>
+                    <nav t-if="canWrite" class="cm-rec-mobile-bar" aria-label="Quick record actions">
+                        <button t-if="!isOpp and rec.active" type="button" class="cm-rec-mobile-btn is-primary" t-on-click="() => this.leadActions.convert([rec.id])">
+                            <i class="fa fa-exchange" aria-hidden="true"/>Convert
+                        </button>
+                        <button t-if="isOpp and rec.active and rec.won_status !== 'won'" type="button" class="cm-rec-mobile-btn is-success" t-on-click="() => this.leadActions.won(rec.id)">
+                            <i class="fa fa-trophy" aria-hidden="true"/>Mark won
+                        </button>
+                        <button t-if="rec.active" type="button" class="cm-rec-mobile-btn is-danger" t-on-click="() => this.leadActions.lost([rec.id])">
+                            <i class="fa fa-times-circle" aria-hidden="true"/>Mark lost
+                        </button>
+                        <button t-else="" type="button" class="cm-rec-mobile-btn is-primary" t-on-click="() => this.leadActions.restore([rec.id])">
+                            <i class="fa fa-undo" aria-hidden="true"/>Restore
+                        </button>
+                    </nav>
                 </t>
             </div>
         </div>

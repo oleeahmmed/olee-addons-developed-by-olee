@@ -1,7 +1,7 @@
 import re
 from odoo import api, fields, models
 from odoo.exceptions import UserError
-from odoo.tools import html2plaintext, plaintext2html
+from odoo.tools import date_utils, html2plaintext, plaintext2html
 from odoo.tools.sql import escape_psql
 
 
@@ -37,6 +37,88 @@ class CrmLead(models.Model):
             vals['name'] = fallback
         return super().create(vals_list)
 
+
+    @api.model
+    def crm_modern_dashboard_data(self):
+        """Compact CRM dashboard data, aggregated under the current user's rights."""
+        Lead = self.env['crm.lead'].with_context(active_test=False)
+        today = fields.Date.context_today(self)
+        month_start = today.replace(day=1)
+        # Keep a simple calendar-date cutoff so the browser and server use the same timezone.
+        recent_start = date_utils.subtract(today, days=30)
+        opportunity_domain = [('type', '=', 'opportunity'), ('active', '=', True), ('won_status', '=', 'pending')]
+
+        stages = self.env['crm.stage'].search_read(
+            [('active', '=', True)], ['name', 'sequence', 'fold', 'is_won'], order='sequence, id')
+        stage_rows = Lead._read_group(
+            opportunity_domain, ['stage_id'], ['__count', 'expected_revenue:sum'])
+        stage_stats = {
+            stage.id: {'count': count, 'amount': amount or 0.0}
+            for stage, count, amount in stage_rows if stage
+        }
+        stage_data = [{
+            'id': stage['id'],
+            'name': stage['name'],
+            'count': stage_stats.get(stage['id'], {}).get('count', 0),
+            'amount': stage_stats.get(stage['id'], {}).get('amount', 0.0),
+        } for stage in stages if not stage.get('is_won')]
+
+        total_rows = Lead._read_group(opportunity_domain, [], ['__count', 'expected_revenue:sum'])
+        open_count, pipeline_amount = total_rows[0] if total_rows else (0, 0.0)
+        closed_domain = [
+            ('type', '=', 'opportunity'), ('date_closed', '>=', recent_start),
+            ('won_status', 'in', ['won', 'lost']),
+        ]
+        closed_rows = Lead._read_group(closed_domain, ['won_status'], ['__count'])
+        closed = {status: count for status, count in closed_rows}
+        closed_count = closed.get('won', 0) + closed.get('lost', 0)
+        month_won = Lead._read_group(
+            [('type', '=', 'opportunity'), ('won_status', '=', 'won'), ('date_closed', '>=', month_start)],
+            [], ['__count', 'expected_revenue:sum'])
+        month_won_count, month_won_amount = month_won[0] if month_won else (0, 0.0)
+
+        Activity = self.env['mail.activity']
+        activity_domain = [
+            ('res_model', '=', 'crm.lead'), ('user_id', '=', self.env.uid), ('date_deadline', '<=', today),
+        ]
+        activities = Activity.search_read(
+            activity_domain,
+            ['summary', 'date_deadline', 'res_id', 'res_name', 'activity_type_id'],
+            limit=6, order='date_deadline asc, id asc')
+        overdue_count = Activity.search_count(activity_domain + [('date_deadline', '<', today)])
+        today_count = Activity.search_count(activity_domain + [('date_deadline', '=', today)])
+
+        deals = Lead.search_read(
+            opportunity_domain,
+            ['name', 'expected_revenue', 'probability', 'stage_id', 'partner_name', 'user_id', 'write_date'],
+            limit=6, order='write_date desc, id desc')
+        use_leads = self.env.user.has_group('crm.group_use_lead')
+        leads = []
+        lead_count = 0
+        if use_leads:
+            lead_domain = [('type', '=', 'lead'), ('create_date', '>=', fields.Datetime.to_datetime(recent_start))]
+            lead_count = Lead.search_count(lead_domain)
+            leads = Lead.search_read(
+                lead_domain, ['name', 'email_from', 'partner_name', 'create_date'],
+                limit=5, order='create_date desc, id desc')
+
+        return {
+            'currency_id': self.env.company.currency_id.id,
+            'stages': stage_data,
+            'open_count': open_count,
+            'pipeline_amount': pipeline_amount or 0.0,
+            'won_month_count': month_won_count,
+            'won_month_amount': month_won_amount or 0.0,
+            'conversion': round(closed.get('won', 0) * 100.0 / closed_count, 1) if closed_count else False,
+            'closed_count': closed_count,
+            'overdue_count': overdue_count,
+            'today_count': today_count,
+            'activities': activities,
+            'deals': deals,
+            'use_leads': use_leads,
+            'lead_count': lead_count,
+            'leads': leads,
+        }
 
     @api.model
     def crm_modern_features(self):
