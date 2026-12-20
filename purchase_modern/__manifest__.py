@@ -26,7 +26,7 @@ Adding, viewing and editing all use Odoo's own forms, with a modern look.
         'web.assets_backend': [
             'purchase_modern/static/src/js/sidebar/*.js',
             'purchase_modern/static/src/js/pages/*.js',
-
+            'purchase_modern/static/src/xml/*.xml',
         ],
     },
     'installable': True,

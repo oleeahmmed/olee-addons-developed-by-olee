@@ -2,6 +2,8 @@
 
 A simple, modern workspace for Odoo 19's **Purchase** app. No new app, no new tables or fields.
 
-* **Buy**: Requests for Quotation (Odoo's own RFQ views), Purchase Orders, To Bill, Vendors.
-* **Catalog**: Products, Product Variants. Reporting and Configuration (with Vendor
-  Pricelists) at the bottom of the sidebar.
+* **Overview**: Purchase Dashboard with RFQ, order, bill, receipt and return activity.
+* **Purchase Operations**: Requests for Quotation, Purchase Orders, Vendors, Products,
+  Vendor Pricelists, To Bill and Vendor Bills.
+* **Receipts & Returns**: Incoming receipts and return transfers.
+* Reporting and Configuration stay in the top bar.

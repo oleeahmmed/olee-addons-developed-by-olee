@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="purchase_modern.Overview">
+        <div class="o_mp o_mp_page mp-overview">
+            <div class="mp-overview-shell">
+                <header class="mp-overview-head">
+                    <div>
+                        <span class="mp-overview-eyebrow"><i class="fa fa-shopping-bag" aria-hidden="true"/> Purchase · Dashboard</span>
+                        <h1><t t-esc="greeting"/>, <t t-esc="firstName"/></h1>
+                        <p>RFQs, orders, receipts, bills and returns — in one modern workspace.</p>
+                    </div>
+                    <div class="mp-overview-head-actions">
+                        <span class="mp-overview-date"><i class="fa fa-calendar-o" aria-hidden="true"/><t t-esc="todayLabel"/></span>
+                        <button type="button" t-attf-class="mp-overview-refresh {{ state.refreshing ? 'is-spinning' : '' }}"
+                                title="Refresh dashboard" aria-label="Refresh dashboard" t-on-click="refresh">
+                            <i class="fa fa-refresh" aria-hidden="true"/>
+                        </button>
+                    </div>
+                </header>
+
+                <div t-if="state.loading" class="mp-overview-loading" aria-busy="true">
+                    <t t-foreach="[1,2,3,4]" t-as="n" t-key="n"><div/></t>
+                </div>
+                <t t-elif="state.data">
+                    <section class="mp-overview-kpis" aria-label="Purchase overview">
+                        <button type="button" t-attf-class="mp-overview-health {{ state.data.healthRate >= 75 ? 'is-good' : state.data.healthRate >= 50 ? 'is-steady' : 'is-attention' }}"
+                                t-on-click="() => this.open('purchase_modern.action_orders')">
+                            <span class="mp-overview-health-ring" t-attf-style="--mp-health-rate: {{ state.data.healthRate }}%;">
+                                <span><strong><t t-esc="state.data.healthRate"/>%</strong></span>
+                            </span>
+                            <span class="mp-overview-health-copy">
+                                <small>Purchase readiness</small>
+                                <strong t-esc="state.data.healthTitle"/>
+                                <span><t t-esc="state.data.orders"/> confirmed orders · <t t-esc="state.data.toReceive"/> to receive</span>
+                            </span>
+                            <i class="fa fa-arrow-right" aria-hidden="true"/>
+                        </button>
+                        <div class="mp-overview-kpi-grid">
+                            <button type="button" class="mp-overview-kpi is-primary" t-on-click="() => this.open('purchase_modern.action_rfqs')">
+                                <span><i class="fa fa-file-text-o" aria-hidden="true"/></span>
+                                <strong t-esc="state.data.rfqs"/><small>Open RFQs</small>
+                            </button>
+                            <button type="button" class="mp-overview-kpi is-info" t-on-click="() => this.open('purchase_modern.action_orders')">
+                                <span><i class="fa fa-shopping-cart" aria-hidden="true"/></span>
+                                <strong t-esc="state.data.orders"/><small>Purchase orders</small>
+                            </button>
+                            <button type="button" class="mp-overview-kpi is-warning" t-on-click="() => this.open('account.action_move_in_invoice_type')">
+                                <span><i class="fa fa-file-text" aria-hidden="true"/></span>
+                                <strong t-esc="state.data.bills"/><small>Vendor bills</small>
+                            </button>
+                            <button type="button" class="mp-overview-kpi is-success" t-on-click="() => this.open('stock.action_picking_tree_incoming')">
+                                <span><i class="fa fa-truck" aria-hidden="true"/></span>
+                                <strong t-esc="state.data.receipts"/><small>Open receipts</small>
+                            </button>
+                        </div>
+                    </section>
+
+                    <section class="mp-overview-main">
+                        <div class="mp-overview-card">
+                            <div class="mp-overview-card-head">
+                                <div><h2>Purchase flow</h2><p>Open work across the buying lifecycle</p></div>
+                            </div>
+                            <div class="mp-overview-flow">
+                                <button type="button" t-on-click="() => this.open('purchase_modern.action_rfqs')">
+                                    <i class="fa fa-file-text-o" aria-hidden="true"/><span><strong t-esc="state.data.rfqs"/> RFQs</span><small>Waiting for vendor response</small>
+                                </button>
+                                <button type="button" t-on-click="() => this.open('purchase_modern.action_orders')">
+                                    <i class="fa fa-shopping-cart" aria-hidden="true"/><span><strong t-esc="state.data.orders"/> Orders</span><small t-esc="compactMoney(state.data.purchaseValue) + ' confirmed value'"/>
+                                </button>
+                                <button type="button" t-on-click="() => this.open('stock.action_picking_tree_incoming')">
+                                    <i class="fa fa-truck" aria-hidden="true"/><span><strong t-esc="state.data.toReceive"/> To receive</span><small>Incoming goods</small>
+                                </button>
+                                <button type="button" t-on-click="() => this.open('account.action_move_in_invoice_type')">
+                                    <i class="fa fa-file-text" aria-hidden="true"/><span><strong t-esc="state.data.toBill"/> To bill</span><small t-esc="compactMoney(state.data.billValue) + ' bill value'"/>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="mp-overview-card mp-overview-recent">
+                            <div class="mp-overview-card-head">
+                                <div><h2>Recent purchase orders</h2><p>Latest confirmed buying activity</p></div>
+                                <button type="button" class="mp-overview-link" t-on-click="() => this.open('purchase_modern.action_orders')">All orders <i class="fa fa-angle-right" aria-hidden="true"/></button>
+                            </div>
+                            <div t-if="!state.data.recentOrders.length" class="mp-overview-empty">No recent purchase orders.</div>
+                            <div t-else="" class="mp-overview-order-list">
+                                <button t-foreach="state.data.recentOrders" t-as="order" t-key="order.id"
+                                        type="button" t-on-click="() => this.openOrder(order.id)">
+                                    <span class="mp-overview-order-icon"><i class="fa fa-shopping-cart" aria-hidden="true"/></span>
+                                    <span><strong t-esc="order.name"/><small t-esc="order.partner"/></span>
+                                    <span class="mp-overview-order-value"><strong t-esc="money(order.amount)"/><small t-esc="order.receiptStatus or order.invoiceStatus or 'Confirmed'"/></span>
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="mp-overview-analysis">
+                        <div class="mp-overview-card">
+                            <div class="mp-overview-card-head">
+                                <div><h2>Purchase spend trend</h2><p>Confirmed purchase value over the last 6 months</p></div>
+                            </div>
+                            <div class="mp-overview-chart">
+                                <div t-foreach="state.data.months" t-as="month" t-key="month.key" class="mp-overview-chart-month">
+                                    <span t-attf-style="height: {{ month.height }}%"/>
+                                    <strong t-esc="month.label"/>
+                                    <small t-esc="compactMoney(month.amount)"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mp-overview-card">
+                            <div class="mp-overview-card-head">
+                                <div><h2>Top vendors</h2><p>Confirmed purchase value</p></div>
+                            </div>
+                            <div class="mp-overview-vendors">
+                                <button t-foreach="state.data.topVendors" t-as="vendor" t-key="vendor.id" type="button"
+                                        t-on-click="() => this.open('customer_modern.action_vendors')">
+                                    <span class="mp-overview-vendor-rank" t-esc="vendor_index + 1"/>
+                                    <span><strong t-esc="vendor.name"/><small><t t-esc="vendor.count"/> purchase orders</small></span>
+                                    <strong t-esc="money(vendor.amount)"/>
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="mp-overview-attention-card">
+                        <div class="mp-overview-card-head">
+                            <div><h2>Attention</h2><p>Items that need a purchase action</p></div>
+                        </div>
+                        <div class="mp-overview-attention">
+                            <button type="button" t-on-click="() => this.open('account.action_move_in_invoice_type')">
+                                <span class="mp-overview-attention-icon is-danger"><i class="fa fa-clock-o" aria-hidden="true"/></span>
+                                <span><strong><t t-esc="state.data.overdueBills"/> overdue bills</strong><small>Posted bills past their due date</small></span>
+                                <i class="fa fa-angle-right" aria-hidden="true"/>
+                            </button>
+                            <button type="button" t-on-click="() => this.open('purchase_modern.action_returns')">
+                                <span class="mp-overview-attention-icon is-warning"><i class="fa fa-undo" aria-hidden="true"/></span>
+                                <span><strong><t t-esc="state.data.returns"/> returns</strong><small>Vendor return transfers</small></span>
+                                <i class="fa fa-angle-right" aria-hidden="true"/>
+                            </button>
+                        </div>
+                    </section>
+                </t>
+            </div>
+        </div>
+    </t>
+</templates>

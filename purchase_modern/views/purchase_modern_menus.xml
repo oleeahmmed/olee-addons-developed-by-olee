@@ -8,18 +8,23 @@
         Visibility comes from Odoo's groups (Purchase app rights).
     -->
 
-    <menuitem id="menu_buy" name="Buy" parent="purchase.menu_purchase_root" sequence="-90" groups="purchase.group_purchase_user"/>
-    <menuitem id="menu_rfqs" name="Requests for Quotation" parent="menu_buy" action="action_rfqs" sequence="1"/>
-    <menuitem id="menu_orders" name="Purchase Orders" parent="menu_buy" action="action_orders" sequence="2"/>
-    <menuitem id="menu_to_bill" name="To Bill" parent="menu_buy" action="action_to_bill" sequence="3"/>
-    <!-- One vendor directory for every app: customer_modern.action_vendors -->
-    <menuitem id="menu_vendors" name="Vendors" parent="menu_buy" action="customer_modern.action_vendors" sequence="4"/>
+    <menuitem id="menu_buy" name="Overview" parent="purchase.menu_purchase_root" sequence="-90" groups="purchase.group_purchase_user"/>
+    <menuitem id="menu_overview" name="Purchase Dashboard" parent="menu_buy" action="action_overview" sequence="1"/>
 
-    <menuitem id="menu_catalog" name="Catalog" parent="purchase.menu_purchase_root" sequence="-80" groups="purchase.group_purchase_user"/>
-    <!-- One product directory for every app: inventory_modern.action_product_directory -->
-    <menuitem id="menu_products" name="Products" parent="menu_catalog" action="inventory_modern.action_product_directory" sequence="1"/>
+    <menuitem id="menu_catalog" name="Purchase Operations" parent="purchase.menu_purchase_root" sequence="-80" groups="purchase.group_purchase_user"/>
+    <menuitem id="menu_rfqs" name="Requests for Quotation" parent="menu_catalog" action="action_rfqs" sequence="1"/>
+    <menuitem id="menu_orders" name="Purchase Orders" parent="menu_catalog" action="action_orders" sequence="2"/>
+    <!-- One vendor directory for every app: customer_modern.action_vendors -->
+    <menuitem id="menu_vendors" name="Vendors" parent="menu_catalog" action="customer_modern.action_vendors" sequence="3"/>
+    <menuitem id="menu_products" name="Products" parent="menu_catalog" action="inventory_modern.action_product_directory" sequence="4"/>
     <menuitem id="menu_pricelists" name="Vendor Pricelists" parent="menu_catalog"
-              action="product.product_supplierinfo_type_action" sequence="2"/>
+              action="product.product_supplierinfo_type_action" sequence="5"/>
+    <menuitem id="menu_to_bill" name="To Bill" parent="menu_catalog" action="action_to_bill" sequence="6"/>
+    <menuitem id="menu_bills" name="Vendor Bills" parent="menu_catalog" action="account.action_move_in_invoice_type" sequence="7"/>
+
+    <menuitem id="menu_fulfillment" name="Receipts &amp; Returns" parent="purchase.menu_purchase_root" sequence="-70" groups="purchase.group_purchase_user"/>
+    <menuitem id="menu_receipts" name="Receipts" parent="menu_fulfillment" action="stock.action_picking_tree_incoming" sequence="1"/>
+    <menuitem id="menu_returns" name="Returns" parent="menu_fulfillment" action="action_returns" sequence="2"/>
 
     <!-- Odoo's own "Orders ▸ Vendors" menu opens the same Modern Contacts page -->
     <record id="purchase.menu_procurement_management_supplier_name" model="ir.ui.menu">

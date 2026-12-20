@@ -15,6 +15,27 @@ const APP_XMLID = "purchase.menu_purchase_root";
 const MERGE_INTO = {};
 // In the top bar (not the sidebar): Reporting, Configuration and less used groups
 const SECONDARY = new Set(["purchase.purchase_report_main", "purchase.menu_purchase_config"]);
+const SIDEBAR_ORDER = [
+    "purchase_modern.menu_buy",
+    "purchase_modern.menu_catalog",
+    "purchase_modern.menu_fulfillment",
+];
+const GROUP_CHILD_ORDER = {
+    "purchase_modern.menu_buy": ["purchase_modern.menu_overview"],
+    "purchase_modern.menu_catalog": [
+        "purchase_modern.menu_rfqs",
+        "purchase_modern.menu_orders",
+        "purchase_modern.menu_vendors",
+        "purchase_modern.menu_products",
+        "purchase_modern.menu_pricelists",
+        "purchase_modern.menu_to_bill",
+        "purchase_modern.menu_bills",
+    ],
+    "purchase_modern.menu_fulfillment": [
+        "purchase_modern.menu_receipts",
+        "purchase_modern.menu_returns",
+    ],
+};
 // Odoo entries already shown by a Modern Purchase page / menu on the same records
 const REPLACED = new Set([
     "purchase.menu_purchase_rfq",
@@ -34,11 +55,16 @@ const REPLACEMENTS = {
 /** Font Awesome icon per menu xmlid (Odoo ships FA 4.7). Other addons may add entries. */
 export const menuIcons = registry.category("purchase_modern.menu_icons");
 for (const [xmlid, icon] of Object.entries({
-    "purchase_modern.menu_buy": "fa-shopping-bag",
-    "purchase_modern.menu_catalog": "fa-cube",
+    "purchase_modern.menu_buy": "fa-th-large",
+    "purchase_modern.menu_overview": "fa-line-chart",
+    "purchase_modern.menu_catalog": "fa-shopping-bag",
+    "purchase_modern.menu_fulfillment": "fa-truck",
     "purchase_modern.menu_rfqs": "fa-file-text-o",
     "purchase_modern.menu_orders": "fa-shopping-cart",
     "purchase_modern.menu_to_bill": "fa-file-text",
+    "purchase_modern.menu_bills": "fa-file-text-o",
+    "purchase_modern.menu_receipts": "fa-truck",
+    "purchase_modern.menu_returns": "fa-undo",
     "purchase_modern.menu_vendors": "fa-address-book-o",
     "purchase_modern.menu_products": "fa-cube",
     "purchase_modern.menu_settings": "fa-cog",
@@ -57,16 +83,14 @@ for (const [xmlid, icon] of Object.entries({
     menuIcons.add(xmlid, icon);
 }
 
-// Less used pages: in the top bar ("More"), so the sidebar keeps the everyday ones.
-const TOPBAR = new Set([
-    "purchase_modern.menu_to_bill",
-    "purchase_modern.menu_pricelists",
-]);
+const TOPBAR = new Set();
 
 registry.category("modern_theme.sidebar_apps").add(APP_XMLID, {
     legacyPrefix: "mp",
     topbar: TOPBAR,
     ownPrefixes: ["purchase_modern."],
+    order: SIDEBAR_ORDER,
+    childOrder: GROUP_CHILD_ORDER,
     mergeInto: MERGE_INTO,
     replaced: REPLACED,
     replacements: REPLACEMENTS,
