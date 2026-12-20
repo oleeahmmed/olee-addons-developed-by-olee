@@ -1,0 +1,437 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ================================================================ bookings -->
+    <record id="view_booking_list" model="ir.ui.view">
+        <field name="name">bk.booking.list</field>
+        <field name="model">bk.booking</field>
+        <field name="arch" type="xml">
+            <list create="0" decoration-muted="state in ('cancelled', 'rejected')">
+                <field name="start"/>
+                <field name="duration" optional="show"/>
+                <field name="guest_name"/>
+                <field name="guest_email" optional="show"/>
+                <field name="event_type_id"/>
+                <field name="user_id" widget="many2one_avatar_user" groups="booking_modern.group_booking_manager" optional="show"/>
+                <field name="no_show" optional="hide"/>
+                <field name="state" widget="badge" decoration-success="state == 'confirmed'" decoration-warning="state == 'pending'" decoration-danger="state == 'rejected'"/>
+                <button name="action_confirm" type="object" string="Confirm" icon="fa-check" invisible="state != 'pending'"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_booking_kanban" model="ir.ui.view">
+        <field name="name">bk.booking.kanban</field>
+        <field name="model">bk.booking</field>
+        <field name="arch" type="xml">
+            <kanban create="0">
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between gap-2">
+                            <field name="guest_name" class="fw-bold"/>
+                            <field name="state" widget="badge" decoration-success="state == 'confirmed'" decoration-warning="state == 'pending'" decoration-danger="state == 'rejected'"/>
+                        </div>
+                        <field name="event_type_id" class="text-muted"/>
+                        <field name="start"/>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+    <record id="view_booking_calendar" model="ir.ui.view">
+        <field name="name">bk.booking.calendar</field>
+        <field name="model">bk.booking</field>
+        <field name="arch" type="xml">
+            <calendar date_start="start" date_stop="stop" color="event_type_id" mode="week" create="0" edit="0" delete="0" quick_create="0">
+                <field name="guest_name"/>
+                <field name="event_type_id" filters="1"/>
+                <field name="state"/>
+            </calendar>
+        </field>
+    </record>
+    <record id="view_booking_form" model="ir.ui.view">
+        <field name="name">bk.booking.form</field>
+        <field name="model">bk.booking</field>
+        <field name="arch" type="xml">
+            <form class="o_bk_form" create="0">
+                <header>
+                    <button name="action_confirm" type="object" string="Confirm" class="oe_highlight" invisible="state != 'pending'"/>
+                    <button name="action_reject" type="object" string="Decline" invisible="state != 'pending'"
+                            confirm="The guest is told by email. Fill in the reason first if you want to give one."/>
+                    <button name="action_no_show" type="object" string="Guest did not come" invisible="state != 'confirmed' or no_show"/>
+                    <button name="action_no_show" type="object" string="Guest came" invisible="state != 'confirmed' or not no_show"/>
+                    <button name="action_cancel" type="object" string="Cancel Booking" invisible="state != 'confirmed'"
+                            confirm="Cancel this booking? The guest is told by email. Fill in the reason first if you want to give one."/>
+                    <field name="state" widget="statusbar" statusbar_visible="pending,confirmed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_meeting" type="object" class="oe_stat_button" icon="fa-calendar" string="Meeting" invisible="not calendar_event_id"/>
+                    </div>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group string="Meeting">
+                            <field name="calendar_event_id" invisible="1"/>
+                            <field name="event_type_id"/>
+                            <field name="user_id"/>
+                            <field name="start"/>
+                            <field name="stop"/>
+                            <field name="location"/>
+                            <field name="reschedule_count" invisible="not reschedule_count"/>
+                            <field name="no_show" invisible="not no_show"/>
+                        </group>
+                        <group string="Guest">
+                            <field name="guest_name"/>
+                            <field name="guest_email" widget="email"/>
+                            <field name="guest_phone" widget="phone" invisible="not guest_phone"/>
+                            <field name="guest_tz"/>
+                            <field name="partner_id"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="guest_note" invisible="not guest_note"/>
+                        <field name="answers_text" invisible="not answers_text"/>
+                        <field name="reason" placeholder="Told to the guest when you decline or cancel"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_booking_search" model="ir.ui.view">
+        <field name="name">bk.booking.search</field>
+        <field name="model">bk.booking</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="guest_name" filter_domain="['|', '|', ('guest_name', 'ilike', self), ('guest_email', 'ilike', self), ('guest_phone', 'ilike', self)]"/>
+                <field name="event_type_id"/>
+                <field name="user_id"/>
+                <filter name="no_show" string="No-show" domain="[('no_show', '=', True)]"/>
+                <filter name="date" string="Date" date="start"/>
+                <group>
+                    <filter name="by_type" string="Meeting type" context="{'group_by': 'event_type_id'}"/>
+                    <filter name="by_host" string="Host" context="{'group_by': 'user_id'}"/>
+                    <filter name="by_day" string="Day" context="{'group_by': 'start:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="view_booking_pivot" model="ir.ui.view">
+        <field name="name">bk.booking.pivot</field>
+        <field name="model">bk.booking</field>
+        <field name="arch" type="xml">
+            <pivot><field name="event_type_id" type="row"/><field name="state" type="col"/></pivot>
+        </field>
+    </record>
+    <record id="view_booking_graph" model="ir.ui.view">
+        <field name="name">bk.booking.graph</field>
+        <field name="model">bk.booking</field>
+        <field name="arch" type="xml">
+            <graph type="bar"><field name="start" interval="week"/><field name="state"/></graph>
+        </field>
+    </record>
+
+    <!-- ================================================================ meeting types -->
+    <record id="view_event_type_list" model="ir.ui.view">
+        <field name="name">bk.event.type.list</field>
+        <field name="model">bk.event.type</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="duration"/>
+                <field name="location_type"/>
+                <field name="user_id" widget="many2one_avatar_user" groups="booking_modern.group_booking_manager" optional="show"/>
+                <field name="booking_count" string="Bookings"/>
+                <field name="hidden" optional="hide"/>
+                <field name="url" widget="CopyClipboardChar" optional="show"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_event_type_kanban" model="ir.ui.view">
+        <field name="name">bk.event.type.kanban</field>
+        <field name="model">bk.event.type</field>
+        <field name="arch" type="xml">
+            <kanban>
+                <templates>
+                    <t t-name="card">
+                        <field name="name" class="fw-bold"/>
+                        <span class="text-muted"><field name="duration"/> min, <field name="location_type"/></span>
+                        <span><field name="booking_count"/> bookings</span>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+    <record id="view_event_type_form" model="ir.ui.view">
+        <field name="name">bk.event.type.form</field>
+        <field name="model">bk.event.type</field>
+        <field name="arch" type="xml">
+            <form class="o_bk_form o_bk_event_type_form">
+                <header>
+                    <button name="action_preview" type="object" string="Open Page" class="oe_highlight" invisible="not id or not active"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_bookings" type="object" class="oe_stat_button" icon="fa-calendar-check-o">
+                            <field name="booking_count" widget="statinfo" string="Bookings"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div name="bk_event_type_hero" class="bk-event-type-hero">
+                        <div class="bk-form-icon"><i class="fa fa-clock-o" title="Meeting type"/></div>
+                        <div class="bk-form-eyebrow">Event type</div>
+                        <div class="oe_title"><h1><field name="name" placeholder="e.g. Product demo"/></h1></div>
+                        <div class="bk-event-type-summary">
+                            <field name="duration"/>
+                            <field name="location_type"/>
+                            <field name="location" invisible="location_type in ('discuss', 'guest_phone')" required="location_type in ('link', 'in_person', 'host_phone')"/>
+                        </div>
+                    </div>
+                    <group name="bk_event_type_details" class="bk-event-type-details">
+                        <group>
+                            <field name="active" invisible="1"/>
+                            <field name="user_id" invisible="1"/>
+                            <field name="extra_durations" placeholder="e.g. 15, 45, 60"/>
+                            <field name="profile_id" groups="booking_modern.group_booking_manager"/>
+                        </group>
+                        <group>
+                            <field name="slug" required="0" placeholder="made from the title"/>
+                            <field name="url" widget="CopyClipboardChar" invisible="not id"/>
+                            <field name="hidden"/>
+                        </group>
+                    </group>
+                    <div name="bk_event_type_description" class="bk-event-type-description">
+                        <field name="description" placeholder="What the guest should know before booking"/>
+                    </div>
+                    <notebook>
+                        <page string="Availability" name="availability">
+                            <group>
+                                <group string="When">
+                                    <field name="schedule_id" placeholder="The page's default availability"/>
+                                    <field name="slot_step"/>
+                                    <field name="min_notice"/>
+                                    <field name="window_type"/>
+                                    <field name="window_days" invisible="window_type != 'rolling'"/>
+                                    <field name="window_from" invisible="window_type != 'range'" required="window_type == 'range'"/>
+                                    <field name="window_to" invisible="window_type != 'range'" required="window_type == 'range'"/>
+                                </group>
+                                <group string="How many">
+                                    <field name="buffer_before"/>
+                                    <field name="buffer_after"/>
+                                    <field name="limit_day"/>
+                                    <field name="limit_week"/>
+                                    <field name="limit_month"/>
+                                    <field name="limit_guest"/>
+                                    <field name="seats"/>
+                                    <field name="show_seats" invisible="seats &lt; 2"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Booking" name="booking">
+                            <group>
+                                <group>
+                                    <field name="requires_confirmation"/>
+                                    <field name="allow_cancel"/>
+                                    <field name="allow_reschedule"/>
+                                </group>
+                                <group>
+                                    <field name="alarm_ids" widget="many2many_tags"/>
+                                    <field name="redirect_url" placeholder="https://"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Questions" name="questions">
+                            <field name="question_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="kind"/>
+                                    <field name="options" placeholder="Red, Green, Blue" invisible="kind != 'choice'" required="kind == 'choice'"/>
+                                    <field name="required"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Website" name="embed" invisible="not id">
+                            <p>Paste this in any web page to let visitors book there.</p>
+                            <field name="embed_code" widget="CopyClipboardText"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_event_type_search" model="ir.ui.view">
+        <field name="name">bk.event.type.search</field>
+        <field name="model">bk.event.type</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="user_id"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group><filter name="by_host" string="Host" context="{'group_by': 'user_id'}"/></group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ================================================================ availability -->
+    <record id="view_schedule_list" model="ir.ui.view">
+        <field name="name">bk.schedule.list</field>
+        <field name="model">bk.schedule</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="summary"/>
+                <field name="tz"/>
+                <field name="user_id" widget="many2one_avatar_user" groups="booking_modern.group_booking_manager"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_schedule_form" model="ir.ui.view">
+        <field name="name">bk.schedule.form</field>
+        <field name="model">bk.schedule</field>
+        <field name="arch" type="xml">
+            <form class="o_bk_form o_bk_profile_form">
+                <sheet>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group><field name="tz"/></group>
+                        <group><field name="user_id" groups="booking_modern.group_booking_manager"/></group>
+                    </group>
+                    <notebook>
+                        <page string="Weekly Hours" name="weekly">
+                            <field name="line_ids">
+                                <list editable="bottom">
+                                    <field name="dayofweek"/>
+                                    <field name="hour_from" widget="float_time"/>
+                                    <field name="hour_to" widget="float_time"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Date Overrides" name="overrides">
+                            <p>On these dates the weekly hours do not count: a day off, or other hours.</p>
+                            <field name="override_ids">
+                                <list editable="bottom">
+                                    <field name="date"/>
+                                    <field name="closed"/>
+                                    <field name="hour_from" widget="float_time" invisible="closed"/>
+                                    <field name="hour_to" widget="float_time" invisible="closed"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- ================================================================ booking page -->
+    <record id="view_profile_list" model="ir.ui.view">
+        <field name="name">bk.profile.list</field>
+        <field name="model">bk.profile</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="url" widget="CopyClipboardChar"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_profile_form" model="ir.ui.view">
+        <field name="name">bk.profile.form</field>
+        <field name="model">bk.profile</field>
+        <field name="arch" type="xml">
+            <form class="o_bk_form">
+                <header>
+                    <button name="action_preview" type="object" string="Open Page" class="oe_highlight" invisible="not id or not active"/>
+                </header>
+                <sheet>
+                    <div name="bk_profile_hero" class="bk-profile-form-hero">
+                        <div class="bk-form-icon"><i class="fa fa-link" title="Booking page"/></div>
+                        <div class="bk-form-eyebrow">Booking page</div>
+                        <div class="oe_title"><h1><field name="name"/></h1></div>
+                        <field name="headline" placeholder="A short line about what people can book"/>
+                        <field name="active" widget="boolean_toggle"/>
+                    </div>
+                    <group name="bk_profile_details" class="bk-profile-form-details">
+                        <group>
+                            <field name="slug" required="0" placeholder="made from the name"/>
+                            <field name="url" widget="CopyClipboardChar" invisible="not id"/>
+                            <field name="user_id" readonly="id" groups="booking_modern.group_booking_manager"/>
+                        </group>
+                        <group>
+                            <field name="schedule_id"/>
+                            <field name="accent" widget="color"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Meeting Types" name="types">
+                            <field name="event_type_ids" context="{'default_profile_id': id}">
+                                <list>
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="duration"/>
+                                    <field name="location_type"/>
+                                    <field name="hidden"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- ================================================================ webhooks -->
+    <record id="view_webhook_list" model="ir.ui.view">
+        <field name="name">bk.webhook.list</field>
+        <field name="model">bk.webhook</field>
+        <field name="arch" type="xml">
+            <list><field name="name"/><field name="url"/><field name="event_type_id"/><field name="active" widget="boolean_toggle"/></list>
+        </field>
+    </record>
+    <record id="view_webhook_form" model="ir.ui.view">
+        <field name="name">bk.webhook.form</field>
+        <field name="model">bk.webhook</field>
+        <field name="arch" type="xml">
+            <form class="o_bk_form">
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" placeholder="e.g. Accounting software"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="url" placeholder="https://"/>
+                            <field name="secret" password="True"/>
+                            <field name="event_type_id" placeholder="Every meeting type"/>
+                            <field name="active" widget="boolean_toggle"/>
+                        </group>
+                        <group string="Call when a booking is">
+                            <field name="on_requested"/>
+                            <field name="on_confirmed"/>
+                            <field name="on_rescheduled"/>
+                            <field name="on_cancelled"/>
+                            <field name="on_rejected"/>
+                            <field name="on_no_show"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Calls" name="calls">
+                            <field name="call_ids" readonly="1">
+                                <list limit="20">
+                                    <field name="create_date" string="Date"/>
+                                    <field name="topic"/>
+                                    <field name="booking_id"/>
+                                    <field name="result"/>
+                                    <field name="tries"/>
+                                    <field name="state" widget="badge" decoration-success="state == 'done'" decoration-danger="state == 'failed'"/>
+                                    <button name="action_retry" type="object" string="Send again" icon="fa-refresh" invisible="state == 'waiting'"/>
+                                </list>
+                                <form><sheet><group><field name="topic"/><field name="result"/><field name="next_try"/><field name="body"/></group></sheet></form>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+</odoo>

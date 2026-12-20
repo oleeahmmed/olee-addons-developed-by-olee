@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_root" name="Cal.diy" sequence="12" action="action_bookings"
+              web_icon="booking_modern,static/description/icon.png" groups="group_booking_user"/>
+    <menuitem id="menu_event_types" name="Event Types" parent="menu_root" action="action_event_types" sequence="1"/>
+    <menuitem id="menu_schedules" name="Availability" parent="menu_root" action="action_schedules" sequence="2"/>
+    <menuitem id="menu_bookings" name="Bookings" parent="menu_root" action="action_bookings" sequence="3"/>
+    <menuitem id="menu_analysis" name="Insights" parent="menu_root" action="action_analysis" sequence="4"/>
+    <menuitem id="menu_my_page" name="My Booking Page" parent="menu_root" action="action_my_page" sequence="5"/>
+
+    <menuitem id="menu_config" name="Settings" parent="menu_root" sequence="90" groups="group_booking_manager"/>
+    <menuitem id="menu_profiles" name="Booking Pages" parent="menu_config" action="action_profiles" sequence="1"/>
+    <menuitem id="menu_webhooks" name="Webhooks" parent="menu_config" action="action_webhooks" sequence="2"/>
+</odoo>

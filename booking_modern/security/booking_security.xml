@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="privilege_booking" model="res.groups.privilege">
+        <field name="name">Booking</field>
+        <field name="category_id" ref="base.module_category_productivity"/>
+    </record>
+    <!-- a host: own page, meeting types, availability and bookings -->
+    <record id="group_booking_user" model="res.groups">
+        <field name="name">Own booking page</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="privilege_booking"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+    <!-- everyone's pages and bookings, webhooks -->
+    <record id="group_booking_manager" model="res.groups">
+        <field name="name">Administrator</field>
+        <field name="sequence">20</field>
+        <field name="privilege_id" ref="privilege_booking"/>
+        <field name="implied_ids" eval="[(4, ref('group_booking_user'))]"/>
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+    </record>
+
+    <record id="rule_schedule_own" model="ir.rule">
+        <field name="name">Availability: own</field>
+        <field name="model_id" ref="model_bk_schedule"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_booking_user'))]"/>
+    </record>
+    <record id="rule_schedule_line_own" model="ir.rule">
+        <field name="name">Availability hours: own</field>
+        <field name="model_id" ref="model_bk_schedule_line"/>
+        <field name="domain_force">[('schedule_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_booking_user'))]"/>
+    </record>
+    <record id="rule_schedule_override_own" model="ir.rule">
+        <field name="name">Availability overrides: own</field>
+        <field name="model_id" ref="model_bk_schedule_override"/>
+        <field name="domain_force">[('schedule_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_booking_user'))]"/>
+    </record>
+    <record id="rule_profile_own" model="ir.rule">
+        <field name="name">Booking page: own</field>
+        <field name="model_id" ref="model_bk_profile"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_booking_user'))]"/>
+    </record>
+    <record id="rule_event_type_own" model="ir.rule">
+        <field name="name">Meeting type: own</field>
+        <field name="model_id" ref="model_bk_event_type"/>
+        <field name="domain_force">[('profile_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_booking_user'))]"/>
+    </record>
+    <record id="rule_question_own" model="ir.rule">
+        <field name="name">Booking question: own</field>
+        <field name="model_id" ref="model_bk_question"/>
+        <field name="domain_force">[('event_type_id.profile_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_booking_user'))]"/>
+    </record>
+    <record id="rule_booking_own" model="ir.rule">
+        <field name="name">Booking: own</field>
+        <field name="model_id" ref="model_bk_booking"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_booking_user'))]"/>
+    </record>
+
+    <record id="rule_schedule_all" model="ir.rule">
+        <field name="name">Availability: all</field>
+        <field name="model_id" ref="model_bk_schedule"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_booking_manager'))]"/>
+    </record>
+    <record id="rule_schedule_line_all" model="ir.rule">
+        <field name="name">Availability hours: all</field>
+        <field name="model_id" ref="model_bk_schedule_line"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_booking_manager'))]"/>
+    </record>
+    <record id="rule_schedule_override_all" model="ir.rule">
+        <field name="name">Availability overrides: all</field>
+        <field name="model_id" ref="model_bk_schedule_override"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_booking_manager'))]"/>
+    </record>
+    <record id="rule_profile_all" model="ir.rule">
+        <field name="name">Booking page: all</field>
+        <field name="model_id" ref="model_bk_profile"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_booking_manager'))]"/>
+    </record>
+    <record id="rule_event_type_all" model="ir.rule">
+        <field name="name">Meeting type: all</field>
+        <field name="model_id" ref="model_bk_event_type"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_booking_manager'))]"/>
+    </record>
+    <record id="rule_question_all" model="ir.rule">
+        <field name="name">Booking question: all</field>
+        <field name="model_id" ref="model_bk_question"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_booking_manager'))]"/>
+    </record>
+    <record id="rule_booking_all" model="ir.rule">
+        <field name="name">Booking: all</field>
+        <field name="model_id" ref="model_bk_booking"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_booking_manager'))]"/>
+    </record>
+</odoo>

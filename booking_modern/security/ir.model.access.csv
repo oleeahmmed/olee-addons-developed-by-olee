@@ -1,0 +1,11 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_bk_schedule,bk.schedule,model_bk_schedule,group_booking_user,1,1,1,1
+access_bk_schedule_line,bk.schedule.line,model_bk_schedule_line,group_booking_user,1,1,1,1
+access_bk_schedule_override,bk.schedule.override,model_bk_schedule_override,group_booking_user,1,1,1,1
+access_bk_profile,bk.profile,model_bk_profile,group_booking_user,1,1,1,1
+access_bk_event_type,bk.event.type,model_bk_event_type,group_booking_user,1,1,1,1
+access_bk_question,bk.question,model_bk_question,group_booking_user,1,1,1,1
+access_bk_booking,bk.booking,model_bk_booking,group_booking_user,1,1,0,0
+access_bk_booking_manager,bk.booking manager,model_bk_booking,group_booking_manager,1,1,0,1
+access_bk_webhook,bk.webhook,model_bk_webhook,group_booking_manager,1,1,1,1
+access_bk_webhook_call,bk.webhook.call,model_bk_webhook_call,group_booking_manager,1,1,0,1

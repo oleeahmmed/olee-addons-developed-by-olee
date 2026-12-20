@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- one email per reader; what happened comes from bk.booking._mail_title() -->
+    <record id="mail_template_guest" model="mail.template">
+        <field name="name">Booking: message to the guest</field>
+        <field name="model_id" ref="model_bk_booking"/>
+        <!-- without this Odoo ignores email_to and writes to the booking's contact -->
+        <field name="use_default_to" eval="False"/>
+        <field name="subject">{{ object._mail_title() }}: {{ object.event_type_id.name }}</field>
+        <field name="email_from">{{ object.user_id.email_formatted or object.env.company.email_formatted }}</field>
+        <field name="email_to">{{ object.guest_email }}</field>
+        <field name="lang">{{ object.partner_id.lang }}</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="body_html" type="html">
+<div style="font-family: Inter, 'Segoe UI', Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; color: #1c1917; font-size: 15px; line-height: 1.5;">
+    <p style="margin: 0 0 4px; font-size: 20px; font-weight: 600;" t-out="object._mail_title()">Your booking is confirmed</p>
+    <p style="margin: 0 0 20px; color: #57534e;">Hello <t t-out="object.guest_name">Guest</t>, here are the details.</p>
+    <table style="width: 100%; border-collapse: collapse; border-top: 1px solid #e7e5e4;">
+        <tr><td style="padding: 10px 12px 10px 0; color: #57534e; width: 90px;">Meeting</td><td style="padding: 10px 0; font-weight: 600;"><t t-out="object.event_type_id.name">Meeting</t>, <t t-out="object.duration">30</t> min</td></tr>
+        <tr><td style="padding: 10px 12px 10px 0; color: #57534e;">With</td><td style="padding: 10px 0;" t-out="object.event_type_id.profile_id.name">Host</td></tr>
+        <tr><td style="padding: 10px 12px 10px 0; color: #57534e;">When</td><td style="padding: 10px 0; font-weight: 600;" t-out="object._when(lang=object.partner_id.lang)">Monday 4 May 2026, 10:30</td></tr>
+        <tr t-if="object.location and object.state == 'confirmed'"><td style="padding: 10px 12px 10px 0; color: #57534e;">Where</td><td style="padding: 10px 0;" t-out="object.location">Office</td></tr>
+        <tr t-if="object.reason and object.state in ('cancelled', 'rejected')"><td style="padding: 10px 12px 10px 0; color: #57534e;">Reason</td><td style="padding: 10px 0;" t-out="object.reason">Reason</td></tr>
+    </table>
+    <p style="margin: 20px 0 0;"><a t-att-href="object._manage_url()" t-attf-style="display: inline-block; padding: 10px 18px; border-radius: 8px; color: #ffffff; text-decoration: none; font-weight: 600; background-color: {{ object.event_type_id.profile_id.accent or '#0f766e' }};">See your booking</a></p>
+</div>
+        </field>
+    </record>
+
+    <record id="mail_template_host" model="mail.template">
+        <field name="name">Booking: message to the host</field>
+        <field name="model_id" ref="model_bk_booking"/>
+        <!-- without this Odoo ignores email_to and writes to the booking's contact -->
+        <field name="use_default_to" eval="False"/>
+        <field name="subject">{{ object._mail_title(for_host=True) }}: {{ object.name }}</field>
+        <field name="email_from">{{ object.env.company.email_formatted or object.user_id.email_formatted }}</field>
+        <field name="email_to">{{ object.user_id.email_formatted }}</field>
+        <field name="reply_to">{{ object.guest_email }}</field>
+        <field name="lang">{{ object.user_id.lang }}</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="body_html" type="html">
+<div style="font-family: Inter, 'Segoe UI', Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; color: #1c1917; font-size: 15px; line-height: 1.5;">
+    <p style="margin: 0 0 20px; font-size: 20px; font-weight: 600;" t-out="object._mail_title(for_host=True)">New booking</p>
+    <table style="width: 100%; border-collapse: collapse; border-top: 1px solid #e7e5e4;">
+        <tr><td style="padding: 10px 12px 10px 0; color: #57534e; width: 90px;">Meeting</td><td style="padding: 10px 0; font-weight: 600;" t-out="object.event_type_id.name">Meeting</td></tr>
+        <tr><td style="padding: 10px 12px 10px 0; color: #57534e;">When</td><td style="padding: 10px 0; font-weight: 600;" t-out="object._when(tz=object.user_id.tz or 'UTC', lang=object.user_id.lang)">Monday 4 May 2026, 10:30</td></tr>
+        <tr><td style="padding: 10px 12px 10px 0; color: #57534e;">Guest</td><td style="padding: 10px 0;"><t t-out="object.guest_name">Guest</t>, <t t-out="object.guest_email">guest@example.com</t><t t-if="object.guest_phone">, <t t-out="object.guest_phone">0123</t></t></td></tr>
+        <tr t-if="object.guest_note"><td style="padding: 10px 12px 10px 0; color: #57534e;">Note</td><td style="padding: 10px 0; white-space: pre-line;" t-out="object.guest_note">Note</td></tr>
+        <tr t-if="object.answers_text"><td style="padding: 10px 12px 10px 0; color: #57534e;">Answers</td><td style="padding: 10px 0; white-space: pre-line;" t-out="object.answers_text">Answers</td></tr>
+        <tr t-if="object.reason and object.state == 'cancelled'"><td style="padding: 10px 12px 10px 0; color: #57534e;">Reason</td><td style="padding: 10px 0;" t-out="object.reason">Reason</td></tr>
+    </table>
+    <p style="margin: 20px 0 0;"><a t-attf-href="{{ object.get_base_url() }}/odoo/bookings/{{ object.id }}" style="display: inline-block; padding: 10px 18px; border-radius: 8px; color: #ffffff; text-decoration: none; font-weight: 600; background-color: #1c1917;">Open in Odoo</a></p>
+</div>
+        </field>
+    </record>
+</odoo>

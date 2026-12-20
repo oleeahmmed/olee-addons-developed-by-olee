@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Public pages: own small layout and bundle (no website header, works inside an iframe). -->
+    <template id="public_layout" name="Booking: public layout">&lt;!DOCTYPE html&gt;
+<html t-att-lang="(request.env.lang or 'en_US').replace('_', '-')" data-mt-theme="shadcn">
+    <head>
+        <meta charset="utf-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1"/>
+        <meta name="robots" content="noindex"/>
+        <link rel="icon" href="/booking_modern/static/description/icon.png"/>
+        <title><t t-out="heading"/> · <t t-out="page.name"/></title>
+        <t t-call-assets="booking_modern.assets_public" t-js="false"/>
+        <t t-call-assets="booking_modern.assets_public" t-css="false" defer_load="True"/>
+    </head>
+    <body t-attf-class="bkp #{'is-embed' if embed else ''}" t-attf-style="--bkp-accent: #{page.accent or '#0f766e'}">
+        <main class="bkp-main"><t t-out="0"/></main>
+    </body>
+</html>
+    </template>
+
+    <template id="public_place" name="Booking: place">
+        <t t-if="kind.location_type == 'discuss'">Video call, the link comes with the confirmation</t>
+        <t t-elif="kind.location_type == 'link'">Video call, the link comes with the confirmation</t>
+        <t t-elif="kind.location_type == 'in_person'" t-out="kind.location"/>
+        <t t-elif="kind.location_type == 'host_phone'">By phone, the number comes with the confirmation</t>
+        <t t-else="">By phone, we call you</t>
+    </template>
+
+    <template id="public_host" name="Booking: host page">
+        <t t-call="booking_modern.public_layout">
+            <t t-set="heading">Book a time</t>
+            <section class="bkp-profile">
+                <div class="bkp-avatar">
+                    <img t-att-src="'/web/image/res.partner/%s/image_1920' % page.user_id.partner_id.id"
+                         t-att-alt="page.name"/>
+                </div>
+                <h1 t-out="page.name"/>
+                <p t-if="page.headline" t-out="page.headline"/>
+            </section>
+            <ul t-if="kinds" class="bkp-kinds">
+                <li t-foreach="kinds" t-as="kind">
+                    <a t-attf-href="/book/#{page.slug}/#{kind.slug}#{'?embed=1' if embed else ''}">
+                        <span class="bkp-kind">
+                            <strong t-out="kind.name"/>
+                            <span t-if="kind.description" t-out="kind.description"/>
+                            <span class="bkp-kind-place"><t t-call="booking_modern.public_place"/></span>
+                        </span>
+                        <span class="bkp-kind-meta">
+                            <b><t t-out="kind.duration"/> min</b>
+                            <span aria-hidden="true">›</span>
+                        </span>
+                    </a>
+                </li>
+            </ul>
+            <p t-else="" class="bkp-empty">There is nothing to book here at the moment.</p>
+        </t>
+    </template>
+
+    <template id="public_booker" name="Booking: choose a time">
+        <t t-call="booking_modern.public_layout">
+            <t t-set="heading" t-value="kind.name"/>
+            <div id="booker" class="bkp-booker" t-att-data-config="config">
+                <aside class="bkp-meta">
+                    <a t-if="not moving and not embed" class="bkp-back" t-attf-href="/book/#{page.slug}" t-out="page.name"/>
+                    <span t-else="" class="bkp-back" t-out="page.name"/>
+                    <h1 t-out="kind.name"/>
+                    <p t-if="moving" class="bkp-moving">Now on <b t-out="moving._when()"/>. Choose the new time.</p>
+                    <p t-elif="kind.description" class="bkp-text" t-out="kind.description"/>
+                    <p class="bkp-facts">
+                        <span><t t-out="moving.duration if moving else kind.duration"/> min</span>
+                        <span><t t-call="booking_modern.public_place"/></span>
+                        <span t-if="kind.requires_confirmation">The host confirms each booking</span>
+                    </p>
+                </aside>
+
+                <section class="bkp-step bkp-time-step" data-step="time">
+                    <div class="bkp-tools">
+                        <fieldset t-if="not moving and len(kind._durations()) > 1" class="bkp-durations">
+                            <legend>How long?</legend>
+                            <label t-foreach="kind._durations()" t-as="minutes">
+                                <input type="radio" name="duration" t-att-value="minutes" t-att-checked="minutes == kind.duration"/>
+                                <span><t t-out="minutes"/> min</span>
+                            </label>
+                        </fieldset>
+                        <label class="bkp-tz">Times shown in <select id="bkp-tz"/></label>
+                    </div>
+                    <div class="bkp-calendar">
+                        <div class="bkp-weekbar">
+                            <button type="button" class="bkp-icon" data-week="-1" aria-label="Earlier month">‹</button>
+                            <h2 id="bkp-range" aria-live="polite"/>
+                            <button type="button" class="bkp-icon" data-week="1" aria-label="Later month">›</button>
+                        </div>
+                        <div class="bkp-weekdays" aria-hidden="true">
+                            <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+                        </div>
+                        <div id="bkp-days" class="bkp-days"/>
+                    </div>
+                    <div class="bkp-slot-panel">
+                        <div id="bkp-slots" class="bkp-slots" aria-live="polite"/>
+                    </div>
+                </section>
+
+                <section class="bkp-step bkp-detail-step" data-step="details" hidden="hidden">
+                    <div class="bkp-chosen">
+                        <b id="bkp-chosen"/>
+                        <button type="button" class="bkp-link" data-back="1">Change time</button>
+                    </div>
+                    <form id="bkp-form" novalidate="novalidate">
+                        <t t-if="not moving">
+                            <label>Your name<input name="name" required="required" maxlength="100" autocomplete="name"/></label>
+                            <label>Email<input name="email" type="email" required="required" maxlength="200" autocomplete="email"/></label>
+                            <label t-if="kind.location_type == 'guest_phone'">Phone number to call<input name="phone" type="tel" required="required" maxlength="40" autocomplete="tel"/></label>
+                            <t t-foreach="kind.question_ids" t-as="question">
+                                <t t-set="qname" t-value="'q_%s' % question.id"/>
+                                <label t-if="question.kind == 'check'" class="bkp-check">
+                                    <input type="checkbox" t-att-name="qname" t-att-required="question.required or None"/><span t-out="question.name"/>
+                                </label>
+                                <label t-else="">
+                                    <t t-out="question.name"/><small t-if="not question.required"> (optional)</small>
+                                    <textarea t-if="question.kind == 'long'" t-att-name="qname" rows="3" maxlength="2000" t-att-required="question.required or None"/>
+                                    <select t-elif="question.kind == 'choice'" t-att-name="qname" t-att-required="question.required or None">
+                                        <option value=""/>
+                                        <option t-foreach="question._options()" t-as="option" t-att-value="option" t-out="option"/>
+                                    </select>
+                                    <input t-else="" t-att-name="qname" maxlength="2000" t-att-required="question.required or None"
+                                           t-att-type="{'phone': 'tel', 'number': 'number'}.get(question.kind, 'text')" step="any"/>
+                                </label>
+                            </t>
+                            <label>Anything the host should know?<small> (optional)</small><textarea name="note" rows="3" maxlength="2000"/></label>
+                            <div class="bkp-trap" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"/></div>
+                        </t>
+                        <p id="bkp-error" class="bkp-error" role="alert" hidden="hidden"/>
+                        <button type="submit" class="bkp-button">
+                            <t t-if="moving">Move my booking</t>
+                            <t t-elif="kind.requires_confirmation">Ask for this time</t>
+                            <t t-else="">Book this time</t>
+                        </button>
+                    </form>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <template id="public_booking" name="Booking: my booking">
+        <t t-call="booking_modern.public_layout">
+            <t t-set="heading">Your booking</t>
+            <t t-set="embed_arg" t-value="'?embed=1' if embed else ''"/>
+            <article id="mybooking" t-attf-class="bkp-ticket is-#{booking.state}" t-att-data-token="booking.sudo().access_token">
+                <p class="bkp-state">
+                    <t t-if="booking.state == 'confirmed'">Confirmed</t>
+                    <t t-elif="booking.state == 'pending'">Waiting for <t t-out="page.name"/> to confirm</t>
+                    <t t-elif="booking.state == 'rejected'">Not accepted</t>
+                    <t t-else="">Cancelled</t>
+                </p>
+                <h1 t-out="kind.name"/>
+                <dl>
+                    <dt>When</dt><dd><b t-out="when"/></dd>
+                    <dt>Length</dt><dd><t t-out="booking.duration"/> min</dd>
+                    <dt>With</dt><dd t-out="page.name"/>
+                    <t t-if="booking.state == 'confirmed' and booking.location">
+                        <dt>Where</dt>
+                        <dd>
+                            <a t-if="booking.location.startswith(('https://', 'http://'))" t-att-href="booking.location" target="_blank" rel="noopener">Join the video call</a>
+                            <t t-else="" t-out="booking.location"/>
+                        </dd>
+                    </t>
+                    <dt>Booked by</dt><dd><t t-out="booking.guest_name"/>, <t t-out="booking.guest_email"/></dd>
+                    <t t-if="booking.reason and booking.state in ('cancelled', 'rejected')"><dt>Reason</dt><dd t-out="booking.reason"/></t>
+                </dl>
+                <div class="bkp-actions">
+                    <a t-if="booking.state == 'confirmed'" class="bkp-button" t-attf-href="/book/my/#{booking.sudo().access_token}/ics">Add to my calendar</a>
+                    <a t-if="booking._guest_can('reschedule')" class="bkp-button is-plain" t-attf-href="/book/my/#{booking.sudo().access_token}/move#{embed_arg}">Change time</a>
+                    <a t-if="booking.state in ('cancelled', 'rejected')" class="bkp-button" t-attf-href="/book/#{page.slug}/#{kind.slug}#{embed_arg}">Book another time</a>
+                </div>
+                <details t-if="booking._guest_can('cancel')" class="bkp-cancel">
+                    <summary>Cancel this booking</summary>
+                    <label>Tell the host why<small> (optional)</small><textarea id="bkp-reason" rows="2" maxlength="1000"/></label>
+                    <p id="bkp-error" class="bkp-error" role="alert" hidden="hidden"/>
+                    <button type="button" id="bkp-cancel" class="bkp-button is-danger">Cancel booking</button>
+                </details>
+            </article>
+        </t>
+    </template>
+</odoo>

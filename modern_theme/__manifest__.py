@@ -14,7 +14,7 @@ Modern Theme turns the Odoo 19 backend into a clean shadcn/ui admin dashboard:
 * Login page rebuilt as the shadcn card; every Odoo form, list, kanban and dialog keeps
   its own features and behaviour.
     """,
-    "version": "19.0.7.1.11",
+    "version": "19.0.7.1.17",
     "category": "Themes/Backend",
     "author": "Olee",
     "license": "LGPL-3",
@@ -107,6 +107,7 @@ Modern Theme turns the Odoo 19 backend into a clean shadcn/ui admin dashboard:
             "modern_theme/static/src/scss/apps/pos.scss",
             "modern_theme/static/src/scss/apps/pos_v3.scss",
             "modern_theme/static/src/scss/apps/payment_form.scss",
+            "modern_theme/static/src/scss/apps/booking.scss",
             # phones last: only under 768px, desktop untouched
             "modern_theme/static/src/scss/mobile.scss",
         ],
